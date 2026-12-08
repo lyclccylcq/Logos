@@ -49,7 +49,7 @@ npm start
 
 <code>PORT</code> 可修改端口，<code>LOGOS_DB_PATH</code> 指定数据库路径。<code>HOST</code> 配置监听地址，<code>PUBLIC_ORIGIN</code> 配置浏览器访问地址。
 
-当前选择复用 Google Cloud 的 Evolve 服务器，使用 systemd、独立 SQLite 数据目录和现有 Caddy，见 [Evolve 部署说明](deploy/evolve/README.md)。Docker 单机部署、数据库迁移、持久卷和 HTTPS 认证见 [Docker 部署说明](deploy/README.md)。
+Google Cloud 在同一组织下使用 Shared Infrastructure、Evolve 和 Logos 三个云项目。Evolve 与 Logos 应用共用 Shared Infrastructure 项目中的服务器。应用项目 ID 分别为 `evolve-lyclccylcq`、`logos-lyclccylcq`，共享虚拟机仍归属 `project-dd908638-88ee-4273-b8d`。运行时使用独立的 systemd 服务和 SQLite 数据目录，现有 Evolve 启动配置仍保留在基础设施项目的 Secret Manager 中。详细归属见 [共享服务器部署说明](deploy/evolve/README.md) 与 [云项目管理说明](deploy/gcp/README.md)。Docker 部署见 [Docker 部署说明](deploy/README.md)。
 
 ## 代码结构
 

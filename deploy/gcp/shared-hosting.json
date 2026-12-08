@@ -1,0 +1,58 @@
+{
+  "strategy": "shared_infrastructure_project_with_separate_application_projects",
+  "projects": {
+    "infrastructure": {
+      "display_name": "Shared Infrastructure",
+      "project_id": "project-dd908638-88ee-4273-b8d"
+    },
+    "evolve": {
+      "display_name": "Evolve",
+      "project_id": "evolve-lyclccylcq"
+    },
+    "logos": {
+      "display_name": "Logos",
+      "project_id": "logos-lyclccylcq"
+    }
+  },
+  "hosting": {
+    "owner_project_id": "project-dd908638-88ee-4273-b8d",
+    "instance_name": "evolve",
+    "instance_id": "6255850114252261698",
+    "zone": "us-west1-b",
+    "machine_type": "e2-micro",
+    "public_ipv4": "35.252.204.250",
+    "static_address_name": "evolve-ip"
+  },
+  "applications": {
+    "evolve": {
+      "service": "evolve.service",
+      "listen": "127.0.0.1:8000",
+      "cloud_project_id": "evolve-lyclccylcq",
+      "deployment_project_id": "project-dd908638-88ee-4273-b8d",
+      "runtime_configuration_project_id": "project-dd908638-88ee-4273-b8d"
+    },
+    "logos": {
+      "service": "logos.service",
+      "listen": "127.0.0.1:4173",
+      "database": "/var/lib/logos/logos.sqlite",
+      "environment": "/etc/logos/logos.env",
+      "cloud_project_id": "logos-lyclccylcq",
+      "deployment_project_id": "project-dd908638-88ee-4273-b8d"
+    }
+  },
+  "access": {
+    "local_url": "http://127.0.0.1:4173",
+    "connection_script": "scripts/connect-evolve.sh"
+  },
+  "billing": {
+    "shared_billing_account": true,
+    "vm_billed_to_project_id": "project-dd908638-88ee-4273-b8d"
+  },
+  "additional_vm_created": false,
+  "existing_runtime_configuration": {
+    "storage": "Google Secret Manager",
+    "project_id": "project-dd908638-88ee-4273-b8d",
+    "status": "retained_for_existing_backend_startup",
+    "secret_values_in_repository": false
+  }
+}

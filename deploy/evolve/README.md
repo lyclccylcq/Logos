@@ -1,6 +1,8 @@
-# 复用 Evolve 服务器
+# 共享服务器部署
 
-目标为 Google Cloud 项目 `project-dd908638-88ee-4273-b8d` 中的 `evolve` 实例，区域 `us-west1-b`。现有配置为 Debian 12、e2-micro、1GB 内存、30GB 标准持久盘。Logos 使用独立的系统用户、systemd 服务和数据目录，接入现有 Caddy。前端在开发电脑构建，服务器只运行 Node.js 和 SQLite。
+目标为 Google Cloud 的 Shared Infrastructure 项目 `project-dd908638-88ee-4273-b8d` 中的 `evolve` 实例，区域 `us-west1-b`。现有配置为 Debian 12、e2-micro、1GB 内存、30GB 标准持久盘。Logos 使用独立的系统用户、systemd 服务和数据目录，接入现有 Caddy。前端在开发电脑构建，服务器只运行 Node.js 和 SQLite。
+
+同一组织下另有 Evolve 项目 `evolve-lyclccylcq` 和 Logos 项目 `logos-lyclccylcq`，用于应用专属 API、权限及后续云资源管理。两个后端均运行在 Shared Infrastructure 项目的共享虚拟机上，服务器费用归属基础设施项目。两个应用的启停、发布、环境配置和数据目录各自管理。Evolve 现有启动密钥仍位于基础设施项目的 Secret Manager，尚未迁移。完整归属见 [云项目管理说明](../gcp/README.md)。
 
 ## 目录和入口
 
