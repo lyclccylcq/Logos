@@ -1,0 +1,37 @@
+# Managed by Logos Evolve deployment
+[Unit]
+Description=Logos personal learning workspace
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=logos
+Group=logos
+WorkingDirectory=/opt/logos/current
+EnvironmentFile=/etc/logos/logos.env
+ExecStart=/opt/logos/node/bin/node --max-old-space-size=160 server/index.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+StateDirectory=logos
+StateDirectoryMode=0700
+UMask=0077
+MemoryHigh=192M
+MemoryMax=256M
+TasksMax=64
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/logos
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

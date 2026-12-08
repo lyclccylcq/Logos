@@ -1,0 +1,8 @@
+{$LOGOS_DOMAIN} {
+	basic_auth {
+		{$LOGOS_USERNAME} {$LOGOS_PASSWORD_HASH}
+	}
+	reverse_proxy app:4173 {
+		flush_interval -1
+	}
+}

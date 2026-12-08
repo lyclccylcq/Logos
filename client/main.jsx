@@ -1,0 +1,523 @@
+import React, {
+  Component,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { createRoot } from "react-dom/client";
+import { WorkspaceContext, navigate } from "./context.jsx";
+import { api } from "./api.js";
+import { learningStats, searchWorkspace } from "../shared/learning.mjs";
+import { Icon, Button, Empty, ErrorNotice, Modal, Stage } from "./ui.jsx";
+import Dashboard from "./Dashboard.jsx";
+import Library from "./Library.jsx";
+import Practice, { Feedback, Review, Mistakes } from "./Practice.jsx";
+import Interview from "./Interview.jsx";
+import Analytics from "./Analytics.jsx";
+import Settings from "./Settings.jsx";
+import "./styles.css";
+
+const navigation = [
+  ["overview", "学习总览", "grid"],
+  ["library", "知识库", "book"],
+  ["practice", "主动回忆", "practice"],
+  ["interview", "模拟面试", "interview"],
+  ["review", "今日复习", "review"],
+  ["mistakes", "错题与薄弱点", "mistakes"],
+  ["analytics", "学习分析", "chart"],
+];
+function currentRoute() {
+  const [path, query = ""] = (
+    window.location.hash.slice(1) || "/overview"
+  ).split("?");
+  const parts = path.split("/").filter(Boolean);
+  return {
+    page: parts[0] || "overview",
+    id: parts[1],
+    query: new URLSearchParams(query),
+  };
+}
+class ErrorBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed)
+      return (
+        <div className="boot-screen">
+          <Empty
+            icon="alert"
+            title="页面未能正常显示"
+            action={
+              <Button onClick={() => window.location.reload()}>重新加载</Button>
+            }
+          >
+            已保存的学习记录可以在重新加载后恢复。
+          </Empty>
+        </div>
+      );
+    return this.props.children;
+  }
+}
+function Search({ state, stats, onClose }) {
+  const [query, setQuery] = useState("");
+  const found = searchWorkspace(state, query);
+  function open(path) {
+    onClose();
+    navigate(path);
+  }
+  return (
+    <Modal title="搜索知识与问题" onClose={onClose} wide>
+      <div className="global-search-input">
+        <Icon name="search" size={20} />
+        <input
+          aria-label="全局搜索"
+          placeholder="搜索知识点、面试问题或技术名词…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+      <div className="global-search-results">
+        <div className="search-group-label">
+          {query ? "知识点" : "浏览知识点"}
+        </div>
+        {found.points.slice(0, 6).map((point) => (
+          <button key={point.id} onClick={() => open("library/" + point.id)}>
+            <Icon name="book" size={18} />
+            <div>
+              <strong>{point.title}</strong>
+              <small>{stats.index.context(point.id).domain?.name}</small>
+            </div>
+            <Stage value={stats.points.get(point.id).stage} />
+            <Icon name="chevron" size={13} />
+          </button>
+        ))}
+        {query && found.questions.length > 0 && (
+          <>
+            <div className="search-group-label">面试问题</div>
+            {found.questions.slice(0, 5).map((question) => (
+              <button
+                key={question.id}
+                onClick={() => open("practice/" + question.id)}
+              >
+                <Icon name="practice" size={18} />
+                <div>
+                  <strong>{question.text}</strong>
+                </div>
+                <Icon name="chevron" size={13} />
+              </button>
+            ))}
+          </>
+        )}
+        {!found.points.length && !found.questions.length && (
+          <Empty icon="search" title="没有找到相关内容">
+            试试中文概念或英文技术名称。
+          </Empty>
+        )}
+      </div>
+      <div className="search-modal-footer">
+        按 Esc 关闭<span>⌘ K 随时搜索</span>
+      </div>
+    </Modal>
+  );
+}
+
+function App() {
+  const [state, setState] = useState(null);
+  const [config, setConfig] = useState(null);
+  const [route, setRoute] = useState(currentRoute);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [assessment, setAssessment] = useState(null);
+  const [mobileNav, setMobileNav] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => window.matchMedia("(max-width: 480px)").matches,
+  );
+  const stats = useMemo(() => (state ? learningStats(state) : null), [state]);
+  const setWorkspace = useCallback(
+    (next) =>
+      setState((previous) =>
+        !previous || next.revision >= previous.revision ? next : previous,
+      ),
+    [],
+  );
+  const notify = useCallback((message) => setToast(message), []);
+  const refresh = useCallback(async () => {
+    setError("");
+    try {
+      const [workspace, ai] = await Promise.all([
+        api("workspace"),
+        api("config"),
+      ]);
+      setWorkspace(workspace);
+      setConfig(ai);
+    } catch (error) {
+      setError(error.message);
+    }
+  }, []);
+  const action = useCallback(async (body) => {
+    try {
+      const saved = await api("action", body);
+      setWorkspace(saved);
+      return saved;
+    } catch (error) {
+      notify(error.message);
+      throw error;
+    }
+  }, []);
+  useEffect(() => {
+    refresh();
+  }, []);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 480px)");
+    const update = () => setIsMobile(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    const handler = () => {
+      setRoute(currentRoute());
+      setMobileNav(false);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", handler);
+    const keyboard = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearching((value) => !value);
+      }
+    };
+    window.addEventListener("keydown", keyboard);
+    const focus = () => {
+      api("workspace")
+        .then(setWorkspace)
+        .catch(() => {});
+    };
+    window.addEventListener("focus", focus);
+    return () => {
+      window.removeEventListener("hashchange", handler);
+      window.removeEventListener("keydown", keyboard);
+      window.removeEventListener("focus", focus);
+    };
+  }, []);
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => setToast(""), 4200);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+  useEffect(() => {
+    const theme = state?.preferences.theme || "light";
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme =
+        theme === "system" ? (media.matches ? "dark" : "light") : theme;
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [state?.preferences.theme]);
+  if (!state || !config)
+    return (
+      <div className="boot-screen">
+        <img src="/mark.svg" alt="" width="44" height="44" />
+        <h1>Logos</h1>
+        {error ? (
+          <ErrorNotice message={error} retry={refresh} />
+        ) : (
+          <>
+            <span className="spinner" />
+            <p>正在打开你的学习工作台…</p>
+          </>
+        )}
+      </div>
+    );
+  const title =
+    navigation.find((item) => item[0] === route.page)?.[1] ||
+    (route.page === "settings" ? "设置" : "AI 配置");
+  const isDetail = route.page === "library" && route.id;
+  const activeInterview =
+    route.page === "interview" &&
+    state.sessions.some(
+      (item) => item.id === route.id && item.status === "active",
+    );
+  const value = {
+    state,
+    stats,
+    config,
+    setConfig,
+    setWorkspace,
+    action,
+    notify,
+    showAssessment: setAssessment,
+  };
+  let page;
+  switch (route.page) {
+    case "overview":
+      page = <Dashboard />;
+      break;
+    case "library":
+      page = <Library pointId={route.id} query={route.query} />;
+      break;
+    case "practice":
+      page = <Practice questionId={route.id} query={route.query} />;
+      break;
+    case "interview":
+      page = (
+        <Interview
+          key={route.id || route.query.toString()}
+          sessionId={route.id}
+          query={route.query}
+        />
+      );
+      break;
+    case "review":
+      page = <Review />;
+      break;
+    case "mistakes":
+      page = <Mistakes />;
+      break;
+    case "analytics":
+      page = <Analytics />;
+      break;
+    case "settings":
+      page = <Settings key="settings" />;
+      break;
+    case "ai":
+      page = <Settings key="ai" ai />;
+      break;
+    default:
+      page = (
+        <div className="page">
+          <Empty
+            title="这个页面暂时没有内容"
+            action={
+              <Button onClick={() => navigate("overview")}>返回学习总览</Button>
+            }
+          />
+        </div>
+      );
+  }
+  return (
+    <WorkspaceContext.Provider value={value}>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        跳转至主要内容
+      </a>
+      {mobileNav && (
+        <div className="nav-backdrop" onClick={() => setMobileNav(false)} />
+      )}
+      <aside
+        className={"sidebar " + (mobileNav ? "is-open" : "")}
+        inert={isMobile && !mobileNav ? true : undefined}
+      >
+        <a
+          className="brand"
+          href="#/overview"
+          aria-label="Logos 学习总览"
+          onClick={() => setMobileNav(false)}
+        >
+          <img src="/mark.svg" alt="" width="31" height="31" />
+          <span>Logos</span>
+          <span className="brand-caption">个人版</span>
+        </a>
+        <button
+          className="workspace-selector"
+          onClick={() => navigate("settings")}
+        >
+          <span className="workspace-avatar">我</span>
+          <div>
+            <strong>个人工作区</strong>
+            <small>技术面试准备</small>
+          </div>
+          <Icon name="down" size={13} />
+        </button>
+        <div className="nav-label">学习空间</div>
+        <nav aria-label="主导航">
+          {navigation.map(([id, text, icon]) => (
+            <a
+              href={"#/" + id}
+              onClick={() => setMobileNav(false)}
+              aria-label={text}
+              title={text}
+              key={id}
+              className={"nav-item " + (route.page === id ? "active" : "")}
+              aria-current={route.page === id ? "page" : undefined}
+            >
+              <Icon name={icon} size={19} />
+              <span>{text}</span>
+              {id === "review" && stats.due.length > 0 && (
+                <em>{stats.due.length}</em>
+              )}
+            </a>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <a
+            className={
+              "nav-item " + (route.page === "settings" ? "active" : "")
+            }
+            href="#/settings"
+            onClick={() => setMobileNav(false)}
+            aria-label="设置"
+            title="设置"
+          >
+            <Icon name="settings" size={18} />
+            <span>设置</span>
+          </a>
+          <a
+            className={"nav-item " + (route.page === "ai" ? "active" : "")}
+            href="#/ai"
+            onClick={() => setMobileNav(false)}
+            aria-label="AI 配置"
+            title="AI 配置"
+          >
+            <Icon name="cpu" size={18} />
+            <span>AI 配置</span>
+            <span
+              className={
+                "connection-dot " + (config.configured ? "connected" : "")
+              }
+              title={config.configured ? "密钥已配置" : "示例模式"}
+            />
+          </a>
+          <div className="sidebar-profile">
+            <span className="profile-avatar">我</span>
+            <div>
+              <strong>我的学习旅程</strong>
+              <small>后端数据库保存</small>
+            </div>
+            <Icon name="shield" size={16} />
+          </div>
+        </div>
+      </aside>
+      <div className="app-main">
+        <header className="topbar">
+          <div className="topbar-breadcrumb">
+            <button
+              className="icon-button mobile-menu"
+              aria-label="打开导航"
+              aria-expanded={mobileNav}
+              onClick={() => setMobileNav(!mobileNav)}
+            >
+              <Icon name="menu" />
+            </button>
+            <span className="topbar-home">个人工作区</span>
+            <Icon name="chevron" size={12} />
+            <span>{title}</span>
+            {isDetail && (
+              <>
+                <Icon name="chevron" size={12} />
+                <span className="detail-crumb">
+                  {stats.index.points.get(route.id)?.title}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="topbar-actions">
+            <button
+              className="topbar-search"
+              aria-label="搜索知识与问题"
+              onClick={() => setSearching(true)}
+            >
+              <Icon name="search" size={16} />
+              <span>搜索知识与问题</span>
+              <kbd>⌘ K</kbd>
+            </button>
+            <span className="toolbar-divider" />
+            <button
+              className="icon-button"
+              aria-label="切换深色或浅色模式"
+              onClick={() =>
+                action({
+                  type: "preferences",
+                  value: {
+                    theme:
+                      document.documentElement.dataset.theme === "dark"
+                        ? "light"
+                        : "dark",
+                  },
+                }).catch(() => {})
+              }
+            >
+              <Icon
+                name={
+                  document.documentElement.dataset.theme === "dark"
+                    ? "sun"
+                    : "moon"
+                }
+                size={18}
+              />
+            </button>
+            <button
+              className="topbar-avatar"
+              aria-label="打开个人设置"
+              onClick={() => navigate("settings")}
+            >
+              我
+            </button>
+          </div>
+        </header>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={activeInterview ? "room-main" : ""}
+        >
+          {page}
+        </main>
+        {!activeInterview && !isDetail && (
+          <footer className="app-footer">
+            <span>Logos</span>
+            <p>Understand deeply. Answer confidently.</p>
+            <span>
+              <Icon name="shield" size={12} />
+              学习记录已保存至后端
+            </span>
+          </footer>
+        )}
+      </div>
+      {toast && (
+        <div className="toast" role="status">
+          <Icon name="check" size={17} />
+          {toast}
+          <button
+            className="icon-button"
+            aria-label="关闭提示"
+            onClick={() => setToast("")}
+          >
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      )}
+      {searching && (
+        <Search
+          state={state}
+          stats={stats}
+          onClose={() => setSearching(false)}
+        />
+      )}
+      {assessment && (
+        <Modal title="回答与评估详情" onClose={() => setAssessment(null)} wide>
+          <div className="modal-body assessment-modal">
+            <h3>{assessment.text}</h3>
+            <Feedback attempt={assessment} />
+          </div>
+        </Modal>
+      )}
+    </WorkspaceContext.Provider>
+  );
+}
+createRoot(document.getElementById("root")).render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>,
+);

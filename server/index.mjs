@@ -1,0 +1,779 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { resolve, extname } from "node:path";
+import { randomUUID } from "node:crypto";
+import {
+  readWorkspace,
+  mutateWorkspace,
+  readConfig,
+  saveConfig,
+  readDraft,
+  saveDraft,
+  clearSubmittedDraft,
+  DraftConflict,
+  databaseReady,
+  closeDatabase,
+} from "./store.mjs";
+import {
+  AIError,
+  evaluateAnswer,
+  tutorReply,
+  nextInterviewQuestion,
+} from "./ai.mjs";
+import {
+  learningStats,
+  STAGES,
+  INTERVIEW_MODES,
+  ROLES,
+} from "../shared/learning.mjs";
+
+const port = Number(process.env.PORT || 4173);
+const host = process.env.HOST || "127.0.0.1";
+const origins = new Set([
+  "http://127.0.0.1:" + port,
+  "http://localhost:" + port,
+]);
+if (process.env.PUBLIC_ORIGIN) {
+  const configured = new URL(process.env.PUBLIC_ORIGIN);
+  if (
+    !["http:", "https:"].includes(configured.protocol) ||
+    configured.username ||
+    configured.password ||
+    configured.pathname !== "/" ||
+    configured.search ||
+    configured.hash
+  ) {
+    throw new Error(
+      "PUBLIC_ORIGIN 需要填写不包含路径和凭证的 HTTP 或 HTTPS 访问地址。",
+    );
+  }
+  origins.add(configured.origin);
+}
+const expectedHosts = new Set(
+  [...origins].map((origin) => new URL(origin).host),
+);
+const busy = new Set();
+
+class InputError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function requireValue(condition, message, status) {
+  if (!condition) throw new InputError(message, status);
+}
+function textValue(value, label, max = 10_000, optional = false) {
+  requireValue(
+    typeof value === "string" &&
+      value.length <= max &&
+      (optional || value.trim().length > 0),
+    label + "内容无效或超出长度限制。",
+  );
+  return value;
+}
+function record(records, id, label = "内容") {
+  const item = records.find((entry) => entry.id === id);
+  requireValue(item, label + "不存在，请刷新后重试。", 404);
+  return item;
+}
+
+function draftId(
+  { kind, targetId, turnId },
+  state = readWorkspace(),
+  writing = false,
+) {
+  if (kind === "practice") {
+    record(state.questions, targetId, "题目");
+    return "practice:" + targetId;
+  }
+  requireValue(kind === "interview", "草稿类型无效。");
+  const session = record(state.sessions, targetId, "面试");
+  requireValue(
+    session.turns.some(
+      (turn) => turn.id === turnId && turn.role === "assistant",
+    ),
+    "面试题目不存在。",
+    404,
+  );
+  if (writing)
+    requireValue(
+      session.status === "active" && session.turns.at(-1).id === turnId,
+      "面试题目已更新，请刷新后继续。",
+      409,
+    );
+  return "interview:" + targetId + ":" + turnId;
+}
+function publicWorkspace(state) {
+  const activeIds = new Set(
+    state.sessions
+      .filter((session) => session.status === "active")
+      .map((session) => session.id),
+  );
+  return {
+    ...state,
+    attempts: state.attempts.filter(
+      (attempt) => !activeIds.has(attempt.sessionId),
+    ),
+    sessions: state.sessions.map((session) =>
+      session.status !== "active"
+        ? session
+        : {
+            ...session,
+            turns: session.turns.map((turn) => {
+              const { reference, checkpoints, result, ...visible } = turn;
+              return visible;
+            }),
+          },
+    ),
+  };
+}
+function respond(response, status, body) {
+  response.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify(body));
+}
+async function bodyOf(request) {
+  let length = 0;
+  const chunks = [];
+  for await (const chunk of request) {
+    length += chunk.length;
+    requireValue(length <= 300_000, "请求内容过长。", 413);
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString() || "{}");
+  } catch {
+    throw new InputError("请求需要使用有效的 JSON。");
+  }
+}
+function applyAction(state, body) {
+  const now = Date.now();
+  const { type, id } = body;
+  if (type === "note") {
+    record(state.points, id);
+    state.notes[id] = textValue(body.value, "笔记", 30_000, true);
+  } else if (type === "bookmark") {
+    record(state.questions, id, "题目");
+    const existing = state.bookmarks.some((item) => item.questionId === id);
+    state.bookmarks = state.bookmarks.filter((item) => item.questionId !== id);
+    if (!existing) state.bookmarks.push({ questionId: id, source: "personal" });
+  } else if (type === "mastery") {
+    record(state.points, id);
+    requireValue(
+      body.value === "auto" || Boolean(STAGES[body.value]),
+      "请选择有效的掌握状态。",
+    );
+    if (body.value === "auto") delete state.mastery[id];
+    else state.mastery[id] = body.value;
+  } else if (type === "view") {
+    record(state.points, id);
+    state.views = [
+      { pointId: id, at: now, source: "personal" },
+      ...state.views.filter((item) => item.pointId !== id),
+    ];
+  } else if (type === "preferences") {
+    const { theme, depth, reviewSize } = body.value || {};
+    if (theme !== undefined) {
+      requireValue(["light", "dark", "system"].includes(theme), "主题无效。");
+      state.preferences.theme = theme;
+    }
+    if (depth !== undefined) {
+      requireValue(
+        ["simple", "standard", "deep"].includes(depth),
+        "解释深度无效。",
+      );
+      state.preferences.depth = depth;
+    }
+    if (reviewSize !== undefined) {
+      requireValue([3, 6, 10].includes(reviewSize), "每日复习题量无效。");
+      state.preferences.reviewSize = reviewSize;
+    }
+  } else if (type === "point-edit") {
+    const point = record(state.points, id, "知识点");
+    requireValue(
+      (point.updatedAt || 0) === body.version,
+      "此知识点已在其他页面修改，请刷新后重新编辑。",
+      409,
+    );
+    const value = body.value || {};
+    record(state.topics, value.topicId || point.topicId, "主题");
+    point.topicId = value.topicId || point.topicId;
+    point.language = textValue(
+      value.language || point.language || "text",
+      "代码语言",
+      40,
+    );
+    for (const field of [
+      "title",
+      "summary",
+      "explanation",
+      "example",
+      "code",
+    ]) {
+      point[field] = textValue(
+        value[field],
+        field,
+        field === "title" ? 150 : 20_000,
+        ["example", "code"].includes(field),
+      );
+    }
+    for (const field of ["principles", "misconceptions"]) {
+      requireValue(
+        Array.isArray(value[field]) && value[field].length <= 20,
+        "要点格式无效。",
+      );
+      point[field] = value[field].map((item) => textValue(item, "要点", 3000));
+    }
+    point.updatedAt = Math.max(now, (point.updatedAt || 0) + 1);
+  } else if (type === "domain-add") {
+    const name = textValue(body.name, "领域名称", 100);
+    requireValue(
+      !state.domains.some((item) => item.name === name),
+      "已有同名领域。",
+    );
+    state.domains.push({
+      id: randomUUID(),
+      name,
+      description: "个人知识领域",
+      icon: "folder",
+      tone: "indigo",
+    });
+  } else if (type === "topic-add") {
+    record(state.domains, body.domainId, "领域");
+    const name = textValue(body.name, "主题名称", 100);
+    state.topics.push({ id: randomUUID(), domainId: body.domainId, name });
+  } else if (type === "point-add") {
+    record(state.topics, body.topicId, "主题");
+    const id = randomUUID();
+    state.points.push({
+      id,
+      topicId: body.topicId,
+      title: textValue(body.title, "标题", 150),
+      summary: textValue(body.summary, "定义", 2000),
+      explanation: textValue(body.explanation || body.summary, "解释", 20_000),
+      principles: [],
+      example: "",
+      code: "",
+      language: "text",
+      misconceptions: [],
+      relatedIds: [],
+      relevance: 2,
+    });
+    if (body.question?.trim()) {
+      state.questions.push({
+        id: randomUUID(),
+        pointId: id,
+        text: textValue(body.question, "问题", 3000),
+        reference: textValue(body.reference, "参考答案", 15_000),
+        hints: [],
+        checkpoints: [],
+        followups: [],
+        difficulty: "intermediate",
+      });
+    }
+  } else if (type === "question-add" || type === "question-edit") {
+    record(state.points, body.pointId, "知识点");
+    const target =
+      type === "question-edit" ? record(state.questions, id, "题目") : {};
+    if (type === "question-edit")
+      requireValue(
+        (target.updatedAt || 0) === body.version,
+        "此题目已在其他页面修改，请刷新后重新编辑。",
+        409,
+      );
+    const difficulty = body.difficulty || "intermediate";
+    requireValue(
+      ["basic", "intermediate", "advanced"].includes(difficulty),
+      "题目难度无效。",
+    );
+    Object.assign(target, {
+      id: target.id || randomUUID(),
+      pointId: body.pointId,
+      text: textValue(body.text, "题目", 3000),
+      reference: textValue(body.reference, "参考答案", 15_000),
+      difficulty,
+      hints:
+        body.hints === undefined
+          ? target.hints || []
+          : body.hints.map((item) => textValue(item, "提示", 2000)),
+      checkpoints: target.checkpoints || [],
+      followups: target.followups || [],
+      updatedAt: Math.max(now, (target.updatedAt || 0) + 1),
+    });
+    if (type === "question-add") state.questions.push(target);
+  } else if (type === "clear-examples") {
+    state.attempts = state.attempts.filter((item) => item.source !== "example");
+    state.bookmarks = state.bookmarks.filter(
+      (item) => item.source !== "example",
+    );
+    state.views = state.views.filter((item) => item.source !== "example");
+    state.examples = false;
+  } else throw new InputError("不支持此操作。");
+}
+
+function startSession(body) {
+  const state = readWorkspace();
+  requireValue(Boolean(INTERVIEW_MODES[body.mode]), "请选择面试模式。");
+  requireValue([3, 5, 8].includes(body.limit), "面试题数无效。");
+  const stats = learningStats(state);
+  let pool = [...state.questions];
+  if (body.mode === "topic") {
+    record(state.domains, body.domainId, "领域");
+    pool = pool.filter(
+      (question) =>
+        stats.index.context(question.pointId).domain?.id === body.domainId,
+    );
+  }
+  if (body.mode === "role") {
+    const role = ROLES[body.targetRole];
+    requireValue(role, "请选择目标岗位。");
+    pool = pool.filter((question) =>
+      role.domains.includes(stats.index.context(question.pointId).domain?.id),
+    );
+  }
+  if (body.mode === "weak") {
+    const ids = new Set(stats.weak.map((item) => item.point.id));
+    pool = pool.filter((question) => ids.has(question.pointId));
+    requireValue(pool.length > 0, "还没有薄弱点记录，先做一次主动回忆。");
+  }
+  if (body.mode === "random" || body.mode === "comprehensive") {
+    pool = pool
+      .map((item) => ({ item, order: Math.random() }))
+      .sort((a, b) => a.order - b.order)
+      .map((entry) => entry.item);
+  }
+  requireValue(pool.length > 0, "当前范围没有题目，请先在知识库添加。");
+  const first = pool[0];
+  const session = {
+    id: randomUUID(),
+    mode: body.mode,
+    targetRole: body.targetRole,
+    domainId: body.domainId,
+    limit: body.limit,
+    startedAt: Date.now(),
+    status: "active",
+    questionIds: pool.map((item) => item.id),
+    source: readConfig().configured ? "ai" : "demo",
+    turns: [
+      {
+        ...first,
+        id: randomUUID(),
+        questionId: first.id,
+        role: "assistant",
+        depth: 1,
+        followup: false,
+      },
+    ],
+  };
+  return mutateWorkspace((current) => current.sessions.unshift(session));
+}
+
+function streamResponse(response, work) {
+  response.writeHead(200, {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+  const controller = new AbortController();
+  response.on("close", () => {
+    if (!response.writableEnded) controller.abort();
+  });
+  const emit = (event, data) => {
+    if (!response.destroyed)
+      response.write(
+        "event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n",
+      );
+  };
+  const heartbeat = setInterval(() => {
+    if (!response.destroyed) response.write(": heartbeat\n\n");
+  }, 15_000);
+  return work(emit, controller.signal)
+    .catch((error) => {
+      if (!controller.signal.aborted)
+        emit("error", {
+          message:
+            error instanceof AIError || error instanceof InputError
+              ? error.message
+              : "操作未完成，已保留原有记录。请重试。",
+        });
+    })
+    .finally(() => {
+      clearInterval(heartbeat);
+      response.end();
+    });
+}
+
+async function submitAnswer(body, response) {
+  const state = readWorkspace();
+  const id = textValue(body.requestId, "请求标识", 100);
+  const previous = state.attempts.find((item) => item.id === id);
+  if (previous)
+    return respond(response, 200, {
+      attempt: previous,
+      state: publicWorkspace(state),
+      draft: readDraft("practice:" + previous.questionId),
+    });
+  const question = record(state.questions, body.questionId, "题目");
+  const point = record(state.points, question.pointId, "知识点");
+  requireValue(
+    ["answered", "unknown", "uncertain"].includes(body.mark),
+    "回答标记无效。",
+  );
+  const answer = textValue(
+    body.answer,
+    "回答",
+    20_000,
+    body.mark === "unknown",
+  );
+  requireValue(!busy.has(id), "回答正在评估，请稍候。", 409);
+  busy.add(id);
+  await streamResponse(response, async (emit, signal) => {
+    try {
+      emit("phase", {
+        text: readConfig().configured ? "正在逐项评估回答" : "正在整理自检要点",
+      });
+      const result = await evaluateAnswer(
+        {
+          question,
+          point,
+          answer,
+          mark: body.mark,
+          depth: 1,
+          history: state.attempts.filter((item) => item.pointId === point.id),
+        },
+        emit,
+        signal,
+      );
+      const attempt = {
+        id,
+        pointId: point.id,
+        questionId: question.id,
+        text: question.text,
+        reference: question.reference,
+        at: Date.now(),
+        answer,
+        mark: body.mark,
+        depth: 1,
+        score: result.score,
+        result,
+        kind: body.kind === "review" ? "review" : "practice",
+        source: result.source,
+      };
+      const saved = mutateWorkspace((current) => {
+        if (!current.attempts.some((item) => item.id === id)) {
+          current.attempts.unshift(attempt);
+          clearSubmittedDraft("practice:" + question.id, answer);
+        }
+      });
+      emit("result", {
+        attempt,
+        state: publicWorkspace(saved),
+        draft: readDraft("practice:" + question.id),
+      });
+    } finally {
+      busy.delete(id);
+    }
+  });
+}
+
+async function respondToInterview(body, response) {
+  const state = readWorkspace();
+  const session = record(state.sessions, body.sessionId, "面试");
+  const id = textValue(body.requestId, "请求标识", 100);
+  if (session.turns.some((turn) => turn.id === id))
+    return respond(response, 200, { state: publicWorkspace(state) });
+  requireValue(session.status === "active", "本场面试已结束。", 409);
+  const current = session.turns.at(-1);
+  requireValue(
+    current.role === "assistant" && current.id === body.turnId,
+    "当前题目已更新，请刷新。",
+    409,
+  );
+  const answer = textValue(body.answer, "回答", 20_000);
+  requireValue(!busy.has(session.id), "上一条回答正在处理，请稍候。", 409);
+  busy.add(session.id);
+  await streamResponse(response, async (emit, signal) => {
+    try {
+      emit("phase", { text: "正在分析回答" });
+      const base = record(state.questions, current.questionId, "题目");
+      const point = record(state.points, base.pointId);
+      const quiet = () => {};
+      const result = await evaluateAnswer(
+        {
+          question: { ...base, ...current },
+          point,
+          answer,
+          mark: "answered",
+          depth: current.depth,
+          history: state.attempts.filter((item) => item.pointId === point.id),
+        },
+        quiet,
+        signal,
+      );
+      const attempt = {
+        id,
+        questionId: current.questionId,
+        pointId: point.id,
+        sessionId: session.id,
+        text: current.text,
+        reference: current.reference,
+        answer,
+        at: Date.now(),
+        depth: current.depth,
+        result,
+        score: result.score,
+        source: result.source,
+        mark: "answered",
+        kind: "interview",
+      };
+      const count =
+        session.turns.filter((turn) => turn.role === "user").length + 1;
+      let next;
+      if (count < session.limit) {
+        emit("phase", {
+          text: readConfig().configured ? "正在生成追问" : "正在准备示例追问",
+        });
+        next = await nextInterviewQuestion(
+          { session, state, current, answer, evaluation: result },
+          emit,
+          signal,
+        );
+        for (const chunk of readConfig().configured
+          ? []
+          : next.text.match(/[\s\S]{1,10}/g) || []) {
+          emit("delta", { text: chunk });
+          if (!readConfig().configured)
+            await new Promise((resolve) => setTimeout(resolve, 15));
+        }
+      }
+      const saved = mutateWorkspace((workspace) => {
+        const latest = record(workspace.sessions, session.id, "面试");
+        requireValue(
+          latest.status === "active" && latest.turns.at(-1).id === current.id,
+          "面试状态已更新，请刷新。",
+          409,
+        );
+        latest.turns.push({ ...attempt, role: "user" });
+        workspace.attempts.unshift(attempt);
+        clearSubmittedDraft(
+          "interview:" + session.id + ":" + current.id,
+          answer,
+        );
+        if (next) latest.turns.push(next);
+        else {
+          latest.status = "completed";
+          latest.endedAt = Date.now();
+        }
+      });
+      emit("result", { state: publicWorkspace(saved) });
+    } finally {
+      busy.delete(session.id);
+    }
+  });
+}
+
+const server = createServer(async (request, response) => {
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("Referrer-Policy", "same-origin");
+  response.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
+  );
+  try {
+    requireValue(
+      expectedHosts.has(request.headers.host),
+      "请求的访问地址未配置。",
+      403,
+    );
+    const url = new URL(request.url, "http://" + request.headers.host);
+    if (request.headers.origin)
+      requireValue(
+        origins.has(new URL(request.headers.origin).origin) &&
+          new URL(request.headers.origin).host === request.headers.host,
+        "请求来源不匹配。",
+        403,
+      );
+    if (url.pathname.startsWith("/api/")) {
+      if (request.method === "GET" && url.pathname === "/api/health") {
+        const ready = databaseReady();
+        return respond(response, ready ? 200 : 503, {
+          status: ready ? "ok" : "unavailable",
+        });
+      }
+      if (request.method === "GET" && url.pathname === "/api/draft") {
+        const id = draftId(Object.fromEntries(url.searchParams));
+        return respond(response, 200, readDraft(id));
+      }
+      if (request.method === "GET" && url.pathname === "/api/workspace")
+        return respond(response, 200, publicWorkspace(readWorkspace()));
+      if (request.method === "GET" && url.pathname === "/api/config")
+        return respond(response, 200, readConfig());
+      if (request.method === "GET" && url.pathname === "/api/export") {
+        response.setHeader(
+          "Content-Disposition",
+          'attachment; filename="logos-learning-data.json"',
+        );
+        return respond(response, 200, {
+          exportedAt: Date.now(),
+          workspace: readWorkspace(),
+        });
+      }
+      requireValue(request.method === "POST", "不支持的请求方法。", 405);
+      requireValue(
+        request.headers["content-type"]?.startsWith("application/json"),
+        "请求需要使用 JSON。",
+        415,
+      );
+      const body = await bodyOf(request);
+      if (url.pathname === "/api/draft") {
+        const id = draftId(body, readWorkspace(), true);
+        const content = textValue(body.content, "草稿", 20_000, true);
+        requireValue(
+          Number.isSafeInteger(body.version) && body.version >= 0,
+          "草稿版本无效。",
+        );
+        return respond(response, 200, saveDraft(id, content, body.version));
+      }
+      if (url.pathname === "/api/action")
+        return respond(
+          response,
+          200,
+          publicWorkspace(mutateWorkspace((state) => applyAction(state, body))),
+        );
+      if (url.pathname === "/api/config") {
+        try {
+          return respond(response, 200, saveConfig(body));
+        } catch (error) {
+          throw new InputError(error.message);
+        }
+      }
+      if (url.pathname === "/api/practice")
+        return await submitAnswer(body, response);
+      if (url.pathname === "/api/interview/start")
+        return respond(response, 200, publicWorkspace(startSession(body)));
+      if (url.pathname === "/api/interview/respond")
+        return await respondToInterview(body, response);
+      if (url.pathname === "/api/interview/end") {
+        requireValue(!busy.has(body.id), "请等待当前回答处理完成。", 409);
+        return respond(
+          response,
+          200,
+          publicWorkspace(
+            mutateWorkspace((state) => {
+              const session = record(state.sessions, body.id, "面试");
+              if (session.status === "active") {
+                const turn = session.turns.at(-1);
+                session.endedDraft = readDraft(
+                  "interview:" + session.id + ":" + turn.id,
+                ).content;
+                session.status = "completed";
+                session.endedAt = Date.now();
+              }
+            }),
+          ),
+        );
+      }
+      if (url.pathname === "/api/tutor") {
+        const state = readWorkspace();
+        const point = record(state.points, body.pointId, "知识点");
+        requireValue(
+          Array.isArray(body.messages) &&
+            body.messages.length > 0 &&
+            body.messages.length <= 20,
+          "对话长度无效。",
+        );
+        for (const item of body.messages) {
+          requireValue(
+            ["user", "assistant"].includes(item.role),
+            "对话角色无效。",
+          );
+          textValue(item.content, "消息", 10_000);
+        }
+        return await streamResponse(response, async (emit, signal) => {
+          const text = await tutorReply(
+            {
+              point,
+              question: state.questions.find(
+                (item) => item.pointId === point.id,
+              ),
+              messages: body.messages,
+              depth: state.preferences.depth,
+              mastery: learningStats(state).points.get(point.id)?.stage,
+              history: state.attempts.filter(
+                (item) => item.pointId === point.id,
+              ),
+            },
+            emit,
+            signal,
+          );
+          emit("result", { text });
+        });
+      }
+      throw new InputError("未找到此接口。", 404);
+    }
+    requireValue(
+      request.method === "GET" || request.method === "HEAD",
+      "不支持的请求方法。",
+      405,
+    );
+    const files = {
+      "/app.js": "app.js",
+      "/app.css": "app.css",
+      "/mark.svg": "mark.svg",
+    };
+    const file =
+      files[url.pathname] || (extname(url.pathname) ? null : "index.html");
+    requireValue(file, "未找到文件。", 404);
+    const contents = await readFile(resolve("dist", file)).catch(() => {
+      throw new InputError("应用尚未构建，请运行 npm run build。", 503);
+    });
+    const types = {
+      ".js": "text/javascript",
+      ".css": "text/css",
+      ".svg": "image/svg+xml",
+      ".html": "text/html",
+    };
+    response.writeHead(200, {
+      "Content-Type": types[extname(file)] + "; charset=utf-8",
+      "Cache-Control": file === "index.html" ? "no-store" : "no-cache",
+    });
+    response.end(request.method === "HEAD" ? undefined : contents);
+  } catch (error) {
+    if (response.headersSent) {
+      response.end();
+      return;
+    }
+    respond(response, error.status || 500, {
+      message:
+        error instanceof InputError || error instanceof DraftConflict
+          ? error.message
+          : "服务器暂时无法完成操作，请重试。",
+      ...(error instanceof DraftConflict ? { draft: error.draft } : {}),
+    });
+  }
+});
+server.listen(port, host, () =>
+  console.log("Logos is ready at http://" + host + ":" + port),
+);
+server.on("error", (error) => {
+  console.error(
+    error.code === "EADDRINUSE"
+      ? "端口已被占用，请修改 PORT 后重试。"
+      : "服务无法启动，请检查本机权限。",
+  );
+  process.exit(1);
+});
+
+function shutdown() {
+  server.close(() => {
+    closeDatabase();
+    process.exit(0);
+  });
+}
+process.once("SIGTERM", shutdown);
+process.once("SIGINT", shutdown);

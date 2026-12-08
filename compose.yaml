@@ -1,0 +1,35 @@
+name: logos
+
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 110s
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4173
+      LOGOS_DB_PATH: /data/logos.sqlite
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:44173}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_MODEL: ${AI_MODEL:-gpt-4.1-mini}
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - logos_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4173/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  logos_data:

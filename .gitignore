@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+!.env.production.example
+.DS_Store
+logos-backups/
+logos-migration.sqlite

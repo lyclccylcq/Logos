@@ -1,0 +1,12 @@
+# Managed by Logos Evolve deployment
+[Unit]
+Description=Daily Logos backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Shanghai
+RandomizedDelaySec=10m
+Persistent=true
+Unit=logos-backup.service
+
+[Install]
+WantedBy=timers.target

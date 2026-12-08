@@ -1,0 +1,59 @@
+# Logos
+
+一个面向个人使用的中文技术面试学习工作台，围绕知识讲解、主动回忆、模拟面试、评估和间隔复习组织学习。
+
+## 使用已部署的服务器版本
+
+在项目目录运行 `sh scripts/connect-evolve.sh`，通过 SSH 隧道连接 Evolve 服务器，然后打开 [Logos 工作台](http://127.0.0.1:4173)。网页入口位于本机，应用和学习数据库运行在 Google Cloud。网络断开或电脑重启后重新运行连接脚本。
+
+## 本地开发启动
+
+需要 Node.js 24 或更新版本。
+
+```sh
+npm install
+npm start
+```
+
+打开 [Logos 本机工作台](http://127.0.0.1:4173)。
+
+本机端口 4173 若用于服务器隧道，先按 [部署说明](deploy/evolve/README.md) 关闭隧道，再启动本地开发服务。
+
+修改源文件后运行 <code>npm run build</code>，刷新页面即可查看更新。<code>npm run serve</code> 使用已有构建启动服务。
+
+## AI 配置
+
+复制 <code>.env.example</code> 为 <code>.env</code>，在服务端填写 <code>AI_API_KEY</code>，并根据提供商配置 <code>AI_BASE_URL</code> 和 <code>AI_MODEL</code>。重新启动服务后生效。模型名称与接口地址也可在应用的「AI 配置」中保存，其优先级高于环境变量。
+
+接口需兼容 OpenAI Chat Completions，支持 SSE 流式返回和 JSON 对象输出。评估采用模型对语义的判断，反馈中的回答引用会核对是否来自用户实际原文。协议说明见 [OpenAI Chat Completions 文档](https://developers.openai.com/api/reference/resources/chat)。
+
+未配置密钥时，可使用知识库、自检练习、预设追问和学习记录。此模式提供参考要点，个人回答以未评分记录保存。初始总览带有明确标注的示例学习记录，可在「设置」中移除。
+
+真实提供商的调用仍需使用你自己的服务端密钥验证。接口已使用本机模拟提供商验证流式输出、结构化评估和动态追问的数据传递。
+
+## 核心功能
+
+- 11 个初始知识领域、26 个知识点和面试题，重点覆盖 Java 与 Android。
+- 按领域、主题、知识点和问题组织内容，支持搜索、新增知识内容、编辑讲解与参考答案。
+- 主动回忆支持自然语言、代码、提示、不确定和不会标记，作答后可查看参考答案。
+- 专题、综合、薄弱点、随机和岗位面试，逐次追问，结束后保存逐题回顾。
+- 从回答质量、追问表现、重复回忆和时间间隔推导掌握状态，支持手动调整。
+- 按回答表现、复习间隔和面试相关性安排复习队列。
+- 笔记、收藏、错题、学习分析、JSON 导出、浅色与深色主题。
+
+## 数据与运行边界
+
+学习内容、记录、模型设置和未提交草稿保存在后端的 SQLite 数据库，默认路径为项目的 <code>data/logos.sqlite</code>。浏览器中的旧草稿会在打开对应题目时迁移到后端。SQLite 的事务和 WAL 保证每次修改完整写入。运行 <code>npm run backup</code> 可生成在线备份。
+
+服务默认仅监听 <code>127.0.0.1</code>，面向本机单用户。请求会检查 Host 和 Origin。API 密钥只从服务端环境读取，浏览器收到的是配置状态。<code>.env</code>、数据库、依赖和构建输出均已加入 <code>.gitignore</code>。
+
+<code>PORT</code> 可修改端口，<code>LOGOS_DB_PATH</code> 指定数据库路径。<code>HOST</code> 配置监听地址，<code>PUBLIC_ORIGIN</code> 配置浏览器访问地址。
+
+当前选择复用 Google Cloud 的 Evolve 服务器，使用 systemd、独立 SQLite 数据目录和现有 Caddy，见 [Evolve 部署说明](deploy/evolve/README.md)。Docker 单机部署、数据库迁移、持久卷和 HTTPS 认证见 [Docker 部署说明](deploy/README.md)。
+
+## 代码结构
+
+- <code>client/</code> 包含 React 页面、可复用界面组件和流式请求处理。
+- <code>server/</code> 包含本机 HTTP 服务、SQLite 存储、模型接口和初始内容。
+- <code>shared/learning.mjs</code> 包含掌握状态、复习间隔和搜索逻辑。
+- <code>scripts/build.mjs</code> 使用 esbuild 生成 <code>dist/</code>。

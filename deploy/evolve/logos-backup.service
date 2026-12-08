@@ -1,0 +1,21 @@
+# Managed by Logos Evolve deployment
+[Unit]
+Description=Back up the Logos SQLite database
+After=logos.service
+
+[Service]
+Type=oneshot
+User=logos
+Group=logos
+WorkingDirectory=/opt/logos/current
+EnvironmentFile=/etc/logos/logos.env
+ExecStart=/opt/logos/node/bin/node --max-old-space-size=64 deploy/evolve/backup.mjs
+UMask=0077
+MemoryMax=128M
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/logos

@@ -1,0 +1,230 @@
+import { useState } from "react";
+import { useWorkspace } from "./context.jsx";
+import { api } from "./api.js";
+import { Button, Icon, Field, ErrorNotice, Modal, Badge } from "./ui.jsx";
+
+export default function Settings({ ai = false }) {
+  const { state, config, setConfig, action, notify } = useWorkspace();
+  const [model, setModel] = useState(config.model);
+  const [baseUrl, setBaseUrl] = useState(config.baseUrl);
+  const [busy, setBusy] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [error, setError] = useState("");
+  async function saveConfig(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      setConfig(await api("config", { model, baseUrl }));
+      notify("AI 配置已保存");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function removeExamples() {
+    setBusy(true);
+    setError("");
+    try {
+      await action({ type: "clear-examples" });
+      notify("示例学习记录已移除");
+      setClearing(false);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="page settings-page">
+      <div className="page-heading">
+        <div>
+          <h1>{ai ? "AI 配置" : "设置"}</h1>
+          <p>
+            {ai
+              ? "为导师、面试官、评估者和学习规划选择模型。"
+              : "按自己的节奏，安排学习与工作台。"}
+          </p>
+        </div>
+      </div>
+      {!ai && (
+        <>
+          <section className="panel settings-section">
+            <h2>外观与阅读</h2>
+            <div className="setting-row">
+              <div>
+                <strong>界面主题</strong>
+                <p>选择适合当前环境的阅读方式。</p>
+              </div>
+              <select
+                aria-label="界面主题"
+                value={state.preferences.theme}
+                onChange={(event) =>
+                  action({
+                    type: "preferences",
+                    value: { theme: event.target.value },
+                  }).catch(() => {})
+                }
+              >
+                <option value="light">浅色</option>
+                <option value="dark">深色</option>
+                <option value="system">跟随系统</option>
+              </select>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>讲解深度</strong>
+                <p>上下文助手的默认解释层次。</p>
+              </div>
+              <select
+                aria-label="默认讲解深度"
+                value={state.preferences.depth}
+                onChange={(event) =>
+                  action({
+                    type: "preferences",
+                    value: { depth: event.target.value },
+                  }).catch(() => {})
+                }
+              >
+                <option value="simple">入门解释</option>
+                <option value="standard">标准深度</option>
+                <option value="deep">深入实现</option>
+              </select>
+            </div>
+          </section>
+          <section className="panel settings-section">
+            <h2>复习偏好</h2>
+            <div className="setting-row">
+              <div>
+                <strong>每日复习题量</strong>
+                <p>优先展示高价值题目，完成后可以继续复习。</p>
+              </div>
+              <select
+                aria-label="每日复习题量"
+                value={state.preferences.reviewSize}
+                onChange={(event) =>
+                  action({
+                    type: "preferences",
+                    value: { reviewSize: Number(event.target.value) },
+                  }).catch(() => {})
+                }
+              >
+                <option value={3}>3 道</option>
+                <option value={6}>6 道</option>
+                <option value={10}>10 道</option>
+              </select>
+            </div>
+          </section>
+          <section className="panel settings-section">
+            <h2>学习数据</h2>
+            <div className="setting-row">
+              <div>
+                <strong>导出学习记录</strong>
+                <p>将知识内容、笔记、练习、面试和设置下载为 JSON。</p>
+              </div>
+              <a className="button" href="/api/export" download>
+                <Icon name="download" size={16} />
+                导出数据
+              </a>
+            </div>
+            <div className="setting-row">
+              <div>
+                <strong>示例学习记录</strong>
+                <p>
+                  {state.examples
+                    ? "当前总览包含示例评估、收藏和最近学习记录。"
+                    : "已经移除初始示例学习记录。"}
+                </p>
+              </div>
+              <Button
+                disabled={!state.examples}
+                onClick={() => setClearing(true)}
+              >
+                移除示例
+              </Button>
+            </div>
+          </section>
+        </>
+      )}
+      <section className="panel settings-section">
+        <div className="settings-ai-title">
+          <h2>模型与服务提供商</h2>
+          <Badge tone={config.configured ? "green" : "amber"}>
+            {config.configured ? "服务端密钥已配置" : "示例模式"}
+          </Badge>
+        </div>
+        <p className="settings-description">
+          通过兼容 OpenAI Chat Completions 的接口，接入云端或本机模型。
+        </p>
+        <form className="form-stack ai-form" onSubmit={saveConfig}>
+          <Field
+            label="API Base URL"
+            hint="填写接口根地址，例如 https://api.openai.com/v1"
+          >
+            <input
+              required
+              type="url"
+              value={baseUrl}
+              maxLength={2000}
+              onChange={(event) => setBaseUrl(event.target.value)}
+            />
+          </Field>
+          <Field label="模型名称">
+            <input
+              required
+              value={model}
+              maxLength={200}
+              onChange={(event) => setModel(event.target.value)}
+              placeholder="例如 gpt-4.1-mini"
+            />
+          </Field>
+          <ErrorNotice message={error} />
+          <div className="ai-config-footer">
+            <span>支持流式回答与结构化评估</span>
+            <Button busy={busy} variant="primary" type="submit">
+              保存 AI 配置
+            </Button>
+          </div>
+        </form>
+        <div className="credential-note">
+          <Icon name="shield" size={20} />
+          <div>
+            <h3>在服务端管理密钥</h3>
+            <p>
+              在项目的 <code>.env</code> 中设置 <code>AI_API_KEY</code>
+              ，再重启服务。密钥由服务端读取，仅发送给配置的服务提供商。
+            </p>
+            <p>
+              {config.configured
+                ? "当前已检测到服务端密钥。实际可用性将在请求时验证。"
+                : "当前可体验知识库、自检、预设面试与持久化学习流程。接入模型后启用语义评分和动态追问。"}
+            </p>
+          </div>
+        </div>
+      </section>
+      <div className="settings-brand">
+        <img src="/mark.svg" alt="" width="26" height="26" />
+        <strong>Logos</strong>
+        <span>Understand deeply. Answer confidently.</span>
+        <small>个人学习工作台 · v0.1</small>
+      </div>
+      {clearing && (
+        <Modal title="移除示例学习记录" onClose={() => setClearing(false)}>
+          <div className="modal-body">
+            <p>
+              这会移除初始示例评估、示例收藏和示例浏览记录。总览将重新计算你的掌握情况。
+            </p>
+            <ErrorNotice message={error} />
+            <div className="modal-actions">
+              <Button onClick={() => setClearing(false)}>取消</Button>
+              <Button variant="primary" busy={busy} onClick={removeExamples}>
+                移除示例记录
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
