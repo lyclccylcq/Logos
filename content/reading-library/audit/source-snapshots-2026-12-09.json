@@ -1,0 +1,308 @@
+{
+  "checkedAt": "2026-12-09",
+  "repositories": [
+    {
+      "key": "ai",
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "commit": "5adfdb5355922854f6dd7ce593ca9e64c6c68eed",
+      "tree": "5adfdb5355922854f6dd7ce593ca9e64c6c68eed",
+      "truncated": false,
+      "files": [
+        {
+          "path": "01-Foundation/01-Transformer.md",
+          "sha": "378a69a46e51928315a12d50f84a00479df349c0",
+          "size": 7792
+        },
+        {
+          "path": "01-Foundation/02-Tokenization.md",
+          "sha": "22a794f04ec148fa84dd989c953c35910a64ff55",
+          "size": 3503
+        },
+        {
+          "path": "01-Foundation/03-Loss-And-Optimization.md",
+          "sha": "1df569a31ffbe4b343af076d78edafd7ed3a4abd",
+          "size": 4016
+        },
+        {
+          "path": "02-Inference/01-KVCache-And-Acceleration.md",
+          "sha": "4dd9aa295805304dde28c78e9f474b1b72f29b51",
+          "size": 4039
+        },
+        {
+          "path": "02-Inference/02-Decoding-Strategies.md",
+          "sha": "f99df13ebf2046cea64ba8b2109f16947789434d",
+          "size": 1530
+        },
+        {
+          "path": "02-Inference/03-Quantization-And-Deployment.md",
+          "sha": "e68d3c7175c8d641450baa8d0b6c9c9ed0080e85",
+          "size": 1922
+        },
+        {
+          "path": "03-FineTuning/01-PEFT.md",
+          "sha": "6568fe7d111ccd589236f6846490469d0ea6cf7d",
+          "size": 2134
+        },
+        {
+          "path": "03-FineTuning/02-Alignment.md",
+          "sha": "aa823e106f528a3ab1f79332125167e79676607b",
+          "size": 4587
+        },
+        {
+          "path": "03-FineTuning/03-Instruction-Tuning.md",
+          "sha": "22d98a546983ba2c3abd4e332141d03d9e837cc8",
+          "size": 1865
+        },
+        {
+          "path": "04-RAG/01-RAG-Complete-Guide.md",
+          "sha": "6c8c33573060f8efc13d0c7073427bd6ea5e8856",
+          "size": 3563
+        },
+        {
+          "path": "05-Agent/01-Agent-Complete-Guide.md",
+          "sha": "31d794314f54801c4a7231d079f078d48ea9dc71",
+          "size": 6726
+        },
+        {
+          "path": "06-Safety-Evaluation/01-Safety-And-Evaluation.md",
+          "sha": "8b1869d29d34d7c4675069b148e09fa0940ebeb1",
+          "size": 2532
+        },
+        {
+          "path": "07-HotTopics/01-Hot-Topics-2025-2026.md",
+          "sha": "6b974b0fceddfe739abeac8be8c9483d910350c5",
+          "size": 3259
+        },
+        {
+          "path": "08-Coding/01-Coding-Problems.md",
+          "sha": "40bfc1fdd51f8440f45a94e3e6219d91267c7064",
+          "size": 11700
+        },
+        {
+          "path": "09-SystemDesign/01-System-Design.md",
+          "sha": "4481a1aaeb4fc23e36ecc1ee2dee56820e12c007",
+          "size": 5742
+        },
+        {
+          "path": "10-RealQuestions/01-ByteDance-Questions.md",
+          "sha": "05419f87ae7804eca8ad3af506af8c1607e44ae6",
+          "size": 5425
+        },
+        {
+          "path": "LICENSE",
+          "sha": "fceba1d7a0e8ea0aaad285c55be56decb0137ed6",
+          "size": 6341
+        },
+        {
+          "path": "README.md",
+          "sha": "b7315cc718dc0f6f1012774619ad536394b0981b",
+          "size": 4800
+        }
+      ]
+    },
+    {
+      "key": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "77620444e663d2bd54fc2286678162f473478d35",
+      "tree": "77620444e663d2bd54fc2286678162f473478d35",
+      "truncated": false,
+      "files": [
+        {
+          "path": ".gitattributes",
+          "sha": "2ea54b52834bef6755ea067ec15fd848c7f1dc59",
+          "size": 86
+        },
+        {
+          "path": ".gitignore",
+          "sha": "e43b0f988953ae3a84b00331d0ccf5f7d51cb3cf",
+          "size": 10
+        },
+        {
+          "path": ".nojekyll",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0
+        },
+        {
+          "path": "README.md",
+          "sha": "66dc32724dd5d40e711bf5264cceb92d9a1bb97b",
+          "size": 15770
+        },
+        {
+          "path": "_sidebar.md",
+          "sha": "6ad91a84b1eae1b08fab5fa7979e70cfe08058f6",
+          "size": 995
+        },
+        {
+          "path": "docs/distributed/13张图彻底搞懂分布式系统服务注册与发现原理.md",
+          "sha": "43dc760aa7df3d4322e87669cdc49f2e31e15960",
+          "size": 15131
+        },
+        {
+          "path": "docs/distributed/原来10张图就可以搞懂分布式链路追踪系统原理.md",
+          "sha": "4d2888d6f015bcbcc3e1d71c0519ff047b4e18d5",
+          "size": 11413
+        },
+        {
+          "path": "docs/distributed/用大白话给你解释Zookeeper的选举机制.md",
+          "sha": "0ebe49f87c2f4b48123527757716250d3da82aeb",
+          "size": 9840
+        },
+        {
+          "path": "docs/it-hot/鸿蒙OS尖刀武器之分布式软总线技术.md",
+          "sha": "4bccdeb9012b727630becef6835bf418eaf2700e",
+          "size": 9753
+        },
+        {
+          "path": "docs/java/annotation/想自己写框架不会写Java注解可不行.md",
+          "sha": "8d27636300dc69e8a11a0b0db3e4a0f185ee5c1a",
+          "size": 8838
+        },
+        {
+          "path": "docs/java/base/Java基础入门80问.md",
+          "sha": "f88d93874e5210860dcf7a0f974fd8750c17cb9b",
+          "size": 114930
+        },
+        {
+          "path": "docs/java/java8/Java8函数式接口和Lambda表达式你真的会了吗.md",
+          "sha": "bbebda43e24da43c8e1ff22da7c4077152746119",
+          "size": 6981
+        },
+        {
+          "path": "docs/java/java8/使用Java8 Optional类优雅解决空指针问题.md",
+          "sha": "a1f13e830ad4f95576ccc59ecb24b6fef9fca6d5",
+          "size": 7828
+        },
+        {
+          "path": "docs/java/java8/包学会，教你用Java函数式编程重构烂代码.md",
+          "sha": "dab5f108c628f4e8c6058897397c609f8b330b95",
+          "size": 7362
+        },
+        {
+          "path": "docs/java/java8/请避开Stream流式编程常见的坑.md",
+          "sha": "ff5becf400599406ea607bdbd62c0a9689413936",
+          "size": 9112
+        },
+        {
+          "path": "docs/java/juc/倒计时计数CountDownLatch.md",
+          "sha": "b977959c901348a92afe4bd68720d1c1aeefe265",
+          "size": 5075
+        },
+        {
+          "path": "docs/java/juc/内存泄露的原因找到了，罪魁祸首居然是Java TheadLocal.md",
+          "sha": "0dd6bb49b4237f4c3392cabdd1a9d3f64a43a4f5",
+          "size": 13037
+        },
+        {
+          "path": "docs/java/juc/十张图告诉你多线程那些破事.md",
+          "sha": "0f0c18e9e0610641947dd3a40819976b66bd575b",
+          "size": 10221
+        },
+        {
+          "path": "docs/java/juc/图解Java中那18 把锁.md",
+          "sha": "25cb913a4a01ec54327c9d51755b0c904f37a607",
+          "size": 13641
+        },
+        {
+          "path": "docs/java/juc/面试官：说说Atomic原子类的实现原理.md",
+          "sha": "bf327252f0d0a6f4da6e9bbc853bbce5d79fe16e",
+          "size": 9844
+        },
+        {
+          "path": "docs/java/juc/面试官：说说什么是Java内存模型？.md",
+          "sha": "c26ad1e6d9713cf324def0cae20c82181321a63b",
+          "size": 10812
+        },
+        {
+          "path": "docs/java/juc/面试必问的CAS原理你会了吗.md",
+          "sha": "c3498bf0f4f244a39a053332b3fa293ad1e6497a",
+          "size": 7909
+        },
+        {
+          "path": "docs/java/roadmap/2021 版最新Java 学习路线图（持续刷新）.md",
+          "sha": "59f46a0a68fa7ac65d596f20cd5ac057dd2440d8",
+          "size": 32756
+        },
+        {
+          "path": "docs/mq/Kafka支持百万级TPS的秘密都藏在这里.md",
+          "sha": "2c7631593ba1a9b8d41bb96b113f8acd282f93bd",
+          "size": 11020
+        },
+        {
+          "path": "docs/mq/刨根问底，kafka到底会不会丢消息.md",
+          "sha": "bc1fdff6aec8fcad1b72e13ad23b519f8b68a813",
+          "size": 8485
+        },
+        {
+          "path": "docs/redis/Redis 数据结构和常用命令速记.md",
+          "sha": "26549eabeeeb1db8554aa802e20ae08d7717333b",
+          "size": 2657
+        },
+        {
+          "path": "docs/redis/Redis核心技术知识点全集.md",
+          "sha": "2c55e249ed0b55b473a455d04f69f53734b3d82e",
+          "size": 64201
+        },
+        {
+          "path": "docs/redis/一张图搞懂Redis缓存雪崩、缓存穿透、缓存击穿.md",
+          "sha": "92ed8dc2d04dc48db44658bc954f3871ae61eac4",
+          "size": 9575
+        },
+        {
+          "path": "docs/redis/一次性将Redis RDB持久化和AOF持久化讲透.md",
+          "sha": "70096af3107a1e69fcf2e8c44ba78e7f2c99047a",
+          "size": 11760
+        },
+        {
+          "path": "docs/redis/看完这20道Redis面试题，阿里面试可以约起来了.md",
+          "sha": "2f56a298ad071a1fddaafd259c3f582d4661a669",
+          "size": 54810
+        },
+        {
+          "path": "docs/redis/经理让我复盘上次Redis缓存雪崩事故.md",
+          "sha": "20dcdd24c08237a1d9b4fad48529d4a70126a1f6",
+          "size": 4047
+        },
+        {
+          "path": "docs/redis/记一次由Redis分布式锁造成的重大事故，避免以后踩坑！.md",
+          "sha": "4fcac847a2f33b3d674e890e1d38cc68bef2693a",
+          "size": 11953
+        },
+        {
+          "path": "docs/redis/还在用单机版？教你用Docker+Redis搭建主从复制多实例.md",
+          "sha": "434638138885138c044d53ba2a8576677e4770df",
+          "size": 5079
+        },
+        {
+          "path": "docs/redis/面试官再问Redis事务把这篇文章扔给他.md",
+          "sha": "bee5bd9775d20018c0066ec09ed1acaf4c9f89b9",
+          "size": 7559
+        },
+        {
+          "path": "docs/redis/高并发场景下，到底先更新缓存还是先更新数据库？.md",
+          "sha": "b4c18c2d9c1e79615f5e89c78534758f23871272",
+          "size": 7505
+        },
+        {
+          "path": "docs/tools/git/保姆级Git教程，10000字详解.md",
+          "sha": "89b279786a8ab985ff97542a309a8f2d7a87cac7",
+          "size": 27016
+        },
+        {
+          "path": "docs/tools/推荐十款精选IntelliJIdea插件.md",
+          "sha": "9b33c4c28332aeeed406609d182343c04dae3ec2",
+          "size": 5734
+        },
+        {
+          "path": "docs/tools/高效学习资源网站汇总.md",
+          "sha": "caa7237612cc8b72f3ea4f2ecaa9c930f60082f0",
+          "size": 2465
+        },
+        {
+          "path": "index.html",
+          "sha": "4c7651c0d7da89f22d7bfed31d8b429f8400d3fd",
+          "size": 2810
+        }
+      ]
+    }
+  ]
+}
