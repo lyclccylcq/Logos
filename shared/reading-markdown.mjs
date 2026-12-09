@@ -1,3 +1,7 @@
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkMath from "remark-math";
+
 export function imageUrl(src, source) {
   if (typeof src !== "string") return "";
   const base =
@@ -15,40 +19,61 @@ export function imageUrl(src, source) {
   }
 }
 // Presentation conversion only: stored source Markdown remains byte-for-byte intact.
+const sourceParser = unified().use(remarkParse).use(remarkMath);
+const literalTypes = new Set(["code", "inlineCode", "math", "inlineMath"]);
+function outsideLiterals(markdown, transform) {
+  const ranges = [];
+  function collect(node) {
+    if (literalTypes.has(node.type)) {
+      ranges.push([node.position.start.offset, node.position.end.offset]);
+      return;
+    }
+    for (const child of node.children || []) collect(child);
+  }
+  collect(sourceParser.parse(markdown));
+  let cursor = 0,
+    output = "";
+  for (const [start, end] of ranges.sort((a, b) => a[0] - b[0])) {
+    output +=
+      transform(markdown.slice(cursor, start)) + markdown.slice(start, end);
+    cursor = end;
+  }
+  return output + transform(markdown.slice(cursor));
+}
 export function readingMarkdown(markdown) {
-  let fence = null;
-  return markdown
-    .split("\n")
-    .map((line) => {
-      const boundary = line.match(/^\s*(`{3,}|~{3,})/);
-      if (boundary) {
-        if (!fence) fence = boundary[1][0];
-        else if (boundary[1][0] === fence) fence = null;
-        return line;
-      }
-      if (fence) return line;
-      return line
-        .replace(/<img\b[^>]*>/gi, (tag) => {
-          const src = tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1];
-          const alt =
-            tag.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] || "原文示意图";
-          return src
-            ? "![" +
-                alt.replace(/[\[\]]/g, "") +
-                "](<" +
-                src.replace(/[<>]/g, "") +
-                ">)"
-            : "";
-        })
-        .replace(/<br\s*\/?\s*>/gi, "\n")
-        .replace(/<\/?(?:div|p|span|font)\b[^>]*>/gi, "")
-        .replace(/<\/?(?:strong|b)>/gi, "**")
-        .replace(/<\/?(?:em|i)>/gi, "*");
-    })
-    .join("\n");
+  const normalized = outsideLiterals(markdown, (text) =>
+    text
+      .replace(/<img\b[^>]*>/gi, (tag) => {
+        const src = tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1];
+        const alt =
+          tag.match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] || "原文示意图";
+        return src
+          ? "![" +
+              alt.replace(/[\[\]]/g, "") +
+              "](<" +
+              src.replace(/[<>]/g, "") +
+              ">)"
+          : "";
+      })
+      .replace(/<br\s*\/?\s*>/gi, "\n")
+      .replace(/<\/?(?:div|p|span|font)\b[^>]*>/gi, "")
+      .replace(/<\/?(?:strong|b)>/gi, "**")
+      .replace(/<\/?(?:em|i)>/gi, "*"),
+  );
+  // CommonMark treats bare Java type parameters as HTML. Escape them only in
+  // prose; code spans, indented/fenced code and formulas must stay literal.
+  return outsideLiterals(normalized, (text) =>
+    text.replace(
+      /<([A-Z][A-Za-z0-9_$]*(?:\s*,\s*[A-Za-z0-9_$?]+)*)>/g,
+      "&lt;$1&gt;",
+    ),
+  );
 }
 export function headingText(text) {
   return text
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&")
     .replace(/!?(?:\[([^\]]+)\])\([^)]*\)/g, "$1")
     .replace(/[`*$]/g, "")
     .trim();

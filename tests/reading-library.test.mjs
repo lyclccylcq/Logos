@@ -16,7 +16,11 @@ import {
   validateReadingBundle,
   ReadingConflict,
 } from "../server/reading-library.mjs";
-import { readingMarkdown, imageUrl } from "../shared/reading-markdown.mjs";
+import {
+  readingMarkdown,
+  imageUrl,
+  markdownHeadings,
+} from "../shared/reading-markdown.mjs";
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const database = () => {
   const db = new DatabaseSync(":memory:");
@@ -225,6 +229,18 @@ test("private images require valid bytes and resolve escaped Chinese and parenth
 test("presentation retains fenced source code and correctly parses HTML images with complex URLs", () => {
   const code = '```java\nString text = "<img src=\"example\">";\n```';
   assert.equal(readingMarkdown(code), code);
+  assert.equal(readingMarkdown("`List<T>`"), "`List<T>`");
+  assert.equal(
+    readingMarkdown('``Consumer<T>\nString s = "<img>";``'),
+    '``Consumer<T>\nString s = "<img>";``',
+  );
+  assert.equal(readingMarkdown("    List<T> values;"), "    List<T> values;");
+  assert.equal(readingMarkdown("$<T>$"), "$<T>$");
+  assert.equal(markdownHeadings("## Stream<String>")[0].text, "Stream<String>");
+  assert.equal(
+    readingMarkdown("Consumer<T> and Stream<String>"),
+    "Consumer&lt;T&gt; and Stream&lt;String&gt;",
+  );
   const source = {
     repository: "owner/repo",
     commit: "a".repeat(40),
@@ -277,6 +293,10 @@ test("reader renders tables and mathematics while excluding active HTML and unsa
   const html = module.render(
     '| left | right |\n| --- | --- |\n| a | b |\n\n$$QK^T/\\sqrt{d_k}$$\n\n<script>alert(1)</script>\n\n[unsafe](javascript:alert(1))\n\n<img src="javascript:alert(1)" onerror="alert(1)" alt="x"/>',
   );
+  const generics = module.render("Consumer<T> and `List<T>`");
+  assert.match(generics, /Consumer&lt;T&gt;/);
+  assert.match(generics, /<code[^>]*>List&lt;T&gt;<\/code>/);
+  assert.doesNotMatch(generics, /&amp;lt;/);
   assert.match(html, /reading-table-scroll/);
   assert.match(html, /class="katex/);
   assert.doesNotMatch(html, /<script|onerror=|href="javascript:/i);
