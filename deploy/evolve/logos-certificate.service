@@ -1,0 +1,13 @@
+# Managed by Logos public IP deployment
+[Unit]
+Description=Renew the Logos public IP HTTPS certificate
+After=network-online.target caddy.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/logos/certbot/bin/certbot renew --config-dir /var/lib/logos-acme/config --work-dir /var/lib/logos-acme/work --logs-dir /var/log/logos-acme --quiet --no-random-sleep-on-renew --deploy-hook /usr/local/libexec/logos-certificate-deploy
+UMask=0077
+MemoryMax=192M
+Nice=10
+PrivateTmp=true

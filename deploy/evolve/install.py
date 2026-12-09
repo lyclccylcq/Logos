@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+from ipaddress import ip_address
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,8 @@ import tempfile
 import time
 import urllib.request
 from urllib.parse import urlsplit
+
+from public_ip import CERTIFICATE_DIR, build_caddy_site
 
 
 def run(*args, input=None):
@@ -203,10 +206,17 @@ def main():
     directive = "basic_auth" if tuple(map(int, version_match.groups())) >= (2, 8) else "basicauth"
     password_hash = run("caddy", "hash-password", "--algorithm", "bcrypt",
                         input=access["password"] + "\n")
-    site = (
-        parsed.netloc + " {\n\t" + directive + " {\n\t\tlogos " + password_hash
-        + "\n\t}\n\treverse_proxy 127.0.0.1:4173 {\n\t\tflush_interval -1\n\t}\n}\n"
-    )
+    try:
+        address = ip_address(parsed.hostname)
+    except ValueError:
+        site = (
+            parsed.netloc + " {\n\t" + directive + " {\n\t\tlogos " + password_hash
+            + "\n\t}\n\treverse_proxy 127.0.0.1:4173 {\n\t\tflush_interval -1\n\t}\n}\n"
+        )
+    else:
+        if address.version != 4 or not (Path(CERTIFICATE_DIR) / "fullchain.pem").is_file():
+            raise RuntimeError("Publish the public IP certificate before deploying this release.")
+        site = build_caddy_site(str(address), access["username"], password_hash, directive)
     write_private(fragment, site, "caddy")
     import_line = "import /etc/caddy/logos.caddy"
     new_config = old_config

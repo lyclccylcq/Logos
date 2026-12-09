@@ -42,7 +42,11 @@
   },
   "access": {
     "local_url": "http://127.0.0.1:4173",
-    "connection_script": "scripts/connect-evolve.sh"
+    "connection_script": "scripts/connect-evolve.sh",
+    "public_url": "https://35.252.204.250",
+    "primary_mode": "public_https",
+    "authentication": "Caddy HTTP Basic authentication over HTTPS",
+    "local_credentials_file": "data/deployment/evolve-access.json"
   },
   "billing": {
     "shared_billing_account": true,
@@ -54,5 +58,16 @@
     "project_id": "project-dd908638-88ee-4273-b8d",
     "status": "retained_for_existing_backend_startup",
     "secret_values_in_repository": false
+  },
+  "certificate": {
+    "provider": "Lets Encrypt",
+    "identifier": "35.252.204.250",
+    "profile": "shortlived",
+    "client": "Certbot",
+    "client_version": "5.11.0",
+    "renewal_timer": "logos-certificate.timer",
+    "check_interval_hours": 6,
+    "deployed_files": "/etc/caddy/logos-tls",
+    "renewal_deploy_hook": "/usr/local/libexec/logos-certificate-deploy"
   }
 }

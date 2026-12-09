@@ -4,7 +4,11 @@
 
 ## 使用已部署的服务器版本
 
-在项目目录运行 `sh scripts/connect-evolve.sh`，通过 SSH 隧道连接 Evolve 服务器，然后打开 [Logos 工作台](http://127.0.0.1:4173)。网页入口位于本机，应用和学习数据库运行在 Google Cloud。网络断开或电脑重启后重新运行连接脚本。
+直接打开 [Logos 线上工作台](https://35.252.204.250)。前端、后端和学习数据库均运行在 Google Cloud 的共享服务器上。访问使用 HTTPS 和密码保护，用户名为 `logos`，密码保存在开发电脑的 `data/deployment/evolve-access.json`，该文件已被 Git 忽略。
+
+IP 证书由 Let's Encrypt 签发，服务器每六小时检查续期，续期后自动平滑重载网关。公网发布和恢复方法见 [部署说明](deploy/evolve/README.md)。
+
+SSH 隧道仍可作为备用入口。在项目目录运行 `sh scripts/connect-evolve.sh`，然后打开 [Logos 私有入口](http://127.0.0.1:4173)。公网工作台可以独立于这台电脑和 SSH 隧道使用。
 
 ## 本地开发启动
 

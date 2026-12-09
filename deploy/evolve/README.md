@@ -8,7 +8,7 @@
 
 | 用途 | 位置 |
 | --- | --- |
-| HTTPS 地址 | `https://logos.35-252-204-250.sslip.io` |
+| HTTPS 地址 | `https://35.252.204.250` |
 | SSH 隧道入口 | `http://127.0.0.1:4173`，连接后访问服务器数据库 |
 | 本机登录凭据 | `data/deployment/evolve-access.json`，权限 600，已被 Git 忽略 |
 | 应用服务 | `logos.service` |
@@ -17,13 +17,48 @@
 | 数据库 | `/var/lib/logos/logos.sqlite` |
 | 服务端模型环境 | `/etc/logos/logos.env`，root 和 logos 组可读 |
 | Caddy 站点 | `/etc/caddy/logos.caddy` |
+| HTTPS 证书 | `/etc/caddy/logos-tls/`，私钥仅 root 和 caddy 组可读 |
+| 证书续期 | `logos-certificate.timer`，每六小时检查 |
 | 数据库备份 | `/var/lib/logos/backups/`，保留最近 14 份 |
 
-当前 HTTPS 地址利用现有公网 IP 解析。实例 IP 变化时，需要更新入口和 `PUBLIC_ORIGIN`。登录使用独立的 `logos` 用户和随机生成的访问密码，密码仅保存在本机凭据文件中。服务端只保留 bcrypt 哈希。
+当前 HTTPS 地址直接使用已预留的固定公网 IP，证书包含该 IP 的 Subject Alternative Name。登录使用独立的 `logos` 用户和随机生成的访问密码，密码仅保存在本机凭据文件中。服务端只保留 bcrypt 哈希。
 
-本次验收发现，开发电脑的网络会把 `sslip.io` 和 `nip.io` 临时域名解析到其他 IP。指定正确 IP 时，HTTPS 证书、密码认证和保存接口均验证通过。普通公网访问需要正常的域名解析或绑定自己的域名。当前通过 SSH 隧道提供可用的本机入口，应用实际运行在 Evolve 服务器。
+开发电脑的网络会把 `sslip.io` 和 `nip.io` 临时域名解析到其他 IP，因此公网入口使用 IP 地址。用户可以直接通过浏览器访问，应用继续使用同一个服务器数据库。SSH 隧道作为备用入口保留。
 
-## 连接服务器使用
+## 公网 HTTPS 发布与续期
+
+`public_ip.py` 生成 IP 站点配置。`publish_ip.py` 在现有应用部署完成后配置 Let's Encrypt 证书，复用现有访问密码，并把 `PUBLIC_ORIGIN` 更新为公网 HTTPS 地址。
+
+把 `deploy/evolve/` 上传到服务器上 root 可控的临时目录后，执行以下命令。首次运行会在 `/opt/logos/certbot` 安装隔离的 Certbot 环境，先验证 staging 申请，再申请正式证书。现有 Evolve 的 Python 环境独立保留。
+
+```sh
+sudo python3 /path/to/upload/publish_ip.py --ip 35.252.204.250
+```
+
+HTTP 的 `/.well-known/acme-challenge/` 路径只用于地址控制验证，其余 HTTP 请求跳转到 HTTPS。HTTPS 上的网页和 API 均要求密码。网页资源与 JSON 响应启用 gzip/zstd 压缩，`text/event-stream` 流式响应保持原有传输方式。
+
+IP 地址访问时，浏览器通常不发送 TLS SNI。Caddy 主配置的全局选项 `default_sni 35.252.204.250` 用于选择 IP 证书，原有 Evolve 域名继续使用它自己的证书和站点配置。
+
+Certbot 的账户、证书源文件和工作目录位于 `/var/lib/logos-acme/`，私有子目录权限为 700。Caddy 使用的证书副本位于 `/etc/caddy/logos-tls/`，文件权限为 640，所属用户 root、所属组 caddy。部署钩子 `/usr/local/libexec/logos-certificate-deploy` 检查证书和私钥后复制文件、验证网关配置并平滑重载。
+
+Let's Encrypt 的 IP 证书使用短期证书配置。`logos-certificate.timer` 每六小时检查续期，避免依赖开发电脑的连接状态。[Let's Encrypt IP 证书说明](https://letsencrypt.org/2026/03/11/shorter-certs-certbot/)
+
+```sh
+sudo systemctl status logos-certificate.timer
+sudo systemctl start logos-certificate.service
+sudo journalctl -u logos-certificate.service -n 50 --no-pager
+sudo /opt/logos/certbot/bin/certbot renew --dry-run \
+  --config-dir /var/lib/logos-acme/config \
+  --work-dir /var/lib/logos-acme/work \
+  --logs-dir /var/log/logos-acme \
+  --no-random-sleep-on-renew
+```
+
+发布前的 Caddy 主配置、Logos 站点和环境文件备份保存在 `/var/backups/logos-public-ip-<UTC时间戳>/`，仅 root 可读。切换失败时发布脚本恢复原配置。更换公网 IP 时，需要重新安排证书与全局 SNI 配置，不能只改网页链接。
+
+本次验收覆盖正式证书验证、密码保护、前端资源、公开保存接口、跨来源拒绝、HTTP 跳转和续期 dry run。原 Evolve 的公网健康检查仍正常。
+
+## 备用 SSH 入口
 
 ```sh
 sh scripts/connect-evolve.sh
