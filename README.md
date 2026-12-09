@@ -23,6 +23,8 @@ npm start
 
 打开 [Logos 本机工作台](http://127.0.0.1:4173)。
 
+`public/index.html` 是构建使用的源码模板。本地开发通过上述 HTTP 服务访问；直接打开源码文件时，可点击页面中的「打开线上工作台」进入已部署版本。
+
 本机端口 4173 若用于服务器隧道，先按 [部署说明](deploy/evolve/README.md) 关闭隧道，再启动本地开发服务。
 
 修改源文件后运行 <code>npm run build</code>，刷新页面即可查看更新。<code>npm run serve</code> 使用已有构建启动服务。
