@@ -1,0 +1,2857 @@
+{
+  "id": "logos-linked-readings",
+  "version": "2026-12-09.1",
+  "sources": [
+    {
+      "id": "j-java8-functions",
+      "title": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "b6fd13203fcd5e07ec0f4d078c453fae74eed1b7",
+      "subjectId": "java",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [
+        "read-j-java8-functions-0035",
+        "read-j-java8-functions-0044",
+        "read-j-java8-functions-0100",
+        "read-j-java8-functions-0147",
+        "read-j-java8-functions-0192",
+        "read-j-java8-functions-0241",
+        "read-j-java8-functions-0293",
+        "read-j-java8-functions-0343"
+      ],
+      "retainedRanges": [
+        {
+          "start": 31,
+          "end": 352
+        }
+      ],
+      "excludedRanges": [
+        {
+          "start": 1,
+          "end": 30,
+          "reason": "源站宣传及重复目录"
+        }
+      ],
+      "note": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。",
+      "resolution": "historical",
+      "path": "docs/java/java8/详解Lambda表达式中Predicate Function Consumer Supplier函数式接口.md",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/b6fd13203fcd5e07ec0f4d078c453fae74eed1b7/docs/java/java8/详解Lambda表达式中Predicate Function Consumer Supplier函数式接口.md",
+      "gitBlob": "1674edc4b40123b29d160dd68af7210e35b03221",
+      "sha256": "05c3c954eb4abeb2d88813b013042f26207667c23312ac225c1198cee4cdba46",
+      "bodySha256": "95a87decb8f465160076d937254aa93baa1e6a7497de5c8f1e749164ac243e11",
+      "retainedCharacters": 6032,
+      "lineCount": 352
+    },
+    {
+      "id": "j-roadmap",
+      "title": "Java 学习路线与前置知识（2021 原文）",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "77620444e663d2bd54fc2286678162f473478d35",
+      "subjectId": "java",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [
+        "read-j-roadmap-0047",
+        "read-j-roadmap-0080",
+        "read-j-roadmap-0129",
+        "read-j-roadmap-0187",
+        "read-j-roadmap-0246",
+        "read-j-roadmap-0283",
+        "read-j-roadmap-0316",
+        "read-j-roadmap-0352",
+        "read-j-roadmap-0387",
+        "read-j-roadmap-0446",
+        "read-j-roadmap-0476",
+        "read-j-roadmap-0492",
+        "read-j-roadmap-0501"
+      ],
+      "retainedRanges": [
+        {
+          "start": 20,
+          "end": 538
+        }
+      ],
+      "excludedRanges": [
+        {
+          "start": 1,
+          "end": 19,
+          "reason": "源站宣传及重复目录"
+        }
+      ],
+      "note": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。",
+      "resolution": "repository-current",
+      "path": "docs/java/roadmap/2021 版最新Java 学习路线图（持续刷新）.md",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/roadmap/2021 版最新Java 学习路线图（持续刷新）.md",
+      "gitBlob": "59f46a0a68fa7ac65d596f20cd5ac057dd2440d8",
+      "sha256": "f8855a52619c6704bebfa76a4a0000a93f3aedf9b8461b39faa117ee15366fe0",
+      "bodySha256": "b11ec6d815d3d44b105276d7a8668ce2a25885a3b93c69368a3c205ef7404d2c",
+      "retainedCharacters": 13136,
+      "lineCount": 538
+    },
+    {
+      "id": "j-idea",
+      "title": "IntelliJ IDEA 开发工具实操",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "77620444e663d2bd54fc2286678162f473478d35",
+      "subjectId": "git",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [
+        "read-j-idea-0019",
+        "read-j-idea-0029",
+        "read-j-idea-0041",
+        "read-j-idea-0052",
+        "read-j-idea-0062",
+        "read-j-idea-0074",
+        "read-j-idea-0090",
+        "read-j-idea-0100",
+        "read-j-idea-0110",
+        "read-j-idea-0118"
+      ],
+      "retainedRanges": [
+        {
+          "start": 16,
+          "end": 139
+        }
+      ],
+      "excludedRanges": [
+        {
+          "start": 1,
+          "end": 15,
+          "reason": "源站宣传及重复目录"
+        },
+        {
+          "start": 140,
+          "end": 144,
+          "reason": "公众号推广"
+        }
+      ],
+      "note": "工具实操作为工程补充，保留原文，不当作核心面试问答。",
+      "resolution": "repository-current",
+      "path": "docs/tools/推荐十款精选IntelliJIdea插件.md",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/tools/推荐十款精选IntelliJIdea插件.md",
+      "gitBlob": "9b33c4c28332aeeed406609d182343c04dae3ec2",
+      "sha256": "9c98dcef08b33e14b5fdd1ccdde32f7b8972a75259a18aa63ddcadb936a7f932",
+      "bodySha256": "9423b15494fd859131fd96e5768471712822da2853c764158ce861da913151bb",
+      "retainedCharacters": 3004,
+      "lineCount": 144
+    },
+    {
+      "id": "j-resources",
+      "title": "原作者学习资源导航",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "77620444e663d2bd54fc2286678162f473478d35",
+      "subjectId": "git",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [
+        "read-j-resources-0016",
+        "read-j-resources-0023",
+        "read-j-resources-0027",
+        "read-j-resources-0031",
+        "read-j-resources-0039",
+        "read-j-resources-0043",
+        "read-j-resources-0047",
+        "read-j-resources-0051",
+        "read-j-resources-0059"
+      ],
+      "retainedRanges": [
+        {
+          "start": 15,
+          "end": 67
+        }
+      ],
+      "excludedRanges": [
+        {
+          "start": 1,
+          "end": 14,
+          "reason": "源站宣传及重复目录"
+        }
+      ],
+      "note": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。",
+      "resolution": "repository-current",
+      "path": "docs/tools/高效学习资源网站汇总.md",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/tools/高效学习资源网站汇总.md",
+      "gitBlob": "caa7237612cc8b72f3ea4f2ecaa9c930f60082f0",
+      "sha256": "1ae913004c2658f80b29a24b5350505a9fd47b1c12729269006e708f230b0deb",
+      "bodySha256": "f834156be5b06b1cdee38ed927cf3eb78919d4ae7d24e99b0c63f705d7e6334f",
+      "retainedCharacters": 1719,
+      "lineCount": 67
+    },
+    {
+      "id": "j-softbus-history",
+      "title": "鸿蒙分布式软总线：历史架构案例",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "77620444e663d2bd54fc2286678162f473478d35",
+      "subjectId": "distributed",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [
+        "read-j-softbus-history-0018",
+        "read-j-softbus-history-0029",
+        "read-j-softbus-history-0049",
+        "read-j-softbus-history-0071",
+        "read-j-softbus-history-0151"
+      ],
+      "retainedRanges": [
+        {
+          "start": 17,
+          "end": 174
+        }
+      ],
+      "excludedRanges": [
+        {
+          "start": 1,
+          "end": 16,
+          "reason": "源站宣传及重复目录"
+        },
+        {
+          "start": 175,
+          "end": 179,
+          "reason": "公众号推广"
+        }
+      ],
+      "note": "保留其中的架构技术内容，注明历史产品背景，不作为当前产品规格。",
+      "resolution": "repository-current",
+      "path": "docs/it-hot/鸿蒙OS尖刀武器之分布式软总线技术.md",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/it-hot/鸿蒙OS尖刀武器之分布式软总线技术.md",
+      "gitBlob": "4bccdeb9012b727630becef6835bf418eaf2700e",
+      "sha256": "f898be2f3c8581196138549ec8662bee97c4b9db1d1d485ae67d540a89706b96",
+      "bodySha256": "8b0a3049fc7af90ab152579c842293d791f90ad8888cb2622011caa90f273ccb",
+      "retainedCharacters": 4021,
+      "lineCount": 179
+    },
+    {
+      "id": "x-sharding",
+      "title": "我们为什么要分库分表？",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "",
+      "subjectId": "distributed",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [],
+      "retainedRanges": [],
+      "excludedRanges": [],
+      "note": "原站及已找到的公开备份要求人工验证；当前未取得可核对正文，不计为全文已导入。",
+      "resolution": "pending",
+      "url": "https://developer.aliyun.com/article/940160",
+      "originalUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw%3D%3D&mid=2650322981&idx=1&sn=644537003c300db69934aa7acee80c8c",
+      "path": "",
+      "retainedCharacters": 0,
+      "bodySha256": "",
+      "sha256": "",
+      "lineCount": 0
+    },
+    {
+      "id": "x-service-mesh",
+      "title": "ServiceMesh 的前世今生",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "",
+      "subjectId": "distributed",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [],
+      "retainedRanges": [],
+      "excludedRanges": [],
+      "note": "原站及已找到的公开备份要求人工验证；当前未取得可核对正文，不计为全文已导入。",
+      "resolution": "pending",
+      "url": "https://developer.aliyun.com/article/940204",
+      "originalUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw%3D%3D&mid=2650322518&idx=1&sn=c6e23e98a838e7960e72623326c99360",
+      "path": "",
+      "retainedCharacters": 0,
+      "bodySha256": "",
+      "sha256": "",
+      "lineCount": 0
+    },
+    {
+      "id": "x-containers",
+      "title": "Docker 不香吗？为什么还要用 k8s",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "",
+      "subjectId": "distributed",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [
+        "read-x-containers-0001",
+        "read-x-containers-0031",
+        "read-x-containers-0041",
+        "read-x-containers-0059",
+        "read-x-containers-0071",
+        "read-x-containers-0096",
+        "read-x-containers-0108",
+        "read-x-containers-0120",
+        "read-x-containers-0136",
+        "read-x-containers-0148",
+        "read-x-containers-0166"
+      ],
+      "retainedRanges": [
+        {
+          "start": 1,
+          "end": 172
+        }
+      ],
+      "excludedRanges": [],
+      "note": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。",
+      "resolution": "mirror",
+      "url": "https://developer.aliyun.com/article/940221",
+      "originalUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw%3D%3D&mid=2650322467&idx=1&sn=30ab39d4f59135ecf6eb322fb0712189",
+      "path": "",
+      "htmlSha256": "853ed9fb5618489f96906d37c1f3c41c9686b7258a52e86d04ab621991f21ed3",
+      "sha256": "bbd304bfa07627c36832eb35755a7ee0f5b0356b208804a5065e1c534357e392",
+      "bodySha256": "bbd304bfa07627c36832eb35755a7ee0f5b0356b208804a5065e1c534357e392",
+      "retainedCharacters": 4005,
+      "lineCount": 172
+    },
+    {
+      "id": "x-observer",
+      "title": "观察者模式和发布订阅模式的区别",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "",
+      "subjectId": "java",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [],
+      "retainedRanges": [],
+      "excludedRanges": [],
+      "note": "原站及已找到的公开备份要求人工验证；当前未取得可核对正文，不计为全文已导入。",
+      "resolution": "pending",
+      "url": "https://developer.aliyun.com/article/940140",
+      "originalUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw%3D%3D&mid=2650322141&idx=1&sn=ccece65719b5693ecdc6893642caefc3",
+      "path": "",
+      "retainedCharacters": 0,
+      "bodySha256": "",
+      "sha256": "",
+      "lineCount": 0
+    },
+    {
+      "id": "x-git-workflows",
+      "title": "代码提交与 Git 工作流",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "",
+      "subjectId": "git",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [
+        "read-x-git-workflows-0001"
+      ],
+      "retainedRanges": [
+        {
+          "start": 1,
+          "end": 346
+        }
+      ],
+      "excludedRanges": [],
+      "note": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。其中 12 张图片仅有原站动态占位信息，正文中明确标记待恢复，未伪造图片链接。",
+      "resolution": "mirror",
+      "url": "https://m.sohu.com/a/448937371_298038",
+      "originalUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw%3D%3D&mid=2650322730&idx=1&sn=6b7593e2cd29747ba424b9ca987ac86c",
+      "path": "",
+      "htmlSha256": "cfb04cbd649f30101602a53e1b6b175c0ec29392fe2cbd12d63dfb384313cc3c",
+      "sha256": "b85a9ce1429be12bcd5c9c575fe9918a39b717183313fa314dce215cccb204c5",
+      "unavailableFigures": 12,
+      "bodySha256": "b85a9ce1429be12bcd5c9c575fe9918a39b717183313fa314dce215cccb204c5",
+      "retainedCharacters": 4600,
+      "lineCount": 346
+    },
+    {
+      "id": "x-pull-request",
+      "title": "Pull Request 与 Merge Request",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "",
+      "subjectId": "git",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [],
+      "retainedRanges": [],
+      "excludedRanges": [],
+      "note": "原文要求验证，现有备份无法取得可核对正文；保留入口及缺口，不用自编文字冒充原文。",
+      "resolution": "pending",
+      "url": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw%3D%3D&mid=2650323040&idx=1&sn=12b5f1342661c7964f8908eb1e14f590",
+      "originalUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw%3D%3D&mid=2650323040&idx=1&sn=12b5f1342661c7964f8908eb1e14f590",
+      "path": "",
+      "retainedCharacters": 0,
+      "bodySha256": "",
+      "sha256": "",
+      "lineCount": 0
+    },
+    {
+      "id": "x-code-smells",
+      "title": "代码坏味道与重构",
+      "kind": "java",
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "commit": "",
+      "subjectId": "java",
+      "rights": "用户已确认个人非商业全文使用授权；仅保存在私有后端。",
+      "sectionIds": [],
+      "retainedRanges": [],
+      "excludedRanges": [],
+      "note": "原站及已找到的公开备份要求人工验证；当前未取得可核对正文，不计为全文已导入。",
+      "resolution": "pending",
+      "url": "https://developer.aliyun.com/article/940136",
+      "originalUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw%3D%3D&mid=2650322056&idx=1&sn=ab5552ffdc868d3ea004ed0782bd80d3",
+      "path": "",
+      "retainedCharacters": 0,
+      "bodySha256": "",
+      "sha256": "",
+      "lineCount": 0
+    }
+  ],
+  "sections": [
+    {
+      "id": "read-j-java8-functions-0035",
+      "sourceId": "j-java8-functions",
+      "title": "函数式接口",
+      "originalHeading": "函数式接口",
+      "subjectId": "java",
+      "stage": 5,
+      "sequence": 1,
+      "learningPriority": 685,
+      "topicId": "linked-topic-j-java8-functions",
+      "topicTitle": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "startLine": 31,
+      "endLine": 43,
+      "headingLine": 35,
+      "characters": 431,
+      "codeBlocks": 0,
+      "sha256": "b34b2b103876da0018f968837d6773e31f316b843a8178f74ecd7dcebcbf0cc0",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-java8-functions-0044",
+      "sourceId": "j-java8-functions",
+      "title": "1. Predicate",
+      "originalHeading": "1. Predicate",
+      "subjectId": "java",
+      "stage": 5,
+      "sequence": 2,
+      "learningPriority": 685.01,
+      "topicId": "linked-topic-j-java8-functions",
+      "topicTitle": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "startLine": 44,
+      "endLine": 99,
+      "headingLine": 44,
+      "characters": 1120,
+      "codeBlocks": 3,
+      "sha256": "06e3487f1c05adb4c96fc2692c9d9c2b4861f8b41cbf8ecaccadd74cd265208a",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-java8-functions-0100",
+      "sourceId": "j-java8-functions",
+      "title": "2. Consumer",
+      "originalHeading": "2. Consumer",
+      "subjectId": "java",
+      "stage": 5,
+      "sequence": 3,
+      "learningPriority": 685.02,
+      "topicId": "linked-topic-j-java8-functions",
+      "topicTitle": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "startLine": 100,
+      "endLine": 146,
+      "headingLine": 100,
+      "characters": 726,
+      "codeBlocks": 3,
+      "sha256": "ebecc30cf1ee94de6513d40dc590379589f968aa51cbd6162021341dedb1154f",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-java8-functions-0147",
+      "sourceId": "j-java8-functions",
+      "title": "3. Supplier",
+      "originalHeading": "3. Supplier",
+      "subjectId": "java",
+      "stage": 5,
+      "sequence": 4,
+      "learningPriority": 685.03,
+      "topicId": "linked-topic-j-java8-functions",
+      "topicTitle": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "startLine": 147,
+      "endLine": 191,
+      "headingLine": 147,
+      "characters": 606,
+      "codeBlocks": 3,
+      "sha256": "3835ffd8174c5e1d45e2be0f6e39267284c597f028663bdefcf93b0309d3ce4d",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-java8-functions-0192",
+      "sourceId": "j-java8-functions",
+      "title": "4. Function",
+      "originalHeading": "4. Function",
+      "subjectId": "java",
+      "stage": 5,
+      "sequence": 5,
+      "learningPriority": 685.04,
+      "topicId": "linked-topic-j-java8-functions",
+      "topicTitle": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "startLine": 192,
+      "endLine": 240,
+      "headingLine": 192,
+      "characters": 813,
+      "codeBlocks": 3,
+      "sha256": "fae7c328bf43c8a302854083edbae592ed12749fc00f0876240ff7fb46d9df7a",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-java8-functions-0241",
+      "sourceId": "j-java8-functions",
+      "title": "5. UnaryOperator",
+      "originalHeading": "5. UnaryOperator",
+      "subjectId": "java",
+      "stage": 5,
+      "sequence": 6,
+      "learningPriority": 685.05,
+      "topicId": "linked-topic-j-java8-functions",
+      "topicTitle": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "startLine": 241,
+      "endLine": 292,
+      "headingLine": 241,
+      "characters": 1089,
+      "codeBlocks": 3,
+      "sha256": "722050165227bb4a957763722309866b7cfd954ce919bdd9bf0939f43f74b47e",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-java8-functions-0293",
+      "sourceId": "j-java8-functions",
+      "title": "6. BinaryOperator",
+      "originalHeading": "6. BinaryOperator",
+      "subjectId": "java",
+      "stage": 5,
+      "sequence": 7,
+      "learningPriority": 685.06,
+      "topicId": "linked-topic-j-java8-functions",
+      "topicTitle": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "startLine": 293,
+      "endLine": 342,
+      "headingLine": 293,
+      "characters": 1031,
+      "codeBlocks": 3,
+      "sha256": "943e9de217a1b0a100a06f91c02e87e2ac7e5236f994c6c84b256a7be2abccea",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-java8-functions-0343",
+      "sourceId": "j-java8-functions",
+      "title": "7. 总结",
+      "originalHeading": "7. 总结",
+      "subjectId": "java",
+      "stage": 5,
+      "sequence": 8,
+      "learningPriority": 685.07,
+      "topicId": "linked-topic-j-java8-functions",
+      "topicTitle": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "startLine": 343,
+      "endLine": 352,
+      "headingLine": 343,
+      "characters": 216,
+      "codeBlocks": 0,
+      "sha256": "bbe5d40d4816995bfaff91a2c3a8928058af1699f79d70a41d76e006bde2c4d4",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0047",
+      "sourceId": "j-roadmap",
+      "title": "学Java有哪些就业方向？",
+      "originalHeading": "学Java有哪些就业方向？",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 1,
+      "learningPriority": -100,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 20,
+      "endLine": 79,
+      "headingLine": 47,
+      "characters": 1346,
+      "codeBlocks": 0,
+      "sha256": "0cca6d1637b9b26a3d63acd1fa5c1ca7c3649b4c08e319467c865b6b86389710",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0080",
+      "sourceId": "j-roadmap",
+      "title": "数据结构和算法",
+      "originalHeading": "数据结构和算法",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 2,
+      "learningPriority": -99.99,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 80,
+      "endLine": 128,
+      "headingLine": 80,
+      "characters": 1467,
+      "codeBlocks": 0,
+      "sha256": "fc7f70749c6d32b9b707791f6610772ac1066af13815e8de0991163b9e899cce",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0129",
+      "sourceId": "j-roadmap",
+      "title": "设计模式",
+      "originalHeading": "设计模式",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 3,
+      "learningPriority": -99.98,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 129,
+      "endLine": 186,
+      "headingLine": 129,
+      "characters": 1652,
+      "codeBlocks": 0,
+      "sha256": "ef7a8e57336e6c3397551586bcdbebd74b2854e6dd96e4c614da5e1f924efea4",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0187",
+      "sourceId": "j-roadmap",
+      "title": "计算机基础",
+      "originalHeading": "计算机基础",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 4,
+      "learningPriority": -99.97,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 187,
+      "endLine": 245,
+      "headingLine": 187,
+      "characters": 1352,
+      "codeBlocks": 0,
+      "sha256": "07544696a403ddf70134825a51052f386fb166172a2e60427c8d15f502d0528f",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0246",
+      "sourceId": "j-roadmap",
+      "title": "Java 入门",
+      "originalHeading": "Java 入门",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 5,
+      "learningPriority": -99.96,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 246,
+      "endLine": 282,
+      "headingLine": 246,
+      "characters": 1193,
+      "codeBlocks": 0,
+      "sha256": "e3b58a1478ca878ff649b03e37051b6e491ec123d0b1a0d5a829c6c6c0a83322",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0283",
+      "sourceId": "j-roadmap",
+      "title": "Java 高手进阶",
+      "originalHeading": "Java 高手进阶",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 6,
+      "learningPriority": -99.95,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 283,
+      "endLine": 315,
+      "headingLine": 283,
+      "characters": 918,
+      "codeBlocks": 0,
+      "sha256": "1616a9c589661f6f4fe4f01e3c3d315a90ffc9030a59c8c1e48f56b064565c86",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0316",
+      "sourceId": "j-roadmap",
+      "title": "基础框架（SSM）",
+      "originalHeading": "基础框架（SSM）",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 7,
+      "learningPriority": -99.94,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 316,
+      "endLine": 351,
+      "headingLine": 316,
+      "characters": 917,
+      "codeBlocks": 0,
+      "sha256": "77ff726269f91fa240bc1fcd2a708269296fb21ff14c96eabd7190c84b7b6685",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0352",
+      "sourceId": "j-roadmap",
+      "title": "微服务框架",
+      "originalHeading": "微服务框架",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 8,
+      "learningPriority": -99.93,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 352,
+      "endLine": 386,
+      "headingLine": 352,
+      "characters": 857,
+      "codeBlocks": 0,
+      "sha256": "9884ed350c6accf2e7fb6c70e5bb89c0424683595507624b299c2d5705047d5f",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0387",
+      "sourceId": "j-roadmap",
+      "title": "常用中间件",
+      "originalHeading": "常用中间件",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 9,
+      "learningPriority": -99.92,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 387,
+      "endLine": 445,
+      "headingLine": 387,
+      "characters": 1431,
+      "codeBlocks": 0,
+      "sha256": "abf8a152aef8036b8ff955ff5f0d2b1ca3a06896f2a2c2ca1fa8eff566e298e7",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0446",
+      "sourceId": "j-roadmap",
+      "title": "数据库",
+      "originalHeading": "数据库",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 10,
+      "learningPriority": -99.91,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 446,
+      "endLine": 475,
+      "headingLine": 446,
+      "characters": 623,
+      "codeBlocks": 0,
+      "sha256": "562303d194a384b49ffa7f20b3b41e58851485b7432466340c0450104078144f",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0476",
+      "sourceId": "j-roadmap",
+      "title": "分布式架构",
+      "originalHeading": "分布式架构",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 11,
+      "learningPriority": -99.9,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 476,
+      "endLine": 491,
+      "headingLine": 476,
+      "characters": 358,
+      "codeBlocks": 0,
+      "sha256": "872b08236449a59ac7344ef29e040fee1cb45b71470d081a0ad6eaa431cb0767",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0492",
+      "sourceId": "j-roadmap",
+      "title": "必须掌握的工具软件",
+      "originalHeading": "必须掌握的工具软件",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 12,
+      "learningPriority": -99.89,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 492,
+      "endLine": 500,
+      "headingLine": 492,
+      "characters": 224,
+      "codeBlocks": 0,
+      "sha256": "b72af9e14a4ff5a033a07ba166a5b4b80a1dffc3a099c618f76bb864cc59bf41",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-roadmap-0501",
+      "sourceId": "j-roadmap",
+      "title": "学习常见问题（FAQ）",
+      "originalHeading": "学习常见问题（FAQ）",
+      "subjectId": "java",
+      "stage": 1,
+      "sequence": 13,
+      "learningPriority": -99.88,
+      "topicId": "linked-topic-j-roadmap",
+      "topicTitle": "Java 学习路线与前置知识（2021 原文）",
+      "startLine": 501,
+      "endLine": 538,
+      "headingLine": 501,
+      "characters": 798,
+      "codeBlocks": 0,
+      "sha256": "dba71cf8bfa317458a22d1ad4dcab33d62d003a2aaf68da9f455b3d97ac3db43",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0019",
+      "sourceId": "j-idea",
+      "title": "1 Key Promoter X",
+      "originalHeading": "1 Key Promoter X",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 1,
+      "learningPriority": 10000,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 16,
+      "endLine": 28,
+      "headingLine": 19,
+      "characters": 359,
+      "codeBlocks": 0,
+      "sha256": "cd311ba2c4362cf6bb8c277106ebcf14836cd8e8e32a520ec181f7fd6ce9e7d0",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0029",
+      "sourceId": "j-idea",
+      "title": "2 Alibaba Java Coding Guidelines",
+      "originalHeading": "2 Alibaba Java Coding Guidelines",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 2,
+      "learningPriority": 10000.01,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 29,
+      "endLine": 40,
+      "headingLine": 29,
+      "characters": 405,
+      "codeBlocks": 0,
+      "sha256": "900fea9dbd2ff328338ae4e79d07de17ad273198cff8fd26f1de3dbb89066d54",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0041",
+      "sourceId": "j-idea",
+      "title": "3 CodeGlance",
+      "originalHeading": "3 CodeGlance",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 3,
+      "learningPriority": 10000.02,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 41,
+      "endLine": 51,
+      "headingLine": 41,
+      "characters": 258,
+      "codeBlocks": 0,
+      "sha256": "6e8616bad40296d663d625ff241e05e183d4711b8b0e3ecf122cd2e21d06990b",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0052",
+      "sourceId": "j-idea",
+      "title": "4 Maven Helper",
+      "originalHeading": "4 Maven Helper",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 4,
+      "learningPriority": 10000.03,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 52,
+      "endLine": 61,
+      "headingLine": 52,
+      "characters": 232,
+      "codeBlocks": 0,
+      "sha256": "e3ddb2a4a9e669d2259131db5278fdc2087e5547b1790104a8aca6489ac9c8ae",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0062",
+      "sourceId": "j-idea",
+      "title": "5 Lombok",
+      "originalHeading": "5 Lombok",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 5,
+      "learningPriority": 10000.04,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 62,
+      "endLine": 73,
+      "headingLine": 62,
+      "characters": 248,
+      "codeBlocks": 0,
+      "sha256": "41a16ae3bb96599cdd850371c39ef096dbacd7d6bc2de500569aa8183c997f4f",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0074",
+      "sourceId": "j-idea",
+      "title": "6 JavaDoc",
+      "originalHeading": "6 JavaDoc",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 6,
+      "learningPriority": 10000.05,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 74,
+      "endLine": 89,
+      "headingLine": 74,
+      "characters": 405,
+      "codeBlocks": 0,
+      "sha256": "cfed43f33e9514d7684b9c3d8d44f9771e1f248dfbbff10d52b87fc73f1a00c8",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0090",
+      "sourceId": "j-idea",
+      "title": "7 .ignore",
+      "originalHeading": "7 .ignore",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 7,
+      "learningPriority": 10000.06,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 90,
+      "endLine": 99,
+      "headingLine": 90,
+      "characters": 315,
+      "codeBlocks": 0,
+      "sha256": "2c87e5a1b5744c5797ef215a739f8722fd68239fb32ddea9d07117bad2633dbe",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0100",
+      "sourceId": "j-idea",
+      "title": "8RainbowBrackets",
+      "originalHeading": "8RainbowBrackets",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 8,
+      "learningPriority": 10000.07,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 100,
+      "endLine": 109,
+      "headingLine": 100,
+      "characters": 204,
+      "codeBlocks": 0,
+      "sha256": "5e2e2a2b7fa0a6d1bf8e28795a8f17f7da418906ba2f1de57e1099f05a43f135",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0110",
+      "sourceId": "j-idea",
+      "title": "9 Activate-power-mode",
+      "originalHeading": "9 Activate-power-mode",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 9,
+      "learningPriority": 10000.08,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 110,
+      "endLine": 117,
+      "headingLine": 110,
+      "characters": 80,
+      "codeBlocks": 0,
+      "sha256": "9c4d159390004a866261a56cb025bbaaa756208509e49469c195f073cc58e10c",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-idea-0118",
+      "sourceId": "j-idea",
+      "title": "10 Grep Console",
+      "originalHeading": "10 Grep Console",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 10,
+      "learningPriority": 10000.09,
+      "topicId": "linked-topic-j-idea",
+      "topicTitle": "IntelliJ IDEA 开发工具实操",
+      "startLine": 118,
+      "endLine": 139,
+      "headingLine": 118,
+      "characters": 498,
+      "codeBlocks": 0,
+      "sha256": "a636f176f6d266e16b2b19b5848b178c8489e455f109b6ac570441aa06f76dfa",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0016",
+      "sourceId": "j-resources",
+      "title": "（1）视频网站",
+      "originalHeading": "（1）视频网站",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 1,
+      "learningPriority": 11000,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 15,
+      "endLine": 22,
+      "headingLine": 16,
+      "characters": 258,
+      "codeBlocks": 0,
+      "sha256": "8dac18e7eeb63c9cade23edf6baab706190c40ca34ca0ede39b7987694d37418",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0023",
+      "sourceId": "j-resources",
+      "title": "（2）专栏",
+      "originalHeading": "（2）专栏",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 2,
+      "learningPriority": 11000.01,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 23,
+      "endLine": 26,
+      "headingLine": 23,
+      "characters": 131,
+      "codeBlocks": 0,
+      "sha256": "5aa06d99e451db177b8c88413cf802bf0f1f816aa8cc65993fce02c9817d7dfa",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0027",
+      "sourceId": "j-resources",
+      "title": "（3）Github",
+      "originalHeading": "（3）Github",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 3,
+      "learningPriority": 11000.02,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 27,
+      "endLine": 30,
+      "headingLine": 27,
+      "characters": 138,
+      "codeBlocks": 0,
+      "sha256": "282366566a6d58c6460b99093904dc8f67b065a3ec6a221081412db88ff3f9a5",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0031",
+      "sourceId": "j-resources",
+      "title": "（4）技术博客：",
+      "originalHeading": "（4）技术博客：",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 4,
+      "learningPriority": 11000.03,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 31,
+      "endLine": 38,
+      "headingLine": 31,
+      "characters": 366,
+      "codeBlocks": 0,
+      "sha256": "9dad901b7080231ac3567fb40f2ed9fcb53b7823701bd50a8b6fa0f0ab40c42f",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0039",
+      "sourceId": "j-resources",
+      "title": "（5）搜索引擎：",
+      "originalHeading": "（5）搜索引擎：",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 5,
+      "learningPriority": 11000.04,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 39,
+      "endLine": 42,
+      "headingLine": 39,
+      "characters": 123,
+      "codeBlocks": 0,
+      "sha256": "50079ec5893bf7d04060aa0fe8046de56e6416a81d641cfa3d93a457bd502767",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0043",
+      "sourceId": "j-resources",
+      "title": "（6）知识问答：",
+      "originalHeading": "（6）知识问答：",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 6,
+      "learningPriority": 11000.05,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 43,
+      "endLine": 46,
+      "headingLine": 43,
+      "characters": 149,
+      "codeBlocks": 0,
+      "sha256": "3da4a14b3da2668efc418f67d043bb437cf3d8f29a1dcfa42e963bf9c098f461",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0047",
+      "sourceId": "j-resources",
+      "title": "（7）刷题：",
+      "originalHeading": "（7）刷题：",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 7,
+      "learningPriority": 11000.06,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 47,
+      "endLine": 50,
+      "headingLine": 47,
+      "characters": 133,
+      "codeBlocks": 0,
+      "sha256": "aefc8fd2d7279bf53752faffbe138b8d086058166cd641cf98d78d04ab61efee",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0051",
+      "sourceId": "j-resources",
+      "title": "（8）云笔记：",
+      "originalHeading": "（8）云笔记：",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 8,
+      "learningPriority": 11000.07,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 51,
+      "endLine": 58,
+      "headingLine": 51,
+      "characters": 247,
+      "codeBlocks": 0,
+      "sha256": "ab31fd993c04c9159f0c361da85300ef74dc381029cf700b0c9bc47e08a9d8f8",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-resources-0059",
+      "sourceId": "j-resources",
+      "title": "（9）在线画图：",
+      "originalHeading": "（9）在线画图：",
+      "subjectId": "git",
+      "stage": 5,
+      "sequence": 9,
+      "learningPriority": 11000.08,
+      "topicId": "linked-topic-j-resources",
+      "topicTitle": "原作者学习资源导航",
+      "startLine": 59,
+      "endLine": 67,
+      "headingLine": 59,
+      "characters": 174,
+      "codeBlocks": 0,
+      "sha256": "264bfb44be13507be4f21055eda52b279b8ed91cb35e9dbcc54d606230f5fea3",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-softbus-history-0018",
+      "sourceId": "j-softbus-history",
+      "title": "1 没有人能够熄灭满天星光",
+      "originalHeading": "1 没有人能够熄灭满天星光",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 1,
+      "learningPriority": 10000,
+      "topicId": "linked-topic-j-softbus-history",
+      "topicTitle": "鸿蒙分布式软总线：历史架构案例",
+      "startLine": 17,
+      "endLine": 28,
+      "headingLine": 18,
+      "characters": 438,
+      "codeBlocks": 0,
+      "sha256": "3828e5815346cdf85206486c3cd782a1103918cf85ec77ba03143d622b7cb8e1",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留其中的架构技术内容，注明历史产品背景，不作为当前产品规格。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-softbus-history-0029",
+      "sourceId": "j-softbus-history",
+      "title": "2 必须得补的传统总线知识",
+      "originalHeading": "2 必须得补的传统总线知识",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 2,
+      "learningPriority": 10000.01,
+      "topicId": "linked-topic-j-softbus-history",
+      "topicTitle": "鸿蒙分布式软总线：历史架构案例",
+      "startLine": 29,
+      "endLine": 48,
+      "headingLine": 29,
+      "characters": 458,
+      "codeBlocks": 0,
+      "sha256": "63f7e6918af9bfa12aab79129ed07aaf4ebc898baa79f7b0647bcab2683b6efc",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留其中的架构技术内容，注明历史产品背景，不作为当前产品规格。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-softbus-history-0049",
+      "sourceId": "j-softbus-history",
+      "title": "3 什么是分布式软总线？",
+      "originalHeading": "3 什么是分布式软总线？",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 3,
+      "learningPriority": 10000.02,
+      "topicId": "linked-topic-j-softbus-history",
+      "topicTitle": "鸿蒙分布式软总线：历史架构案例",
+      "startLine": 49,
+      "endLine": 70,
+      "headingLine": 49,
+      "characters": 420,
+      "codeBlocks": 0,
+      "sha256": "9a44a8ca61591f8a46d56d21cb8fdeeb195774ee3f38750645d1741685ea3619",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留其中的架构技术内容，注明历史产品背景，不作为当前产品规格。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-softbus-history-0071",
+      "sourceId": "j-softbus-history",
+      "title": "4 分布式软总线功能和原理",
+      "originalHeading": "4 分布式软总线功能和原理",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 4,
+      "learningPriority": 10000.03,
+      "topicId": "linked-topic-j-softbus-history",
+      "topicTitle": "鸿蒙分布式软总线：历史架构案例",
+      "startLine": 71,
+      "endLine": 150,
+      "headingLine": 71,
+      "characters": 1953,
+      "codeBlocks": 0,
+      "sha256": "fa7c9090cdb959d128dcbcfb6a03982cc0fe616441ffbca3ef2eda0c5c087bdc",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留其中的架构技术内容，注明历史产品背景，不作为当前产品规格。"
+        }
+      ]
+    },
+    {
+      "id": "read-j-softbus-history-0151",
+      "sourceId": "j-softbus-history",
+      "title": "5 畅享未来，鸿蒙系统使能智慧生活",
+      "originalHeading": "5 畅享未来，鸿蒙系统使能智慧生活",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 5,
+      "learningPriority": 10000.04,
+      "topicId": "linked-topic-j-softbus-history",
+      "topicTitle": "鸿蒙分布式软总线：历史架构案例",
+      "startLine": 151,
+      "endLine": 174,
+      "headingLine": 151,
+      "characters": 752,
+      "codeBlocks": 0,
+      "sha256": "ff60694b51b88ec5cf8d347d22dd35f1fd98dec2804dda0d69e6743065ad063c",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "保留其中的架构技术内容，注明历史产品背景，不作为当前产品规格。"
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0001",
+      "sourceId": "x-containers",
+      "title": "容器化时代来了",
+      "originalHeading": "容器化时代来了",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 1,
+      "learningPriority": 14000,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 1,
+      "endLine": 30,
+      "headingLine": 1,
+      "characters": 845,
+      "codeBlocks": 0,
+      "sha256": "30166b5e82582a0ccf15974ed48e4f16272ba1af6a8eebcdc6ee2300236c8cb3",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0031",
+      "sourceId": "x-containers",
+      "title": "容器化技术的尖刀武器",
+      "originalHeading": "容器化技术的尖刀武器",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 2,
+      "learningPriority": 14000.01,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 31,
+      "endLine": 40,
+      "headingLine": 31,
+      "characters": 253,
+      "codeBlocks": 0,
+      "sha256": "114a7d085a1674882000c35a5c4c2eb56612dbcf68346cead99c0fec594931b0",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0041",
+      "sourceId": "x-containers",
+      "title": "Docker 横空出世",
+      "originalHeading": "Docker 横空出世",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 3,
+      "learningPriority": 14000.02,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 41,
+      "endLine": 58,
+      "headingLine": 41,
+      "characters": 557,
+      "codeBlocks": 0,
+      "sha256": "07901406728494e9eeaf6a03e04a9426cdb8888044d4e857c14a8a782800b821",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0059",
+      "sourceId": "x-containers",
+      "title": "Docker怎么用？",
+      "originalHeading": "Docker怎么用？",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 4,
+      "learningPriority": 14000.03,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 59,
+      "endLine": 70,
+      "headingLine": 59,
+      "characters": 326,
+      "codeBlocks": 0,
+      "sha256": "48eed3c29b5e39072687a3b87706171aaad0be41089712f96046626c72f8abe7",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0071",
+      "sourceId": "x-containers",
+      "title": "编排系统的需求催生 k8s",
+      "originalHeading": "编排系统的需求催生 k8s",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 5,
+      "learningPriority": 14000.04,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 71,
+      "endLine": 95,
+      "headingLine": 71,
+      "characters": 459,
+      "codeBlocks": 0,
+      "sha256": "bb9b4e8e481fae20f4e17687e8371717f341a075ed5f6851cda07d4921f056b7",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0096",
+      "sourceId": "x-containers",
+      "title": "k8s与Docker Swarm江湖恩怨",
+      "originalHeading": "k8s与Docker Swarm江湖恩怨",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 6,
+      "learningPriority": 14000.05,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 96,
+      "endLine": 107,
+      "headingLine": 96,
+      "characters": 310,
+      "codeBlocks": 0,
+      "sha256": "240317e88d59bb16ac618135093c91e35f9165b61f46a6a058adfa74aa33062c",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0108",
+      "sourceId": "x-containers",
+      "title": "k8s是做什么用的？",
+      "originalHeading": "k8s是做什么用的？",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 7,
+      "learningPriority": 14000.06,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 108,
+      "endLine": 119,
+      "headingLine": 108,
+      "characters": 245,
+      "codeBlocks": 0,
+      "sha256": "69b19767b523a9c33087cf6e68ab32b025f6e96161dc52cfec4bd35042422415",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0120",
+      "sourceId": "x-containers",
+      "title": "K8s 架构和组件",
+      "originalHeading": "K8s 架构和组件",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 8,
+      "learningPriority": 14000.07,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 120,
+      "endLine": 135,
+      "headingLine": 120,
+      "characters": 308,
+      "codeBlocks": 0,
+      "sha256": "d153f27c832a1338e680654a57bf3c3359fe0f4dddbeb10ae03f60a557f223f7",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0136",
+      "sourceId": "x-containers",
+      "title": "Docker与k8s 难舍难分",
+      "originalHeading": "Docker与k8s 难舍难分",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 9,
+      "learningPriority": 14000.08,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 136,
+      "endLine": 147,
+      "headingLine": 136,
+      "characters": 207,
+      "codeBlocks": 0,
+      "sha256": "7715af1479fd71cbd74777a988f44529b0edfc6f1f48ac14a737acd72715e759",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0148",
+      "sourceId": "x-containers",
+      "title": "开发实践，灵魂追问",
+      "originalHeading": "开发实践，灵魂追问",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 10,
+      "learningPriority": 14000.09,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 148,
+      "endLine": 165,
+      "headingLine": 148,
+      "characters": 364,
+      "codeBlocks": 0,
+      "sha256": "4e8366dd12855ac254aed027e5771919a4e6c949bcd4d3d6d48ba1e3ff5e23d5",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-containers-0166",
+      "sourceId": "x-containers",
+      "title": "最后一个问题",
+      "originalHeading": "最后一个问题",
+      "subjectId": "distributed",
+      "stage": 5,
+      "sequence": 11,
+      "learningPriority": 14000.1,
+      "topicId": "linked-topic-x-containers",
+      "topicTitle": "Docker 不香吗？为什么还要用 k8s",
+      "startLine": 166,
+      "endLine": 172,
+      "headingLine": 166,
+      "characters": 131,
+      "codeBlocks": 0,
+      "sha256": "3c5f4273a0d44b64991d62224effd70c6db8ecbc95b5cf7c1308ba26dff6e301",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+        },
+        {
+          "kind": "历史版本边界",
+          "text": "本文保留历史原貌。Docker 与 Kubernetes 并非同层替代；当前 Kubernetes 经 CRI 接入容器运行时。文中 Swarm 淘汰和市场现状说法不作为已核实现状。",
+          "sources": [
+            {
+              "title": "Kubernetes 容器运行时",
+              "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "read-x-git-workflows-0001",
+      "sourceId": "x-git-workflows",
+      "title": "代码提交与 Git 工作流",
+      "originalHeading": "代码提交与 Git 工作流",
+      "subjectId": "git",
+      "stage": 3,
+      "sequence": 1,
+      "learningPriority": 10000,
+      "topicId": "linked-topic-x-git-workflows",
+      "topicTitle": "代码提交与 Git 工作流",
+      "startLine": 1,
+      "endLine": 346,
+      "headingLine": 1,
+      "characters": 4600,
+      "codeBlocks": 0,
+      "sha256": "b85a9ce1429be12bcd5c9c575fe9918a39b717183313fa314dce215cccb204c5",
+      "notes": [
+        {
+          "kind": "来源与版本",
+          "text": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。其中 12 张图片仅有原站动态占位信息，正文中明确标记待恢复，未伪造图片链接。"
+        }
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "id": "linked-topic-j-java8-functions",
+      "title": "详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口",
+      "subjectId": "java"
+    },
+    {
+      "id": "linked-topic-j-roadmap",
+      "title": "Java 学习路线与前置知识（2021 原文）",
+      "subjectId": "java"
+    },
+    {
+      "id": "linked-topic-j-idea",
+      "title": "IntelliJ IDEA 开发工具实操",
+      "subjectId": "git"
+    },
+    {
+      "id": "linked-topic-j-resources",
+      "title": "原作者学习资源导航",
+      "subjectId": "git"
+    },
+    {
+      "id": "linked-topic-j-softbus-history",
+      "title": "鸿蒙分布式软总线：历史架构案例",
+      "subjectId": "distributed"
+    },
+    {
+      "id": "linked-topic-x-containers",
+      "title": "Docker 不香吗？为什么还要用 k8s",
+      "subjectId": "distributed"
+    },
+    {
+      "id": "linked-topic-x-git-workflows",
+      "title": "代码提交与 Git 工作流",
+      "subjectId": "git"
+    }
+  ],
+  "series": [
+    {
+      "id": "java8",
+      "title": "Java 8 实战",
+      "description": "按原作者系列逐篇阅读，补回被删除的函数式接口原文；五篇原文均可分别进入全文阅读。",
+      "sourceIds": [
+        "j-lambda",
+        "j-functional",
+        "j-stream",
+        "j-java8-functions",
+        "j-optional"
+      ]
+    },
+    {
+      "id": "java-concurrency",
+      "title": "Java 并发编程",
+      "description": "线程 → 内存模型 → CAS 与原子类 → 锁 → 协作与隔离",
+      "sourceIds": [
+        "j-threads",
+        "j-jmm",
+        "j-cas",
+        "j-atomic",
+        "j-locks",
+        "j-latch",
+        "j-threadlocal"
+      ]
+    },
+    {
+      "id": "architecture",
+      "title": "架构与工程补充",
+      "description": "原仓库中的技术外链、工程实践与完整学习路线。",
+      "sourceIds": [
+        "j-roadmap",
+        "j-idea",
+        "j-resources",
+        "j-softbus-history",
+        "x-sharding",
+        "x-service-mesh",
+        "x-containers",
+        "x-observer",
+        "x-git-workflows",
+        "x-pull-request",
+        "x-code-smells"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "title": "进BAT大厂前必读的经典编程书籍，吐血整理共6G一次打包带走",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L4",
+      "targetUrl": "http://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=502841590&idx=1&sn=938f0a4c45d2843aa7545c1f78fcffc6&chksm=0f09beec387e37faede87b50c31e37ee384093f1bd3363304054b7919f9b6266368954b4cbd8#rd",
+      "originalHref": "http://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=502841590&idx=1&sn=938f0a4c45d2843aa7545c1f78fcffc6&chksm=0f09beec387e37faede87b50c31e37ee384093f1bd3363304054b7919f9b6266368954b4cbd8#rd",
+      "line": 4,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "阿里师兄总结的JAVA核心知识点整理（283页，超级详细，高清带目录）",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L5",
+      "targetUrl": "http://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=502841004&idx=1&sn=059dab6b76cbbc50eabd39566ee5ce28&chksm=0f09c0b6387e49a099b9c55d37e112f2049309f2a895a314f0a362e9ce5fb248ad4caafd50e8#rd",
+      "originalHref": "http://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=502841004&idx=1&sn=059dab6b76cbbc50eabd39566ee5ce28&chksm=0f09c0b6387e49a099b9c55d37e112f2049309f2a895a314f0a362e9ce5fb248ad4caafd50e8#rd",
+      "line": 5,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "Github 疯传！阿里大佬「LeetCode刷题手册」开放下载了！史上最强悍！",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L7",
+      "targetUrl": "http://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=502841057&idx=1&sn=97576b1a66502b75a6770265515b4a57&chksm=0f09c0fb387e49ed543d3fec9b3ff6ae9da6efbcf8ff52e07c15a05de9d2b90dcee1152a1b28#rd",
+      "originalHref": "http://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=502841057&idx=1&sn=97576b1a66502b75a6770265515b4a57&chksm=0f09c0fb387e49ed543d3fec9b3ff6ae9da6efbcf8ff52e07c15a05de9d2b90dcee1152a1b28#rd",
+      "line": 7,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "『必看』2021 版最新Java 学习路线图（持续刷新）:+1::+1::+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L30",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/roadmap/2021 版最新Java 学习路线图（持续刷新）.md",
+      "originalHref": "docs/java/roadmap/2021%20版最新Java%20学习路线图（持续刷新）.md",
+      "line": 30,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-roadmap",
+      "status": "repository-current",
+      "reason": "保留技术路线与知识结构，历史版本和资源推荐不代表现状。"
+    },
+    {
+      "title": "Java基础入门80问，适合新手，老鸟直接跳过",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L33",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/base/Java基础入门80问.md",
+      "originalHref": "docs/java/base/Java基础入门80问.md",
+      "line": 33,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-basics",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『死磕Java并发编程系列』 01 十张图告诉你多线程那些破事",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L36",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/juc/十张图告诉你多线程那些破事.md",
+      "originalHref": "docs/java/juc/十张图告诉你多线程那些破事.md",
+      "line": 36,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-threads",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『死磕Java并发编程系列』 02 面试官：说说什么是Java内存模型？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L37",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/juc/面试官：说说什么是Java内存模型？.md",
+      "originalHref": "docs/java/juc/面试官：说说什么是Java内存模型？.md",
+      "line": 37,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-jmm",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『死磕Java并发编程系列』 03 面试必问的CAS原理你会了吗？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L38",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/juc/面试必问的CAS原理你会了吗.md",
+      "originalHref": "docs/java/juc/面试必问的CAS原理你会了吗.md",
+      "line": 38,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-cas",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『死磕Java并发编程系列』 04 面试官：说说Atomic原子类的实现原理？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L39",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/juc/面试官：说说Atomic原子类的实现原理.md",
+      "originalHref": "docs/java/juc/面试官：说说Atomic原子类的实现原理.md",
+      "line": 39,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-atomic",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『死磕Java并发编程系列』 05 图解Java中那18 把锁.md",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L40",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/juc/图解Java中那18 把锁.md",
+      "originalHref": "docs/java/juc/图解Java中那18%20把锁.md",
+      "line": 40,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-locks",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『死磕Java并发编程系列』06 倒计时计数CountDownLatch",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L41",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/juc/倒计时计数CountDownLatch.md",
+      "originalHref": "docs/java/juc/倒计时计数CountDownLatch.md",
+      "line": 41,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-latch",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "内存泄露的原因找到了，罪魁祸首居然是Java TheadLocal",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L45",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/juc/内存泄露的原因找到了，罪魁祸首居然是Java TheadLocal.md",
+      "originalHref": "docs/java/juc/内存泄露的原因找到了，罪魁祸首居然是Java%20TheadLocal.md",
+      "line": 45,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-threadlocal",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『Java8实战系列』01 Java8函数式接口和Lambda表达式你真的会了吗?",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L50",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/java8/Java8函数式接口和Lambda表达式你真的会了吗.md",
+      "originalHref": "docs/java/java8/Java8函数式接口和Lambda表达式你真的会了吗.md",
+      "line": 50,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-lambda",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『Java8实战系列』02 包学会，教你用Java函数式编程重构烂代码",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L51",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/java8/包学会，教你用Java函数式编程重构烂代码.md",
+      "originalHref": "docs/java/java8/包学会，教你用Java函数式编程重构烂代码.md",
+      "line": 51,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-functional",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『Java8实战系列』03 请避开Stream流式编程常见的坑",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L52",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/java8/请避开Stream流式编程常见的坑.md",
+      "originalHref": "docs/java/java8/请避开Stream流式编程常见的坑.md",
+      "line": 52,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-stream",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『Java8实战系列』04 详解Lambda表达式中Predicate Function Consumer Supplier函数式接口",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L53",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/java8/详解Lambda表达式中Predicate Function Consumer Supplier函数式接口.md",
+      "originalHref": "docs/java/java8/%E8%AF%A6%E8%A7%A3Lambda%E8%A1%A8%E8%BE%BE%E5%BC%8F%E4%B8%ADPredicate%20Function%20Consumer%20Supplier%E5%87%BD%E6%95%B0%E5%BC%8F%E6%8E%A5%E5%8F%A3.md",
+      "line": 53,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-java8-functions",
+      "status": "historical",
+      "reason": "README 仍列出此文，现行提交已删除；从删除前的原仓库提交恢复，不冒充现行文件。"
+    },
+    {
+      "title": "『Java8实战系列』05 使用Java8 Optional类优雅解决空指针问题",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L54",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/java/java8/使用Java8 Optional类优雅解决空指针问题.md",
+      "originalHref": "docs/java/java8/使用Java8%20Optional类优雅解决空指针问题.md",
+      "line": 54,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-optional",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "想自己写框架？不会写Java注解可不行！",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L57",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/advanced/java-annotation/想自己写框架不会写Java注解可不行.md",
+      "originalHref": "docs/advanced/java-annotation/想自己写框架不会写Java注解可不行.md",
+      "line": 57,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-annotation",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis面试篇』看完这20道Redis面试题，阿里面试可以约起来了",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L62",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/看完这20道Redis面试题，阿里面试可以约起来了.md",
+      "originalHref": "docs/redis/看完这20道Redis面试题，阿里面试可以约起来了.md",
+      "line": 62,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-questions",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis基础篇』Redis数据结构和常用命令速记",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L65",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/Redis 数据结构和常用命令速记.md",
+      "originalHref": "docs/redis/Redis%20数据结构和常用命令速记.md",
+      "line": 65,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-types",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis基础篇』面试官再问Redis事务把这篇文章扔给他",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L67",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/面试官再问Redis事务把这篇文章扔给他.md",
+      "originalHref": "docs/redis/面试官再问Redis事务把这篇文章扔给他.md",
+      "line": 67,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-transaction",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis基础篇』一次性将Redis RDB持久化和AOF持久化讲透",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L69",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/一次性将Redis RDB持久化和AOF持久化讲透.md",
+      "originalHref": "docs/redis/一次性将Redis%20RDB持久化和AOF持久化讲透.md",
+      "line": 69,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-persistence",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis基础篇』一张图搞懂Redis缓存雪崩、缓存穿透、缓存击穿",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L71",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/一张图搞懂Redis缓存雪崩、缓存穿透、缓存击穿.md",
+      "originalHref": "docs/redis/一张图搞懂Redis缓存雪崩、缓存穿透、缓存击穿.md",
+      "line": 71,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-failures",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis实战篇』高并发场景下，到底先更新缓存还是先更新数据库？:+1::+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L73",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/高并发场景下，到底先更新缓存还是先更新数据库？.md",
+      "originalHref": "docs/redis/高并发场景下，到底先更新缓存还是先更新数据库？.md",
+      "line": 73,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-consistency",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis实战篇』经理让我复盘上次Redis缓存雪崩事故",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L75",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/经理让我复盘上次Redis缓存雪崩事故.md",
+      "originalHref": "docs/redis/经理让我复盘上次Redis缓存雪崩事故.md",
+      "line": 75,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-incident",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis实战篇』还在用单机版？教你用Docker+Redis搭建主从复制多实例",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L77",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/还在用单机版？教你用Docker+Redis搭建主从复制多实例.md",
+      "originalHref": "docs/redis/还在用单机版？教你用Docker%2BRedis搭建主从复制多实例.md",
+      "line": 77,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-replication",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "『玩转Redis实战篇』记一次由Redis分布式锁造成的重大事故，避免以后踩坑！",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L79",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/记一次由Redis分布式锁造成的重大事故，避免以后踩坑！.md",
+      "originalHref": "docs/redis/记一次由Redis分布式锁造成的重大事故，避免以后踩坑！.md",
+      "line": 79,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-lock",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "Kafka支持百万级TPS的秘密都藏在这里:+1::+1::+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L84",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/mq/Kafka支持百万级TPS的秘密都藏在这里.md",
+      "originalHref": "docs/mq/Kafka支持百万级TPS的秘密都藏在这里.md",
+      "line": 84,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-kafka-perf",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "刨根问底，kafka到底会不会丢消息:+1::+1::+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L85",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/mq/刨根问底，kafka到底会不会丢消息.md",
+      "originalHref": "docs/mq/刨根问底，kafka到底会不会丢消息.md",
+      "line": 85,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-kafka-delivery",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "13张图彻底搞懂分布式系统服务注册与发现原理:+1::+1::+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L89",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/distributed/13张图彻底搞懂分布式系统服务注册与发现原理.md",
+      "originalHref": "docs/distributed/13张图彻底搞懂分布式系统服务注册与发现原理.md",
+      "line": 89,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-discovery",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "原来10张图就可以搞懂分布式链路追踪系统原理:+1::+1::+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L90",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/distributed/原来10张图就可以搞懂分布式链路追踪系统原理.md",
+      "originalHref": "docs/distributed/原来10张图就可以搞懂分布式链路追踪系统原理.md",
+      "line": 90,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-tracing",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "用大白话给你解释Zookeeper的选举机制:+1::+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L91",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/distributed/用大白话给你解释Zookeeper的选举机制.md",
+      "originalHref": "docs/distributed/用大白话给你解释Zookeeper的选举机制.md",
+      "line": 91,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-zookeeper",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "我们为什么要分库分表？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L95",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322981&idx=1&sn=644537003c300db69934aa7acee80c8c&chksm=8f09c63fb87e4f29b5bebeca1c03e102898fcbd663b6f189a78dba8cec646f875cc01832a221&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322981&idx=1&sn=644537003c300db69934aa7acee80c8c&chksm=8f09c63fb87e4f29b5bebeca1c03e102898fcbd663b6f189a78dba8cec646f875cc01832a221&token=1553501157&lang=zh_CN#rd",
+      "line": 95,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "x-sharding",
+      "status": "pending",
+      "reason": "原站及已找到的公开备份要求人工验证；当前未取得可核对正文，不计为全文已导入。"
+    },
+    {
+      "title": "5分钟带你快速了解ServiceMesh的前世今生",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L99",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322518&idx=1&sn=c6e23e98a838e7960e72623326c99360&chksm=8f09c84cb87e415a91f3a898918f45aa32ab17ed784cd68ce07945ecbb3a78b54429a38c9941&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322518&idx=1&sn=c6e23e98a838e7960e72623326c99360&chksm=8f09c84cb87e415a91f3a898918f45aa32ab17ed784cd68ce07945ecbb3a78b54429a38c9941&token=1553501157&lang=zh_CN#rd",
+      "line": 99,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "x-service-mesh",
+      "status": "pending",
+      "reason": "原站及已找到的公开备份要求人工验证；当前未取得可核对正文，不计为全文已导入。"
+    },
+    {
+      "title": "Docker不香吗？为什么还要用k8s",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L100",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322467&idx=1&sn=30ab39d4f59135ecf6eb322fb0712189&chksm=8f09c839b87e412fdae1c39072ebdbbdcc3420b46fb66a324f5f81d8ebe621fe0ac3ef003a7d&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322467&idx=1&sn=30ab39d4f59135ecf6eb322fb0712189&chksm=8f09c839b87e412fdae1c39072ebdbbdcc3420b46fb66a324f5f81d8ebe621fe0ac3ef003a7d&token=1553501157&lang=zh_CN#rd",
+      "line": 100,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "x-containers",
+      "status": "mirror",
+      "reason": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。"
+    },
+    {
+      "title": "说完观察者和发布订阅模式的区别，面试官不留我吃饭了",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L103",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322141&idx=1&sn=ccece65719b5693ecdc6893642caefc3&chksm=8f09cac7b87e43d1efb3fcd2ba4b59159c7fa833b777fbdffaf0e739d3530c6834f80eaffbdd&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322141&idx=1&sn=ccece65719b5693ecdc6893642caefc3&chksm=8f09cac7b87e43d1efb3fcd2ba4b59159c7fa833b777fbdffaf0e739d3530c6834f80eaffbdd&token=1553501157&lang=zh_CN#rd",
+      "line": 103,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "x-observer",
+      "status": "pending",
+      "reason": "原站及已找到的公开备份要求人工验证；当前未取得可核对正文，不计为全文已导入。"
+    },
+    {
+      "title": "保姆级Git教程，10000字详解，必看:+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L112",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/tools/git/保姆级Git教程，10000字详解.md",
+      "originalHref": "docs/tools/git/保姆级Git教程，10000字详解.md",
+      "line": 112,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-git",
+      "status": "repository-current",
+      "reason": "完整技术正文已保留"
+    },
+    {
+      "title": "牛逼！简单的代码提交能玩出这么多花样",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L116",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322730&idx=1&sn=6b7593e2cd29747ba424b9ca987ac86c&chksm=8f09c930b87e40269c52f2156d1ed08ce87509f4eca25aeb49f4977e97164622f614d3b93dd0&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322730&idx=1&sn=6b7593e2cd29747ba424b9ca987ac86c&chksm=8f09c930b87e40269c52f2156d1ed08ce87509f4eca25aeb49f4977e97164622f614d3b93dd0&token=1553501157&lang=zh_CN#rd",
+      "line": 116,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "x-git-workflows",
+      "status": "mirror",
+      "reason": "仓库外链原站返回验证页；从注明原作者的公开备份恢复，此备份版本可单独核对。其中 12 张图片仅有原站动态占位信息，正文中明确标记待恢复，未伪造图片链接。"
+    },
+    {
+      "title": "吵疯了，Pull Request到底是个啥？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L117",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650323040&idx=1&sn=12b5f1342661c7964f8908eb1e14f590&chksm=8f09c67ab87e4f6ce6aa04b9a12ab95700089455b682eea6007e90172ec2d92f705277da34f6&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650323040&idx=1&sn=12b5f1342661c7964f8908eb1e14f590&chksm=8f09c67ab87e4f6ce6aa04b9a12ab95700089455b682eea6007e90172ec2d92f705277da34f6&token=1553501157&lang=zh_CN#rd",
+      "line": 117,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "x-pull-request",
+      "status": "pending",
+      "reason": "原文要求验证，现有备份无法取得可核对正文；保留入口及缺口，不用自编文字冒充原文。"
+    },
+    {
+      "title": "开发效率不高？推荐这十款精选IntelliJ Idea插件",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L121",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/tools/推荐十款精选IntelliJIdea插件.md",
+      "originalHref": "docs/tools/推荐十款精选IntelliJIdea插件.md",
+      "line": 121,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-idea",
+      "status": "repository-current",
+      "reason": "工具实操作为工程补充，保留原文，不当作核心面试问答。"
+    },
+    {
+      "title": "讲点码德！避免这些代码坏味道，努力做一名优秀的程序员",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L124",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322056&idx=1&sn=ab5552ffdc868d3ea004ed0782bd80d3&chksm=8f09ca92b87e4384881ec3ab1d1b20f61c0f77e1185d5f0ad60c7b96d3420cf7f101e88492c6&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650322056&idx=1&sn=ab5552ffdc868d3ea004ed0782bd80d3&chksm=8f09ca92b87e4384881ec3ab1d1b20f61c0f77e1185d5f0ad60c7b96d3420cf7f101e88492c6&token=1553501157&lang=zh_CN#rd",
+      "line": 124,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "x-code-smells",
+      "status": "pending",
+      "reason": "原站及已找到的公开备份要求人工验证；当前未取得可核对正文，不计为全文已导入。"
+    },
+    {
+      "title": "高效学习资源网站汇总",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L127",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/tools/高效学习资源网站汇总.md",
+      "originalHref": "docs/tools/高效学习资源网站汇总.md",
+      "line": 127,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-resources",
+      "status": "repository-current",
+      "reason": "保留参考资源入口；外部整站、付费课程和书籍不冒充已归档正文。"
+    },
+    {
+      "title": "两年半完成逆袭，室友终于拿到字节跳动的Offer:+1:",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L132",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321727&idx=1&sn=2e530651ba6176415cacc91f065d333c&chksm=8f09cd25b87e4433f5a7a248bf91ee64f3e1b025a3096873f543a5cf8f03f31433b6d31c0ddc&token=1941065265&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321727&idx=1&sn=2e530651ba6176415cacc91f065d333c&chksm=8f09cd25b87e4433f5a7a248bf91ee64f3e1b025a3096873f543a5cf8f03f31433b6d31c0ddc&token=1941065265&lang=zh_CN#rd",
+      "line": 132,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "找工作前这四个坑不要重复踩了",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L134",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321540&idx=1&sn=c17e195ec6fa7d40a6327a456f9fd4b2&chksm=8f09cc9eb87e45889fed564e4c1e461cf53863930323c9a5aa86169e94b25092bdd9097c81fc&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321540&idx=1&sn=c17e195ec6fa7d40a6327a456f9fd4b2&chksm=8f09cc9eb87e45889fed564e4c1e461cf53863930323c9a5aa86169e94b25092bdd9097c81fc&token=1553501157&lang=zh_CN#rd",
+      "line": 134,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "网易面试干货之HR解密网易招聘（上篇）",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L136",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321320&idx=1&sn=d0c73f80b6ee92aebc12dbdbcb41d8ec&chksm=8f09cfb2b87e46a4afa541bb198c0bca3acdb9067c269406447587c3c8cfd135bea0ec701bd8&scene=178&cur_album_id=1531431564587417601#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321320&idx=1&sn=d0c73f80b6ee92aebc12dbdbcb41d8ec&chksm=8f09cfb2b87e46a4afa541bb198c0bca3acdb9067c269406447587c3c8cfd135bea0ec701bd8&scene=178&cur_album_id=1531431564587417601#rd",
+      "line": 136,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "网易面试干货之HR解密网易招聘（下篇）",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L137",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321320&idx=2&sn=21940f268890e43032434b628fc08819&chksm=8f09cfb2b87e46a4e6c94b8b94667f036be9e8a3e6780e7ca8b714d18b53e0f1b96c67d07781&scene=178&cur_album_id=1531431564587417601#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321320&idx=2&sn=21940f268890e43032434b628fc08819&chksm=8f09cfb2b87e46a4e6c94b8b94667f036be9e8a3e6780e7ca8b714d18b53e0f1b96c67d07781&scene=178&cur_album_id=1531431564587417601#rd",
+      "line": 137,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "我也是从寒门走出来的:+1::+1::+1: ",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L142",
+      "targetUrl": "https://mp.weixin.qq.com/s/pejkW9F1QsH2toEfoNPe1g",
+      "originalHref": "https://mp.weixin.qq.com/s/pejkW9F1QsH2toEfoNPe1g",
+      "line": 142,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "逃离百度",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L143",
+      "targetUrl": "https://mp.weixin.qq.com/s/0Sobo5R4GLE3QmEK_gbksg",
+      "originalHref": "https://mp.weixin.qq.com/s/0Sobo5R4GLE3QmEK_gbksg",
+      "line": 143,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "寒门难出贵子，我当程序员让爸妈在老家长脸了:+1::+1::+1: ",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L144",
+      "targetUrl": "https://mp.weixin.qq.com/s/GOKberslgcxN7Jl5cTrmyw",
+      "originalHref": "https://mp.weixin.qq.com/s/GOKberslgcxN7Jl5cTrmyw",
+      "line": 144,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "摊牌了，这半个月我拍\"电影\"去了",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L145",
+      "targetUrl": "https://mp.weixin.qq.com/s/ihTIFUqM0z7V1zmgPvT0yA",
+      "originalHref": "https://mp.weixin.qq.com/s/ihTIFUqM0z7V1zmgPvT0yA",
+      "line": 145,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "谈谈拼夕夕事件！为什么我们拼尽全力却还要996",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L146",
+      "targetUrl": "https://mp.weixin.qq.com/s/3WVde2dAKfqKv0DBt5dGLw",
+      "originalHref": "https://mp.weixin.qq.com/s/3WVde2dAKfqKv0DBt5dGLw",
+      "line": 146,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "IT双职工赢在起跑线​，还怕未来吗？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L147",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321489&idx=1&sn=c31f56cc06fd21e889be51e189ffed23&chksm=8f09cc4bb87e455d09e5ceda718c27cbf5df113cbe0336faf947b1bce3d28d40cc454ebf872d&token=1553501157&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321489&idx=1&sn=c31f56cc06fd21e889be51e189ffed23&chksm=8f09cc4bb87e455d09e5ceda718c27cbf5df113cbe0336faf947b1bce3d28d40cc454ebf872d&token=1553501157&lang=zh_CN#rd",
+      "line": 147,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "程序员版《我和我的家乡》，拼搏奋斗的IT人是家乡的骄傲！",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L148",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321444&idx=1&sn=17f3ce6c05b40afc3c18bdb23ee2f6d7&chksm=8f09cc3eb87e45289fd1e51055a4acb7d9689a8e3d4ffc598fc7fd1ca1e918f1628ee67d55c6&scene=178&cur_album_id=1531431564587417601#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321444&idx=1&sn=17f3ce6c05b40afc3c18bdb23ee2f6d7&chksm=8f09cc3eb87e45289fd1e51055a4acb7d9689a8e3d4ffc598fc7fd1ca1e918f1628ee67d55c6&scene=178&cur_album_id=1531431564587417601#rd",
+      "line": 148,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "女程序员在互联网界到底有没有被歧视？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L149",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321297&idx=1&sn=d547a2c54e99e6a69723e39ec955d24e&chksm=8f09cf8bb87e469d560ef47c47e59d814a224a31ccfefe12efe9e62a20abbc0f870e14660648&scene=178&cur_album_id=1531431564587417601#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321297&idx=1&sn=d547a2c54e99e6a69723e39ec955d24e&chksm=8f09cf8bb87e469d560ef47c47e59d814a224a31ccfefe12efe9e62a20abbc0f870e14660648&scene=178&cur_album_id=1531431564587417601#rd",
+      "line": 149,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "离开华为换种生活，它不香吗？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L150",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321143&idx=1&sn=85a794588811541a8e920a60a0edcf4e&chksm=8f09ceedb87e47fb0b9301b6d268b4c68f5a213f47f5a1286fc800a2707b6a9bf57958bd301b&scene=178&cur_album_id=1531431564587417601#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321143&idx=1&sn=85a794588811541a8e920a60a0edcf4e&chksm=8f09ceedb87e47fb0b9301b6d268b4c68f5a213f47f5a1286fc800a2707b6a9bf57958bd301b&scene=178&cur_album_id=1531431564587417601#rd",
+      "line": 150,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "如果可以选择，我再也不想在国企当程序员了",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L151",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321085&idx=1&sn=12a7cc5c910d547cc696c325826295e1&chksm=8f09cea7b87e47b13256c15a631506fc18fd2d8a25a4546b202f268f84347723f59a9e2e86ac&scene=178&cur_album_id=1531431564587417601#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321085&idx=1&sn=12a7cc5c910d547cc696c325826295e1&chksm=8f09cea7b87e47b13256c15a631506fc18fd2d8a25a4546b202f268f84347723f59a9e2e86ac&scene=178&cur_album_id=1531431564587417601#rd",
+      "line": 151,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "30岁的程序员出路在哪里？",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L152",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321044&idx=1&sn=30b10126e477876229f77cd604540b57&chksm=8f09ce8eb87e47981c945363f9601bf8bd524d220fe1b1397f01a18420c8e1cc8f7c76ba94cb&scene=178&cur_album_id=1531431564587417601#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321044&idx=1&sn=30b10126e477876229f77cd604540b57&chksm=8f09ce8eb87e47981c945363f9601bf8bd524d220fe1b1397f01a18420c8e1cc8f7c76ba94cb&scene=178&cur_album_id=1531431564587417601#rd",
+      "line": 152,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "华为鸿蒙OS尖刀武器之分布式软总线技术全解析",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L158",
+      "targetUrl": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/it-hot/鸿蒙OS尖刀武器之分布式软总线技术.md",
+      "originalHref": "/docs/it-hot/鸿蒙OS尖刀武器之分布式软总线技术.md",
+      "line": 158,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-softbus-history",
+      "status": "repository-current",
+      "reason": "保留其中的架构技术内容，注明历史产品背景，不作为当前产品规格。"
+    },
+    {
+      "title": "汇聚开发者星星之火，华为鸿蒙系统有希望成为国产之光",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/README.md#L159",
+      "targetUrl": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321645&idx=1&sn=c263f8db73cdbffee96c2f511ff7ae74&chksm=8f09ccf7b87e45e18eb684d620073d256f95fa25217b8d5c81116600df9a137d33fa93c92961&token=1941065265&lang=zh_CN#rd",
+      "originalHref": "https://mp.weixin.qq.com/s?__biz=MzIwODI1OTk1Nw==&mid=2650321645&idx=1&sn=c263f8db73cdbffee96c2f511ff7ae74&chksm=8f09ccf7b87e45e18eb684d620073d256f95fa25217b8d5c81116600df9a137d33fa93c92961&token=1941065265&lang=zh_CN#rd",
+      "line": 159,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": null,
+      "status": "excluded",
+      "reason": "职业经历、招聘分享、推广、资源包广告或非技术内容；不作为技术教材。"
+    },
+    {
+      "title": "Transformer、注意力与归一化",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/01-Foundation/01-Transformer.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-transformer",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "分词算法与词表",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/01-Foundation/02-Tokenization.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-tokenizer",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "损失函数与优化器",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/01-Foundation/03-Loss-And-Optimization.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-optimization",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "KV Cache 与推理加速",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/02-Inference/01-KVCache-And-Acceleration.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-inference",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "解码策略",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/02-Inference/02-Decoding-Strategies.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-decoding",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "量化与部署",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/02-Inference/03-Quantization-And-Deployment.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-quantization",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "LoRA 与参数高效微调",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/03-FineTuning/01-PEFT.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-peft",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "对齐与强化学习",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/03-FineTuning/02-Alignment.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-alignment",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "指令微调",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/03-FineTuning/03-Instruction-Tuning.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-sft",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "RAG 检索增强生成",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/04-RAG/01-RAG-Complete-Guide.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-rag",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "Agent、工具与记忆",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/05-Agent/01-Agent-Complete-Guide.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-agent",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "模型安全与评估",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/06-Safety-Evaluation/01-Safety-And-Evaluation.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-safety",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "MoE、推理与多模态架构",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/07-HotTopics/01-Hot-Topics-2025-2026.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-hot",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "LLM 算法实现",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/08-Coding/01-Coding-Problems.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-coding",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "LLM 系统设计",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/09-SystemDesign/01-System-Design.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-system",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "技术问题线索（不采信面试频率）",
+      "url": "https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/blob/5adfdb5355922854f6dd7ce593ca9e64c6c68eed/10-RealQuestions/01-ByteDance-Questions.md",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": "a-questions",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "Redis 核心机制汇总",
+      "url": "https://github.com/CoderLeixiaoshuai/java-eight-part/blob/77620444e663d2bd54fc2286678162f473478d35/docs/redis/Redis%E6%A0%B8%E5%BF%83%E6%8A%80%E6%9C%AF%E7%9F%A5%E8%AF%86%E7%82%B9%E5%85%A8%E9%9B%86.md",
+      "line": null,
+      "repository": "CoderLeixiaoshuai/java-eight-part",
+      "sourceId": "j-redis-core",
+      "status": "repository-current",
+      "reason": "仓库技术正文，按文件目录逐篇核对。"
+    },
+    {
+      "title": "Attention Is All You Need (2017)",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "BERT (2018)",
+      "url": "https://arxiv.org/abs/1810.04805",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "GPT-3 (2020)",
+      "url": "https://arxiv.org/abs/2005.14165",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "InstructGPT / RLHF (2022)",
+      "url": "https://arxiv.org/abs/2203.02155",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "LLaMA (2023)",
+      "url": "https://arxiv.org/abs/2302.13971",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "DPO (2023)",
+      "url": "https://arxiv.org/abs/2305.18290",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "DeepSeek-V3 (2024)",
+      "url": "https://arxiv.org/abs/2412.19437",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "GRPO (2025)",
+      "url": "https://arxiv.org/abs/2402.03300",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "llmgenai/LLMInterviewQuestions",
+      "url": "https://github.com/llmgenai/LLMInterviewQuestions",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    },
+    {
+      "title": "KalyanKS-NLP/LLM-Interview-Questions",
+      "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+      "line": null,
+      "repository": "Lau-Jonathan/LLM-Agent-Interview-Guide",
+      "sourceId": null,
+      "status": "reference",
+      "reason": "原仓库列出的论文或相关资料库参考，保留链接，不把整个外部站点冒充已归档正文。"
+    }
+  ]
+}

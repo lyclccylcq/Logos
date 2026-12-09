@@ -1,5 +1,3 @@
-import { DAY, DIMENSIONS } from "../shared/learning.mjs";
-
 const domains = [
   ["java", "Java Core", "集合、对象模型、泛型与语言基础。", "braces", "indigo"],
   ["jvm", "JVM", "类加载、运行时内存与垃圾回收。", "layers", "blue"],
@@ -957,154 +955,20 @@ add({
   ],
 });
 
-function makeExample({
-  id,
-  pointId,
-  at,
-  score,
-  answer,
-  missing = [],
-  contact,
-  depth = 1,
-}) {
-  const question = questions.find((item) => item.pointId === pointId);
-  const quote = answer.split(/[。！？]/)[0];
-  const scores = Object.fromEntries(
-    Object.keys(DIMENSIONS).map((key, index) => [
-      key,
-      Math.max(0, Math.min(100, score + [6, -4, -7, 5, 0, 3][index])),
-    ]),
-  );
-  return {
-    id,
-    questionId: question.id,
-    pointId,
-    text: question.text,
-    reference: question.reference,
-    kind: contact || "practice",
-    at,
-    answer,
-    mark: "answered",
-    depth,
-    score,
-    source: "example",
-    result: {
-      source: "example",
-      score,
-      scores,
-      summary: missing.length
-        ? "已涉及部分关键概念，仍需把实现条件与执行过程讲完整。"
-        : "概念完整，解释了关键条件与实现过程。",
-      correct: quote ? [{ note: "这段回答给出了相关机制。", quote }] : [],
-      missing,
-      incorrect: [],
-      improvements: missing.length
-        ? ["把缺漏整理为一段可按顺序讲述的回答。"]
-        : ["尝试用一个具体场景验证边界条件。"],
-      followups: question.followups.slice(0, 1).map((item) => item.text),
-    },
-  };
-}
-
-export function initialWorkspace(now = Date.now()) {
-  const examples = [
-    [
-      "hashmap",
-      84,
-      0.08,
-      "HashMap 底层是桶数组，哈希冲突时用链表，达到条件会转成红黑树。超过负载因子阈值后，容量翻倍。",
-      ["需要解释扩容时如何用旧容量的掩码位拆分节点。"],
-    ],
-    [
-      "jmm",
-      51,
-      1.5,
-      "volatile 可以让其他线程看到最新的变量值。我不确定 count++ 为什么会丢失更新。",
-      ["拆解读取、计算、写回三个步骤。", "给出能保证原子性的替代方案。"],
-    ],
-    [
-      "android-handler",
-      63,
-      1.8,
-      "Handler 可以发送消息，Looper 会不断读取 MessageQueue。子线程可以调用 post 更新界面。",
-      [
-        "说清消息入队和执行分别在哪个线程。",
-        "描述 Handler 如何绑定目标 Looper。",
-      ],
-    ],
-    [
-      "gc",
-      68,
-      1.4,
-      "垃圾回收需要做可达性分析。从根对象开始追踪引用，没有被访问到的对象后续可以回收。",
-      ["举出两种 GC Roots，并解释循环引用。"],
-    ],
-    [
-      "innodb-index",
-      69,
-      2.2,
-      "B+ 树层数低，适合范围扫描。二级索引的查询有时会回表。",
-      ["说明二级索引叶子节点保存主键，以及覆盖索引为何能减少回表。"],
-    ],
-    ["arraylist", 93, 0.7],
-    ["equals", 96, 0.8],
-    ["classloading", 79, 0.9],
-    ["threadpool", 86, 0.9],
-    ["locks", 82, 0.45],
-    ["activity", 89, 0.6],
-    ["compose-state", 83, 1.05],
-    ["lru", 91, 0.65],
-    ["binary-search", 90, 0.8],
-    ["os-thread", 78, 0.6],
-    ["tcp", 92, 0.55],
-    ["http2", 82, 1.1],
-    ["mvcc", 88, 0.75],
-    ["tool-calling", 83, 0.48],
-    ["rag-retrieval", 82, 0.66],
-    ["strategy", 91, 1.1],
-    ["rag-rerank", 80, 0.9],
-    ["equals", 92, 3.4, null, [], 2],
-    ["equals", 94, 9.4],
-    ["arraylist", 93, 4.4, null, [], 2],
-    ["tcp", 89, 2.8, null, [], 2],
-    ["lru", 86, 5.6, null, [], 2],
-    ["binary-search", 91, 4.3, null, [], 2],
-    ["strategy", 91, 3.8, null, [], 2],
-  ];
-  const attempts = examples.map(
-    ([pointId, score, age, answer, missing, depth], i) =>
-      makeExample({
-        id: "example-" + i,
-        pointId,
-        at: Math.round(now - age * DAY),
-        score,
-        answer:
-          answer ||
-          questions.find((item) => item.pointId === pointId).reference,
-        missing,
-        depth,
-      }),
-  );
+export function initialWorkspace() {
   return {
     revision: 0,
     domains,
     topics,
     points,
     questions,
-    attempts,
+    attempts: [],
     sessions: [],
     mastery: {},
     notes: {},
-    bookmarks: ["q-hashmap", "q-android-handler"].map((questionId) => ({
-      questionId,
-      source: "example",
-    })),
-    views: ["hashmap", "activity", "arraylist"].map((pointId, i) => ({
-      pointId,
-      at: now - ((i + 1) * DAY) / 8,
-      source: "example",
-    })),
+    bookmarks: [],
+    views: [],
     preferences: { theme: "light", depth: "standard", reviewSize: 6 },
-    examples: true,
+    examples: false,
   };
 }

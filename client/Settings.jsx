@@ -15,9 +15,11 @@ export default function Settings({ ai = false }) {
     setError("");
     try {
       const data = await api("export");
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {
-        type: "application/json",
-      }));
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(data, null, 2)], {
+          type: "application/json",
+        }),
+      );
       const link = document.createElement("a");
       link.href = url;
       link.download = "logos-learning-data.json";
@@ -94,7 +96,7 @@ export default function Settings({ ai = false }) {
             <div className="setting-row">
               <div>
                 <strong>讲解深度</strong>
-                <p>上下文助手的默认解释层次。</p>
+                <p>学习助手的默认答复层次；课程和原文始终完整保留。</p>
               </div>
               <select
                 aria-label="默认讲解深度"
@@ -153,7 +155,7 @@ export default function Settings({ ai = false }) {
                 <p>
                   {state.examples
                     ? "当前总览包含示例评估、收藏和最近学习记录。"
-                    : "已经移除初始示例学习记录。"}
+                    : "没有系统示例学习记录。掌握状态仅依据你的练习或手动标记。"}
                 </p>
               </div>
               <Button

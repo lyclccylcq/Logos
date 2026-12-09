@@ -13,7 +13,11 @@ import {
   DraftConflict,
   databaseReady,
   closeDatabase,
+  library,
+  accessSessions,
 } from "./store.mjs";
+import { removeSeededActivity } from "./seed-cleanup.mjs";
+import { ReadingConflict } from "./reading-library.mjs";
 import {
   AIError,
   evaluateAnswer,
@@ -52,7 +56,10 @@ if (process.env.PUBLIC_ORIGIN) {
 let pagesOrigin;
 if (process.env.PAGES_ORIGIN) {
   const configured = new URL(process.env.PAGES_ORIGIN);
-  if (configured.protocol !== "https:" || configured.origin !== process.env.PAGES_ORIGIN)
+  if (
+    configured.protocol !== "https:" ||
+    configured.origin !== process.env.PAGES_ORIGIN
+  )
     throw new Error("PAGES_ORIGIN 需要填写不包含路径的 HTTPS 来源地址。");
   pagesOrigin = configured.origin;
 }
@@ -313,12 +320,7 @@ function applyAction(state, body) {
     });
     if (type === "question-add") state.questions.push(target);
   } else if (type === "clear-examples") {
-    state.attempts = state.attempts.filter((item) => item.source !== "example");
-    state.bookmarks = state.bookmarks.filter(
-      (item) => item.source !== "example",
-    );
-    state.views = state.views.filter((item) => item.source !== "example");
-    state.examples = false;
+    removeSeededActivity(state);
   } else throw new InputError("不支持此操作。");
 }
 
@@ -589,7 +591,7 @@ const server = createServer(async (request, response) => {
   response.setHeader("Referrer-Policy", "same-origin");
   response.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
   );
   try {
     requireValue(
@@ -614,6 +616,37 @@ const server = createServer(async (request, response) => {
           status: ready ? "ok" : "unavailable",
         });
       }
+      const bearer = request.headers.authorization?.match(
+        /^Bearer ([A-Za-z0-9_-]{43})$/,
+      )?.[1];
+      const session = bearer ? accessSessions.read(bearer) : null;
+      const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+        request.socket.remoteAddress,
+      );
+      // Caddy replaces this header after Basic authentication, or removes it
+      // on the Bearer route. The app remains bound to loopback in production.
+      const gatewayUser =
+        process.env.LOGOS_AUTH_REQUIRED === "1" && loopback
+          ? request.headers["x-logos-authenticated-user"]
+          : null;
+      const trustedUser =
+        typeof gatewayUser === "string" &&
+        /^[A-Za-z0-9_-]{1,128}$/.test(gatewayUser)
+          ? gatewayUser
+          : null;
+      if (
+        request.headers.authorization?.startsWith("Bearer ") ||
+        process.env.LOGOS_AUTH_REQUIRED === "1"
+      )
+        requireValue(
+          Boolean(session || trustedUser),
+          "登录已过期，请重新登录。",
+          401,
+        );
+      if (request.method === "GET" && url.pathname === "/api/auth/session") {
+        requireValue(session, "请先登录。", 401);
+        return respond(response, 200, session);
+      }
       if (request.method === "GET" && url.pathname === "/api/draft") {
         const id = draftId(Object.fromEntries(url.searchParams));
         return respond(response, 200, readDraft(id));
@@ -622,6 +655,64 @@ const server = createServer(async (request, response) => {
         return respond(response, 200, publicWorkspace(readWorkspace()));
       if (request.method === "GET" && url.pathname === "/api/config")
         return respond(response, 200, readConfig());
+      if (request.method === "GET" && url.pathname === "/api/library")
+        return respond(response, 200, library.catalog());
+      if (request.method === "GET" && url.pathname === "/api/library/search") {
+        const query = textValue(url.searchParams.get("q"), "搜索词", 200);
+        return respond(
+          response,
+          200,
+          library.search(query, url.searchParams.get("subject")),
+        );
+      }
+      if (
+        request.method === "GET" &&
+        url.pathname.startsWith("/api/library/section/")
+      ) {
+        const section = library.section(
+          url.pathname.slice("/api/library/section/".length),
+        );
+        requireValue(section, "这节正文尚未导入，请先查看其他资料。", 404);
+        return respond(response, 200, section);
+      }
+      if (
+        request.method === "GET" &&
+        url.pathname.startsWith("/api/library/source/")
+      ) {
+        const source = library.document(
+          url.pathname.slice("/api/library/source/".length),
+        );
+        requireValue(source, "这篇正文尚未导入，请先查看其他资料。", 404);
+        return respond(response, 200, source);
+      }
+      if (
+        request.method === "GET" &&
+        url.pathname.startsWith("/api/library/asset/")
+      ) {
+        const asset = library.asset(
+          url.pathname.slice("/api/library/asset/".length),
+        );
+        requireValue(asset, "原图暂不可用。", 404);
+        response.writeHead(200, {
+          "Content-Type": asset.mime,
+          "Cache-Control": "private, max-age=86400",
+        });
+        return response.end(asset.content);
+      }
+      if (request.method === "GET" && url.pathname === "/api/library/image") {
+        const asset = library.image(url.searchParams.get("url") || "");
+        requireValue(asset, "原图暂不可用。", 404);
+        response.writeHead(200, {
+          "Content-Type": asset.mime,
+          "Cache-Control": "private, max-age=86400",
+        });
+        return response.end(asset.content);
+      }
+      if (request.method === "GET" && url.pathname === "/api/library/note") {
+        const id = url.searchParams.get("id");
+        requireValue(library.hasSection(id), "资料章节不存在。", 404);
+        return respond(response, 200, library.note(id));
+      }
       if (request.method === "GET" && url.pathname === "/api/export") {
         response.setHeader(
           "Content-Disposition",
@@ -630,6 +721,7 @@ const server = createServer(async (request, response) => {
         return respond(response, 200, {
           exportedAt: Date.now(),
           workspace: readWorkspace(),
+          readingLibrary: library.export(),
         });
       }
       requireValue(request.method === "POST", "不支持的请求方法。", 405);
@@ -639,6 +731,39 @@ const server = createServer(async (request, response) => {
         415,
       );
       const body = await bodyOf(request);
+      if (url.pathname === "/api/auth/session") {
+        requireValue(trustedUser, "登录服务尚未就绪，请稍后重试。", 401);
+        return respond(response, 200, accessSessions.create(trustedUser));
+      }
+      if (url.pathname === "/api/auth/logout") {
+        accessSessions.revoke(bearer);
+        return respond(response, 200, { signedOut: true });
+      }
+      if (url.pathname === "/api/library/note") {
+        requireValue(library.hasSection(body.id), "资料章节不存在。", 404);
+        requireValue(
+          Number.isSafeInteger(body.version) && body.version >= 0,
+          "笔记版本无效。",
+        );
+        return respond(
+          response,
+          200,
+          library.saveNote(
+            body.id,
+            textValue(body.content, "笔记", 30_000, true),
+            body.version,
+          ),
+        );
+      }
+      if (url.pathname === "/api/library/progress") {
+        requireValue(library.hasSection(body.id), "资料章节不存在。", 404);
+        requireValue(typeof body.completed === "boolean", "阅读状态无效。");
+        return respond(
+          response,
+          200,
+          library.complete(body.id, body.completed),
+        );
+      }
       if (url.pathname === "/api/draft") {
         const id = draftId(body, readWorkspace(), true);
         const content = textValue(body.content, "草稿", 20_000, true);
@@ -688,6 +813,11 @@ const server = createServer(async (request, response) => {
         );
       }
       if (url.pathname === "/api/tutor") {
+        if (body.depth !== undefined)
+          requireValue(
+            ["simple", "standard", "deep"].includes(body.depth),
+            "讲解层次无效。",
+          );
         const state = readWorkspace();
         const point = record(state.points, body.pointId, "知识点");
         requireValue(
@@ -711,7 +841,7 @@ const server = createServer(async (request, response) => {
                 (item) => item.pointId === point.id,
               ),
               messages: body.messages,
-              depth: state.preferences.depth,
+              depth: body.depth || state.preferences.depth,
               mastery: learningStats(state).points.get(point.id)?.stage,
               history: state.attempts.filter(
                 (item) => item.pointId === point.id,
@@ -736,7 +866,11 @@ const server = createServer(async (request, response) => {
       "/mark.svg": "mark.svg",
     };
     const file =
-      files[url.pathname] || (extname(url.pathname) ? null : "index.html");
+      files[url.pathname] ||
+      (/^\/assets\/[a-zA-Z0-9_.-]+\.(?:woff2?|ttf)$/.test(url.pathname)
+        ? url.pathname.slice(1)
+        : null) ||
+      (extname(url.pathname) ? null : "index.html");
     requireValue(file, "未找到文件。", 404);
     const contents = await readFile(resolve("dist", file)).catch(() => {
       throw new InputError("应用尚未构建，请运行 npm run build。", 503);
@@ -746,9 +880,14 @@ const server = createServer(async (request, response) => {
       ".css": "text/css",
       ".svg": "image/svg+xml",
       ".html": "text/html",
+      ".woff2": "font/woff2",
+      ".woff": "font/woff",
+      ".ttf": "font/ttf",
     };
     response.writeHead(200, {
-      "Content-Type": types[extname(file)] + "; charset=utf-8",
+      "Content-Type":
+        types[extname(file)] +
+        (/\.(?:woff2?|ttf)$/.test(file) ? "" : "; charset=utf-8"),
       "Cache-Control": file === "index.html" ? "no-store" : "no-cache",
     });
     response.end(request.method === "HEAD" ? undefined : contents);
@@ -759,10 +898,13 @@ const server = createServer(async (request, response) => {
     }
     respond(response, error.status || 500, {
       message:
-        error instanceof InputError || error instanceof DraftConflict
+        error instanceof InputError ||
+        error instanceof DraftConflict ||
+        error instanceof ReadingConflict
           ? error.message
           : "服务器暂时无法完成操作，请重试。",
       ...(error instanceof DraftConflict ? { draft: error.draft } : {}),
+      ...(error instanceof ReadingConflict ? { note: error.note } : {}),
     });
   }
 });

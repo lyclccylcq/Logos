@@ -20,8 +20,8 @@ import Settings from "./Settings.jsx";
 import "./styles.css";
 
 const navigation = [
+  ["library", "八股资料库", "book"],
   ["overview", "学习总览", "grid"],
-  ["library", "知识库", "book"],
   ["practice", "主动回忆", "practice"],
   ["interview", "模拟面试", "interview"],
   ["review", "今日复习", "review"],
@@ -30,11 +30,11 @@ const navigation = [
 ];
 function currentRoute() {
   const [path, query = ""] = (
-    window.location.hash.slice(1) || "/overview"
+    window.location.hash.slice(1) || "/library"
   ).split("?");
   const parts = path.split("/").filter(Boolean);
   return {
-    page: parts[0] || "overview",
+    page: parts[0] || "library",
     id: parts[1],
     query: new URLSearchParams(query),
   };
@@ -64,6 +64,29 @@ class ErrorBoundary extends Component {
 }
 function Search({ state, stats, onClose }) {
   const [query, setQuery] = useState("");
+  const [reading, setReading] = useState([]);
+  useEffect(() => {
+    let active = true;
+    if (!query.trim()) {
+      setReading([]);
+      return;
+    }
+    const timer = setTimeout(
+      () =>
+        api("library/search?q=" + encodeURIComponent(query.trim()))
+          .then((value) => {
+            if (active) setReading(value.slice(0, 8));
+          })
+          .catch(() => {
+            if (active) setReading([]);
+          }),
+      200,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
   const found = searchWorkspace(state, query);
   function open(path) {
     onClose();
@@ -81,6 +104,24 @@ function Search({ state, stats, onClose }) {
         />
       </div>
       <div className="global-search-results">
+        {reading.length > 0 && (
+          <>
+            <div className="search-group-label">八股资料正文</div>
+            {reading.map((section) => (
+              <button
+                key={section.id}
+                onClick={() => open("library/" + section.id)}
+              >
+                <Icon name="book" size={18} />
+                <div>
+                  <strong>{section.title}</strong>
+                  <small>{section.sourceTitle}</small>
+                </div>
+                <Icon name="chevron" size={13} />
+              </button>
+            ))}
+          </>
+        )}
         <div className="search-group-label">
           {query ? "知识点" : "浏览知识点"}
         </div>
@@ -112,7 +153,7 @@ function Search({ state, stats, onClose }) {
             ))}
           </>
         )}
-        {!found.points.length && !found.questions.length && (
+        {!found.points.length && !found.questions.length && !reading.length && (
           <Empty icon="search" title="没有找到相关内容">
             试试中文概念或英文技术名称。
           </Empty>
@@ -323,8 +364,8 @@ function App() {
       >
         <a
           className="brand"
-          href="#/overview"
-          aria-label="Logos 学习总览"
+          href="#/library"
+          aria-label="Logos 八股资料库"
           onClick={() => setMobileNav(false)}
         >
           <img src="./mark.svg" alt="" width="31" height="31" />
@@ -419,7 +460,8 @@ function App() {
               <>
                 <Icon name="chevron" size={12} />
                 <span className="detail-crumb">
-                  {stats.index.points.get(route.id)?.title}
+                  {stats.index.points.get(route.id)?.title ||
+                    (route.id.startsWith("source-") ? "来源全文" : "章节阅读")}
                 </span>
               </>
             )}
@@ -428,8 +470,8 @@ function App() {
             {API_ORIGIN && (
               <button
                 className="icon-button"
-                aria-label="锁定工作台"
-                title="锁定工作台"
+                aria-label="退出登录"
+                title="退出登录"
                 onClick={() => window.dispatchEvent(new Event("logos:lock"))}
               >
                 <Icon name="shield" size={18} />
@@ -478,6 +520,11 @@ function App() {
             </button>
           </div>
         </header>
+        {config.preview && (
+          <div className="reading-preview-banner">
+            本地预览 · 此处笔记保存在本机，正式学习请使用线上工作台。
+          </div>
+        )}
         <main
           id="main-content"
           tabIndex={-1}
@@ -529,6 +576,8 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(
   <ErrorBoundary>
-    <AccessGate><App /></AccessGate>
+    <AccessGate>
+      <App />
+    </AccessGate>
   </ErrorBoundary>,
 );

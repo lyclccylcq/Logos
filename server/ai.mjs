@@ -1,4 +1,5 @@
-import { readConfig } from "./store.mjs";
+import { readConfig, readWorkspace, library } from "./store.mjs";
+import { offlineTeaching, teachingDepths } from "./tutor-materials.mjs";
 import { assessmentScore, DIMENSIONS } from "../shared/learning.mjs";
 
 export class AIError extends Error {}
@@ -209,26 +210,20 @@ export async function tutorReply(
   signal,
 ) {
   if (!readConfig().configured) {
-    const last = messages.at(-1)?.content || "";
-    const text = last.includes("例")
-      ? "以「" +
-        point.title +
-        "」为例\n\n" +
-        point.example +
-        "\n\n" +
-        point.principles.join("\n\n")
-      : "「" +
-        point.title +
-        "」的学习要点\n\n" +
-        point.summary +
-        "\n\n" +
-        point.explanation +
-        "\n\n常见误区\n" +
-        point.misconceptions.join("\n\n") +
-        "\n\n当前内容来自知识库。连接 AI 服务后可按你的问题继续解释。";
-    for (const chunk of text.match(/[\s\S]{1,12}/g) || []) {
+    const state = readWorkspace();
+    const domainId = state.topics.find(
+      (topic) => topic.id === point.topicId,
+    )?.domainId;
+    const text = offlineTeaching({
+      point,
+      depth,
+      domainId,
+      catalog: library.catalog(),
+      readSection: (id) => library.section(id),
+    });
+    for (const chunk of text.match(/[\s\S]{1,500}/g) || []) {
       emit("delta", { text: chunk });
-      await sleep(12);
+      signal.throwIfAborted();
     }
     return text;
   }
@@ -238,9 +233,10 @@ export async function tutorReply(
         role: "system",
         content:
           foundation +
-          "\n你担任导师，结合学习上下文简洁解释。深度为 " +
-          depth +
-          "。",
+          "\n你担任导师，结合学习上下文完整解释。本次层次：" +
+          (teachingDepths[depth] || teachingDepths.standard).title +
+          "。" +
+          (teachingDepths[depth] || teachingDepths.standard).instruction,
       },
       {
         role: "system",
