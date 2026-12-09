@@ -33,4 +33,4 @@ CAP 讨论发生网络分区时，一致性与相应可用性保证不能都被�
 
 ## 延伸核对
 
-[Raft 论文](https://raft.github.io/raft.pdf) · [ZooKeeper 概览](https://zookeeper.apache.org/doc/current/zookeeperOver.html)
+[Raft 论文](https://raft.github.io/raft.pdf) · [ZooKeeper 3.9.4 概览](https://zookeeper.apache.org/doc/r3.9.4/zookeeperOver.html)
