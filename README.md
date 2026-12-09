@@ -12,6 +12,10 @@ IP 证书由 Let's Encrypt 签发，服务器每六小时检查续期，续期�
 
 SSH 隧道仍可作为备用入口。在项目目录运行 `sh scripts/connect-evolve.sh`，然后打开 [Logos 私有入口](http://127.0.0.1:4173)。公网工作台可以独立于这台电脑和 SSH 隧道使用。
 
+## 开发与 PR
+
+以 `main` 为集成分支，任务在 `codex/<任务名>` 分支开发并提交草稿 PR。通过 `Test and build` 和审查后合并，Pages 只从 `main` 发布。操作步骤见 [贡献说明](CONTRIBUTING.md)，代理开发规则见 [AGENTS.md](AGENTS.md)。
+
 ## 本地开发启动
 
 需要 Node.js 24 或更新版本。
