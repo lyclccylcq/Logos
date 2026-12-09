@@ -76,7 +76,7 @@ ssh -S "$PWD/data/deployment/evolve-ssh.sock" -O exit yukina@35.252.204.250
 
 ## 安装与更新
 
-先在本机执行 `npm run build`，再用 `node scripts/backup.mjs <新的备份路径>` 生成在线备份。备份包含当前学习记录、模型设置和已经保存的草稿。把 `dist/`、`server/`、`shared/`、`scripts/backup.mjs` 和 `deploy/evolve/` 打包成 `app/` 目录，连同数据库备份和凭据文件，通过 SSH 上传到服务器上权限为 700 的临时目录。
+先在本机执行 `npm run build`，再用 `node scripts/backup.mjs <新的备份路径>` 生成在线备份。备份包含当前学习记录、模型设置和已经保存的草稿。把 `dist/`、`server/`、`shared/`、`content/`、`scripts/backup.mjs` 和 `deploy/evolve/` 打包成 `app/` 目录，连同数据库备份和凭据文件，通过 SSH 上传到服务器上权限为 700 的临时目录。
 
 首次安装由 `install.py` 下载官方 Node.js 24 Linux x64 运行时，并按官方 SHA-256 清单校验。运行时保存在 Logos 自己的目录中。安装器会导入初始数据库，生成独立环境文件，验证 systemd 和 Caddy 配置，启动服务并平滑重载 Caddy。原 Caddy 主配置会保存一份仅 root 可读的备份。
 

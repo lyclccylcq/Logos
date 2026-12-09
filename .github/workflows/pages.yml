@@ -23,7 +23,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: node --test tests/pages.test.mjs
+      - run: node --test tests/*.test.mjs
       - run: npm run build
         env:
           LOGOS_API_ORIGIN: https://35.252.204.250

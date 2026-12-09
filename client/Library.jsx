@@ -662,6 +662,21 @@ function PointDetail({ id }) {
                 </div>
               </section>
             )}
+            {point.sources?.some((source) => /^https:\/\//.test(source.url)) && (
+              <section className="knowledge-sources">
+                <h2>资料来源</h2>
+                <ul>
+                  {point.sources.filter((source) => /^https:\/\//.test(source.url)).map((source) => (
+                    <li key={source.url}>
+                      <a href={source.url} target="_blank" rel="noopener noreferrer">
+                        {source.title}
+                      </a>
+                      <span>{source.kind === "verification" ? "官方资料 / 论文" : source.repository}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <section className="recall-invite">
               <div>
                 <h3>理解之后，试着讲出来。</h3>

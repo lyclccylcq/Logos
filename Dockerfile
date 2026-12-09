@@ -15,6 +15,7 @@ RUN mkdir -p /data && chown node:node /data
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node server ./server
 COPY --chown=node:node shared ./shared
+COPY --chown=node:node content ./content
 COPY --chown=node:node scripts/backup.mjs ./scripts/backup.mjs
 COPY --chown=node:node package.json ./package.json
 USER node

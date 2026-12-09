@@ -41,7 +41,8 @@ npm start
 
 ## 核心功能
 
-- 11 个初始知识领域、26 个知识点和面试题，重点覆盖 Java 与 Android。
+- 14 个知识领域、147 个知识点和 160 道主问题，覆盖 Java、LLM / Agent、RAG、Redis、Kafka 与分布式系统等方向。
+- 两个面试仓库经筛选整理的知识包，附参考回答、追问和固定版本来源；[筛选与校正记录](content/interview-2026-12/README.md) 可供核查。
 - 按领域、主题、知识点和问题组织内容，支持搜索、新增知识内容、编辑讲解与参考答案。
 - 主动回忆支持自然语言、代码、提示、不确定和不会标记，作答后可查看参考答案。
 - 专题、综合、薄弱点、随机和岗位面试，逐次追问，结束后保存逐题回顾。
@@ -63,5 +64,6 @@ Google Cloud 在同一组织下使用 Shared Infrastructure、Evolve 和 Logos �
 
 - <code>client/</code> 包含 React 页面、可复用界面组件和流式请求处理。
 - <code>server/</code> 包含本机 HTTP 服务、SQLite 存储、模型接口和初始内容。
+- <code>content/</code> 保存经过筛选的知识包、来源清单与校正记录；启动时事务导入，保留已有笔记、回答和个人修改。
 - <code>shared/learning.mjs</code> 包含掌握状态、复习间隔和搜索逻辑。
 - <code>scripts/build.mjs</code> 使用 esbuild 生成 <code>dist/</code>。

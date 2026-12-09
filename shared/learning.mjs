@@ -61,6 +61,11 @@ export const ROLES = {
       "database",
       "networks",
       "engineering",
+      "algorithms",
+      "os",
+      "redis",
+      "messaging",
+      "distributed",
     ],
   },
   android: {
@@ -69,7 +74,7 @@ export const ROLES = {
   },
   ai: {
     label: "AI 应用开发",
-    domains: ["ai", "rag", "networks", "database", "engineering"],
+    domains: ["ai", "rag", "networks", "database", "engineering", "algorithms"],
   },
 };
 

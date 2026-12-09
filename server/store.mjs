@@ -2,6 +2,8 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { initialWorkspace } from "./seed.mjs";
+import { repositoryKnowledgePack } from "../content/interview-2026-12/index.mjs";
+import { mergeKnowledgePack } from "./knowledge-import.mjs";
 
 const path = process.env.LOGOS_DB_PATH || resolve("data/logos.sqlite");
 mkdirSync(dirname(path), { recursive: true });
@@ -19,6 +21,23 @@ database.exec(
 database
   .prepare("INSERT OR IGNORE INTO workspace (id, content) VALUES (1, ?)")
   .run(JSON.stringify(initialWorkspace()));
+
+// Install reviewed knowledge once, atomically, without replacing personal data.
+database.exec("BEGIN IMMEDIATE");
+try {
+  const before = JSON.parse(database.prepare("SELECT content FROM workspace WHERE id = 1").get().content);
+  const imported = mergeKnowledgePack(before, repositoryKnowledgePack);
+  if (imported.report.changed) {
+    imported.state.revision = before.revision + 1;
+    database.prepare("UPDATE workspace SET content = ? WHERE id = 1").run(JSON.stringify(imported.state));
+    console.log("Reviewed knowledge imported: " + JSON.stringify(imported.report.counts));
+  }
+  database.exec("COMMIT");
+} catch (error) {
+  database.exec("ROLLBACK");
+  database.close();
+  throw error;
+}
 
 export function readWorkspace() {
   return JSON.parse(
