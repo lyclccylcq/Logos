@@ -6,6 +6,7 @@ import PracticeLibrary from "./PracticeLibrary.jsx";
 import ReadingMarkdown from "./ReadingMarkdown.jsx";
 import { markdownHeadings } from "../shared/reading-markdown.mjs";
 import "./reading.css";
+import { relatedReading } from "../shared/reading-entry.mjs";
 
 const subjectPath = (id) => "library?subject=" + id;
 const characters = (count) =>
@@ -265,7 +266,16 @@ export function Reader({ id, catalog, onProgress }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              核对原文 ↗
+              {source.resolution === "mirror" ? "核对公开备份 ↗" : "核对原文 ↗"}
+            </a>
+          )}
+          {source.originalUrl && source.originalUrl !== source.url && (
+            <a
+              href={source.originalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              仓库所列原文入口 ↗
             </a>
           )}
           {!fullSource && !foundation && (
@@ -460,7 +470,9 @@ export function Reader({ id, catalog, onProgress }) {
               <>
                 {source.rights}
                 <br />
-                原文：{source.commit?.slice(0, 8)}
+                {source.commit
+                  ? "原文提交：" + source.commit.slice(0, 8)
+                  : "公开备份快照，原始链接与版本说明见文前旁注。"}
                 <br />
                 整理与旁注：{catalog.reviewedAt}
               </>
@@ -508,6 +520,137 @@ function SourceCollection({ catalog }) {
         </section>
       ))}
     </div>
+  );
+}
+function ReadingRedirect({ id }) {
+  useEffect(() => navigate("library/" + id), [id]);
+  return (
+    <div className="page reading-page" role="status">
+      正在打开完整学习资料…
+    </div>
+  );
+}
+function SeriesCollection({ catalog, selected }) {
+  if (!catalog.series?.length) return <Empty title="专题目录尚未同步" />;
+  return (
+    <div className="reading-series-collection">
+      {(catalog.series || [])
+        .filter((series) => !selected || series.id === selected)
+        .map((series) => (
+          <section key={series.id}>
+            <h2>{series.title}</h2>
+            <p>{series.description}</p>
+            <ol>
+              {series.sourceIds.map((id, index) => {
+                const source = catalog.sources.find((s) => s.id === id);
+                if (!source) return null;
+                return (
+                  <li key={id}>
+                    <span className="reading-order">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div>
+                      <strong>{source.title}</strong>
+                      <p>
+                        {source.sectionIds.length} 节 ·{" "}
+                        {characters(source.retainedCharacters)}
+                        {source.resolution === "historical"
+                          ? " · 已从历史提交恢复"
+                          : ""}
+                      </p>
+                      {source.note && <small>{source.note}</small>}
+                    </div>
+                    <Button
+                      disabled={!source.available}
+                      onClick={() => navigate("library/source-" + id)}
+                    >
+                      {source.available ? "阅读全文" : "全文待恢复"}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ))}
+    </div>
+  );
+}
+function SourceCoverage({ catalog }) {
+  const entries = catalog.coverage || [];
+  const [filter, setFilter] = useState("all");
+  const status = (row) =>
+    !row.sourceId
+      ? row.status === "reference"
+        ? "参考入口"
+        : "非技术内容排除"
+      : catalog.sources.find((s) => s.id === row.sourceId)?.available
+        ? "全文可读"
+        : catalog.sources.find((s) => s.id === row.sourceId)?.sectionIds.length
+          ? "正文待导入"
+          : "原文待恢复";
+  return (
+    <section className="reading-coverage">
+      <h2>逐条核对来源覆盖</h2>
+      <p>
+        逐项列出仓库目录与技术文章外链。验证码、失效或尚未导入的文章单列，不能把链接存在当作全文已经入库。
+      </p>
+      <div className="reading-coverage-counts">
+        <Button onClick={() => setFilter("all")}>全部 {entries.length}</Button>
+        {[
+          "全文可读",
+          "正文待导入",
+          "原文待恢复",
+          "参考入口",
+          "非技术内容排除",
+        ].map((value) => (
+          <button
+            key={value}
+            onClick={() => setFilter(value)}
+            aria-pressed={filter === value}
+          >
+            {value}{" "}
+            <strong>
+              {entries.filter((row) => status(row) === value).length}
+            </strong>
+          </button>
+        ))}
+      </div>
+      <div>
+        {entries
+          .filter((row) => filter === "all" || status(row) === filter)
+          .map((row, index) => (
+            <article key={index}>
+              <div>
+                <strong>{row.title}</strong>
+                <small>
+                  {row.repository}
+                  {row.line ? ` · README 第 ${row.line} 行` : ""}
+                </small>
+                <p>{row.reason}</p>
+                <a href={row.url} target="_blank" rel="noopener noreferrer">
+                  核对仓库入口 ↗
+                </a>
+              </div>
+              <span
+                className={
+                  row.sourceId && status(row) !== "全文可读"
+                    ? "reading-coverage-missing"
+                    : ""
+                }
+              >
+                {status(row)}
+              </span>
+              {row.sourceId && status(row) === "全文可读" && (
+                <Button
+                  onClick={() => navigate("library/source-" + row.sourceId)}
+                >
+                  阅读全文
+                </Button>
+              )}
+            </article>
+          ))}
+      </div>
+    </section>
   );
 }
 export default function Library({ pointId, query }) {
@@ -603,10 +746,26 @@ export default function Library({ pointId, query }) {
   ) {
     const point = pointId && state.points.find((p) => p.id === pointId);
     const source = point?.sources?.find((s) => s.kind === "repository");
+    if (point && catalog && view !== "cards") {
+      const reading = relatedReading(
+        point,
+        catalog,
+        state.topics.find((t) => t.id === point.topicId)?.domainId,
+      );
+      const target =
+        reading.primary.find((item) =>
+          catalog.sources.some(
+            (source) => source.id === item.sourceId && source.available,
+          ),
+        ) || reading.foundations[0];
+      if (target) return <ReadingRedirect id={target.id} />;
+    }
     return (
       <>
         <div className="reading-legacy-notice">
-          <span>先学概念与示例，再做练习。已有回答和笔记继续保留。</span>
+          <span>
+            这里是练习卡片与个人编辑。完整课程、系列原文和覆盖清单在学习资料库。
+          </span>
           <Button
             onClick={() =>
               navigate(
@@ -691,7 +850,11 @@ export default function Library({ pointId, query }) {
       </header>
       <div className="reading-stat-strip">
         <span>
-          <strong>{catalog.sources.length}</strong> 篇来源文章
+          <strong>
+            {catalog.sources.filter((source) => source.available).length} /{" "}
+            {catalog.sources.length}
+          </strong>{" "}
+          篇全文就绪
         </span>
         <span>
           <strong>{catalog.topics.length}</strong> 个学习主题
@@ -725,9 +888,39 @@ export default function Library({ pointId, query }) {
         >
           按来源文章
         </button>
+        <button
+          className={view === "series" ? "active" : ""}
+          onClick={() => navigate("library?view=series")}
+        >
+          专题系列
+        </button>
+        <button
+          className={view === "coverage" ? "active" : ""}
+          onClick={() => navigate("library?view=coverage")}
+        >
+          来源覆盖清单
+        </button>
       </div>
+      {view === "path" && (
+        <div className="reading-series-shortcuts" aria-label="专题直达">
+          {(catalog.series || []).map((series) => (
+            <Button
+              key={series.id}
+              onClick={() =>
+                navigate("library?view=series&series=" + series.id)
+              }
+            >
+              {series.title} · {series.sourceIds.length} 篇
+            </Button>
+          ))}
+        </div>
+      )}
       {error && <ErrorNotice message={error} />}
-      {view === "sources" ? (
+      {view === "coverage" ? (
+        <SourceCoverage catalog={catalog} />
+      ) : view === "series" ? (
+        <SeriesCollection catalog={catalog} selected={query.get("series")} />
+      ) : view === "sources" ? (
         <SourceCollection catalog={catalog} />
       ) : (
         <div className="reading-library-layout">
@@ -851,7 +1044,7 @@ export default function Library({ pointId, query }) {
                           .filter(
                             (course) =>
                               course.subjectId === subject.id &&
-                              course.stages.includes(stage.id),
+                              course.stage === stage.id,
                           )
                           .map((course) => (
                             <button
@@ -874,6 +1067,32 @@ export default function Library({ pointId, query }) {
                             </button>
                           ))}
                       </div>
+                      {(catalog.foundations || []).some(
+                        (course) =>
+                          course.subjectId === subject.id &&
+                          course.stage < stage.id &&
+                          course.stages.includes(stage.id),
+                      ) && (
+                        <details className="reading-prior-courses">
+                          <summary>复习前置课程</summary>
+                          {(catalog.foundations || [])
+                            .filter(
+                              (course) =>
+                                course.subjectId === subject.id &&
+                                course.stage < stage.id &&
+                                course.stages.includes(stage.id),
+                            )
+                            .map((course) => (
+                              <button
+                                key={course.id}
+                                onClick={() => open(course)}
+                              >
+                                {course.title}
+                                <small>已在第 {course.stage} 阶段引入</small>
+                              </button>
+                            ))}
+                        </details>
+                      )}
                       <ol>
                         {items.map((row, index) => (
                           <li key={row.id}>

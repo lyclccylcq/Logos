@@ -813,6 +813,11 @@ const server = createServer(async (request, response) => {
         );
       }
       if (url.pathname === "/api/tutor") {
+        if (body.depth !== undefined)
+          requireValue(
+            ["simple", "standard", "deep"].includes(body.depth),
+            "讲解层次无效。",
+          );
         const state = readWorkspace();
         const point = record(state.points, body.pointId, "知识点");
         requireValue(
@@ -836,7 +841,7 @@ const server = createServer(async (request, response) => {
                 (item) => item.pointId === point.id,
               ),
               messages: body.messages,
-              depth: state.preferences.depth,
+              depth: body.depth || state.preferences.depth,
               mastery: learningStats(state).points.get(point.id)?.stage,
               history: state.attempts.filter(
                 (item) => item.pointId === point.id,

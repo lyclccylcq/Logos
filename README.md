@@ -4,7 +4,7 @@
 
 ## 使用已部署的服务器版本
 
-直接打开 [Logos 线上工作台](https://lyclccylcq.github.io/Logos/)。前端使用 GitHub Pages 的免费地址；后端与学习数据库继续运行在 Google Cloud 的共享服务器上。用户名为 `logos`，密码保存在开发电脑的 `data/deployment/evolve-access.json`，该文件已被 Git 忽略。网页登录后连接受密码保护的 HTTPS 接口，刷新后需重新登录。
+直接打开 [Logos 线上工作台](https://lyclccylcq.github.io/Logos/)。前端使用 GitHub Pages 的免费地址；后端与学习数据库继续运行在 Google Cloud 的共享服务器上。用户名为 `logos`，密码保存在开发电脑的 `data/deployment/evolve-access.json`，该文件已被 Git 忽略。网页登录后连接受密码保护的 HTTPS 接口；当前分支的会话修复支持刷新恢复，需随 PR 合并后部署后端与前端。
 
 原有 [服务器直连入口](https://35.252.204.250) 继续可用。前端发布与后端连接说明见 [GitHub Pages 部署说明](deploy/github-pages/README.md)。
 
@@ -39,13 +39,13 @@ npm start
 
 接口需兼容 OpenAI Chat Completions，支持 SSE 流式返回和 JSON 对象输出。评估采用模型对语义的判断，反馈中的回答引用会核对是否来自用户实际原文。协议说明见 [OpenAI Chat Completions 文档](https://developers.openai.com/api/reference/resources/chat)。
 
-未配置密钥时，可使用知识库、自检练习、预设追问和学习记录。此模式提供参考要点，个人回答以未评分记录保存。初始总览带有明确标注的示例学习记录，可在「设置」中移除。
+未配置密钥时，可使用知识库、自检练习、预设追问和学习记录。此模式提供参考要点，个人回答以未评分记录保存。新账户不写入示例学习记录。资料讲解按入门、机制、实现选择不同正文；缺少某层内容会明确显示缺口。
 
 真实提供商的调用仍需使用你自己的服务端密钥验证。接口已使用本机模拟提供商验证流式输出、结构化评估和动态追问的数据传递。
 
 ## 核心功能
 
-- 45 篇来源文章按 16 个领域、217 个主题、383 个原文章节组织，保留约 28.3 万字符的技术正文与 173 张配图。Java 入门 80 问完整归位；[资料来源、分类与完整性说明](content/reading-library/README.md) 可供核查。
+- 57 篇来源条目中已准备 52 篇全文，另 5 篇外链明确标为待恢复；共 440 个已恢复原文章节。原始 45 篇的约 28.3 万字符、173 张配图保留，另补回约 3.65 万字符和 33 张归档图片。Java 8 五篇原文设有独立专栏，Java 入门 80 问完整归位；[资料来源、分类与完整性说明](content/reading-library/README.md) 可供核查。
 - 按学习路径或原文章阅读，提供全文搜索、章节目录、公式 / 表格 / 完整代码、前后顺序、独立校正、阅读笔记和已读状态。
 - 历史练习卡片、147 个知识点和 160 道主问题继续可用，保留个人回答及笔记；旧摘要不再作为资料库的主要阅读内容。
 - 按领域、主题、知识点和问题组织内容，支持搜索、新增知识内容、编辑讲解与参考答案。
@@ -63,7 +63,7 @@ Java 全文按用户确认的个人使用授权存放在私有后端，不随公
 
 服务默认仅监听 <code>127.0.0.1</code>，面向本机单用户。请求会检查 Host 和 Origin，独立前端仅允许明确配置的 Pages 来源访问 API。公网认证由 Caddy 验证。API 密钥只从服务端环境读取，浏览器收到的是配置状态。<code>.env</code>、数据库、依赖和构建输出均已加入 <code>.gitignore</code>。
 
-独立前端登录后使用后端签发的 30 天随机会话，刷新可恢复，退出会撤销；浏览器不持久化访问密码。学习记录继续保存在 SQLite。新账户从零开始，系统不注入示例答题或掌握状态。完整原文之外提供 [36 节基础课程](content/foundations/README.md)，按概念、示例、自检进入原文学习。
+独立前端登录后使用后端签发的 30 天随机会话，刷新可恢复，退出会撤销；浏览器不持久化访问密码。学习记录继续保存在 SQLite。新账户从零开始，系统不注入示例答题或掌握状态。完整原文之外提供 [41 节基础课程](content/foundations/README.md)，按概念、示例、自检进入原文学习。
 
 <code>PORT</code> 可修改端口，<code>LOGOS_DB_PATH</code> 指定数据库路径。<code>HOST</code> 配置监听地址，<code>PUBLIC_ORIGIN</code> 配置服务器公开访问地址，<code>PAGES_ORIGIN</code> 允许额外的前端来源。构建时的 <code>LOGOS_API_ORIGIN</code> 指定独立前端连接的 HTTPS API 地址。
 

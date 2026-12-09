@@ -29,8 +29,8 @@ const database = () => {
 };
 
 test("curriculum retains all 80 Java questions, complete source ranges and a coherent dependency order", () => {
-  assert.equal(catalog.sources.length, 45);
-  assert.equal(catalog.sections.length, 383);
+  assert.equal(catalog.sources.length, 57);
+  assert.equal(catalog.sections.length, 440);
   const questions = catalog.sections
     .filter((s) => s.sourceId === "j-basics")
     .map((s) => s.questionNumber)
@@ -72,6 +72,7 @@ test("curriculum retains all 80 Java questions, complete source ranges and a coh
       );
   }
   for (const source of catalog.sources) {
+    if (!source.sectionIds.length) continue;
     const rows = source.sectionIds.map((id) =>
       catalog.sections.find((s) => s.id === id),
     );

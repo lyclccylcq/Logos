@@ -190,7 +190,7 @@ test("reading API serves complete originals and searches their body without chan
   const response = await fetch(base + "/api/library", { headers });
   assert.equal(response.status, 200);
   const catalog = await response.json();
-  assert.equal(catalog.sources.length, 45);
+  assert.equal(catalog.sources.length, 57);
   assert.equal(
     catalog.sections.filter((s) => s.sourceId === "j-basics").length,
     80,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useWorkspace, navigate } from "./context.jsx";
-import { stream } from "./api.js";
+import { stream, api } from "./api.js";
+import ReadingMarkdown from "./ReadingMarkdown.jsx";
 import {
   Icon,
   Button,
@@ -352,15 +353,27 @@ function Coach({ point }) {
   const [error, setError] = useState("");
   const controller = useRef();
   const bottom = useRef();
+  const [catalog, setCatalog] = useState(null);
+  useEffect(() => {
+    let active = true;
+    api("library")
+      .then((value) => {
+        if (active) setCatalog(value);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [messages]);
-  async function send(value) {
+  async function send(value, depth = state.preferences.depth) {
     const content = value.trim();
     if (!content || busy) return;
     const next = [...messages, { role: "user", content }].slice(-18);
-    setMessages([...next, { role: "assistant", content: "" }]);
+    setMessages([...next, { role: "assistant", content: "", depth }]);
     setInput("");
     setBusy(true);
     setError("");
@@ -369,11 +382,23 @@ function Coach({ point }) {
     try {
       await stream(
         "tutor",
-        { pointId: point.id, messages: next },
+        {
+          pointId: point.id,
+          depth,
+          messages: config.configured
+            ? next.map((item) => ({
+                role: item.role,
+                content: item.content.slice(0, 10000),
+              }))
+            : next.filter((item) => item.role === "user"),
+        },
         (event, data) => {
           if (event === "delta") {
             output += data.text;
-            setMessages([...next, { role: "assistant", content: output }]);
+            setMessages([
+              ...next,
+              { role: "assistant", content: output, depth },
+            ]);
           }
         },
         controller.current.signal,
@@ -395,22 +420,34 @@ function Coach({ point }) {
         </span>
         <div>
           <h3>学习助手</h3>
-          <span>{config.configured ? config.model : "知识库示例模式"}</span>
+          <span>
+            {config.configured ? config.model : "资料讲解 · 未接入模型"}
+          </span>
         </div>
       </div>
-      <Field label="解释深度">
+      <Field
+        label="本次讲解层次"
+        hint="切换后生成新的讲解；原文章节始终完整保留。"
+      >
         <select
           value={state.preferences.depth}
-          onChange={(event) =>
-            action({
-              type: "preferences",
-              value: { depth: event.target.value },
-            }).catch(() => {})
-          }
+          disabled={busy}
+          onChange={async (event) => {
+            const depth = event.target.value;
+            try {
+              await action({
+                type: "preferences",
+                value: { depth },
+              });
+              await send("请按所选层次完整讲解当前知识点", depth);
+            } catch (error) {
+              setError(error.message);
+            }
+          }}
         >
-          <option value="simple">入门解释</option>
-          <option value="standard">标准深度</option>
-          <option value="deep">深入实现</option>
+          <option value="simple">概念入门：定义与推演</option>
+          <option value="standard">原理与机制：完整原文</option>
+          <option value="deep">实现与边界：代码与限制</option>
         </select>
       </Field>
       <div className="coach-context">
@@ -420,17 +457,25 @@ function Coach({ point }) {
       <div className="coach-messages">
         {!messages.length && (
           <div className="coach-intro">
-            <h4>把没想通的地方，问清楚。</h4>
-            <p>结合当前知识点、掌握程度和历史回答，继续探索。</p>
+            <h4>
+              {config.configured
+                ? "把没想通的地方，问清楚。"
+                : "按层次阅读，先理解再练习。"}
+            </h4>
+            <p>
+              {config.configured
+                ? "结合当前知识点、掌握程度和历史回答，继续探索。"
+                : "入门讲概念，机制读原文，深入看代码。资料不足会明确显示缺口。"}
+            </p>
             {[
-              "用更直观的方式解释",
-              "给一个实际应用的例子",
-              "这个知识点有哪些边界条件？",
-            ].map((text) => (
+              ["用更直观的方式解释", "simple"],
+              ["给一个实际应用的例子", "standard"],
+              ["这个知识点有哪些边界条件？", "deep"],
+            ].map(([text, depth]) => (
               <button
                 key={text}
                 className="prompt-button"
-                onClick={() => send(text)}
+                onClick={() => send(text, depth)}
               >
                 {text}
                 <Icon name="chevron" size={13} />
@@ -440,10 +485,30 @@ function Coach({ point }) {
         )}
         {messages.map((item, i) => (
           <div key={i} className={"coach-message " + item.role}>
-            <small>{item.role === "user" ? "你" : "学习助手"}</small>
-            <p>
-              {item.content || <span className="typing-dots">正在思考…</span>}
-            </p>
+            <small>
+              {item.role === "user"
+                ? "你"
+                : "学习助手 · " +
+                  {
+                    simple: "概念入门",
+                    standard: "原理与机制",
+                    deep: "实现与边界",
+                  }[item.depth || "standard"]}
+            </small>
+            {item.role === "assistant" && item.content ? (
+              <ReadingMarkdown
+                markdown={item.content}
+                source={{ repository: "Logos", url: window.location.href }}
+                catalog={catalog}
+                prefix={"coach-" + i}
+              />
+            ) : (
+              <p>
+                {item.content || (
+                  <span className="typing-dots">正在读取资料…</span>
+                )}
+              </p>
+            )}
           </div>
         ))}
         <div ref={bottom} />
@@ -490,7 +555,7 @@ function Coach({ point }) {
       <p className="coach-footnote">
         {config.configured
           ? "AI 解释可作为线索，请结合资料核实。"
-          : "当前从已有知识库整理解释。"}
+          : "各层读取不同资料；缺少独立内容时明确显示缺口。"}
         <button onClick={() => navigate("ai")}>AI 配置</button>
       </p>
     </aside>
@@ -587,7 +652,7 @@ function PointDetail({ id }) {
         </div>
         <div className="tabs">
           {[
-            ["learn", "知识讲解"],
+            ["learn", "练习卡片"],
             ["questions", "面试问题", questions.length],
             ["notes", "个人笔记"],
           ].map(([key, title, count]) => (
@@ -662,18 +727,30 @@ function PointDetail({ id }) {
                 </div>
               </section>
             )}
-            {point.sources?.some((source) => /^https:\/\//.test(source.url)) && (
+            {point.sources?.some((source) =>
+              /^https:\/\//.test(source.url),
+            ) && (
               <section className="knowledge-sources">
                 <h2>资料来源</h2>
                 <ul>
-                  {point.sources.filter((source) => /^https:\/\//.test(source.url)).map((source) => (
-                    <li key={source.url}>
-                      <a href={source.url} target="_blank" rel="noopener noreferrer">
-                        {source.title}
-                      </a>
-                      <span>{source.kind === "verification" ? "官方资料 / 论文" : source.repository}</span>
-                    </li>
-                  ))}
+                  {point.sources
+                    .filter((source) => /^https:\/\//.test(source.url))
+                    .map((source) => (
+                      <li key={source.url}>
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {source.title}
+                        </a>
+                        <span>
+                          {source.kind === "verification"
+                            ? "官方资料 / 论文"
+                            : source.repository}
+                        </span>
+                      </li>
+                    ))}
                 </ul>
               </section>
             )}
@@ -962,7 +1039,9 @@ export default function Library({ pointId, query }) {
                   <button
                     className="library-table-row"
                     key={point.id}
-                    onClick={() => navigate("library/" + point.id)}
+                    onClick={() =>
+                      navigate("library/" + point.id + "?view=cards")
+                    }
                   >
                     <div>
                       <span className={"list-icon " + domain.tone}>

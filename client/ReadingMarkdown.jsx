@@ -128,6 +128,18 @@ export default function ReadingMarkdown({
         </div>
       ),
       a: ({ href, children }) => {
+        if (href?.startsWith("#/library/"))
+          return (
+            <a
+              href={href}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(href.slice(2));
+              }}
+            >
+              {children}
+            </a>
+          );
         if (href?.startsWith("#"))
           return (
             <a

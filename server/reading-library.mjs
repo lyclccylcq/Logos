@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import catalog from "../content/reading-library/catalog.json" with { type: "json" };
+import {
+  baseReadingCatalog,
+  linkedReadingCatalog,
+  combinedReadingCatalog as catalog,
+} from "./reading-catalog.mjs";
 import {
   foundationMetadata,
   foundationDocument,
@@ -17,7 +21,13 @@ export const readingCatalog = catalog;
 function check(condition, message) {
   if (!condition) throw new Error("Invalid reading library: " + message);
 }
-export function validateReadingBundle(bundle, { partial = false } = {}) {
+export function validateReadingBundle(
+  bundle,
+  { partial = false, sourceCatalog = baseReadingCatalog } = {},
+) {
+  const catalog = sourceCatalog;
+  const sources = new Map(catalog.sources.map((item) => [item.id, item]));
+  const sections = new Map(catalog.sections.map((item) => [item.id, item]));
   check(
     bundle?.id === catalog.id && bundle.version === catalog.version,
     "version",
@@ -129,9 +139,9 @@ export function publicReadingBundle() {
     });
   }
   return {
-    id: catalog.id,
-    version: catalog.version,
-    catalogSha256: hash(JSON.stringify(catalog)),
+    id: baseReadingCatalog.id,
+    version: baseReadingCatalog.version,
+    catalogSha256: hash(JSON.stringify(baseReadingCatalog)),
     documents,
     assets: [],
   };
@@ -139,9 +149,13 @@ export function publicReadingBundle() {
 export function importReadingBundle(
   database,
   bundle,
-  { partial = false } = {},
+  {
+    partial = false,
+    sourceCatalog = baseReadingCatalog,
+    updateMetadata = true,
+  } = {},
 ) {
-  validateReadingBundle(bundle, { partial });
+  validateReadingBundle(bundle, { partial, sourceCatalog });
   database.exec("BEGIN IMMEDIATE");
   try {
     const sourceStatement = database.prepare(
@@ -187,8 +201,9 @@ export function importReadingBundle(
       .prepare("SELECT content FROM reading_meta WHERE id=1")
       .get();
     if (
-      !oldMeta ||
-      JSON.parse(oldMeta.content).catalogSha256 !== bundle.catalogSha256
+      updateMetadata &&
+      (!oldMeta ||
+        JSON.parse(oldMeta.content).catalogSha256 !== bundle.catalogSha256)
     )
       database
         .prepare(
@@ -233,6 +248,20 @@ export function initializeReadingLibrary(
   importReadingBundle(database, supplied || publicReadingBundle(), {
     partial: !supplied,
   });
+  const linkedPath =
+    process.env.LOGOS_LINKED_BUNDLE ??
+    (bundlePath ? resolve(bundlePath, "../linked-readings.json") : "");
+  if (linkedPath && existsSync(linkedPath)) {
+    importReadingBundle(
+      database,
+      JSON.parse(readFileSync(linkedPath, "utf8")),
+      {
+        partial: true,
+        sourceCatalog: linkedReadingCatalog,
+        updateMetadata: false,
+      },
+    );
+  }
 }
 export class ReadingConflict extends Error {
   constructor(note) {

@@ -5,6 +5,7 @@ import {
   initializeReadingLibrary,
   importReadingBundle,
 } from "../server/reading-library.mjs";
+import { linkedReadingCatalog } from "../server/reading-catalog.mjs";
 const args = process.argv.slice(2);
 const get = (flag, fallback) =>
   args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback;
@@ -15,7 +16,14 @@ const database = new DatabaseSync(
 try {
   database.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;");
   const bundle = JSON.parse(readFileSync(source, "utf8"));
-  initializeReadingLibrary(database, { bundlePath: source });
+  if (bundle.id === linkedReadingCatalog.id) {
+    initializeReadingLibrary(database, { bundlePath: "" });
+    importReadingBundle(database, bundle, {
+      partial: true,
+      sourceCatalog: linkedReadingCatalog,
+      updateMetadata: false,
+    });
+  } else initializeReadingLibrary(database, { bundlePath: source });
   console.log(
     JSON.stringify({
       version: bundle.version,

@@ -5,14 +5,22 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { unified } from "unified";
 import parse from "remark-parse";
-import catalog from "../content/reading-library/catalog.json" with { type: "json" };
 import { readingMarkdown, imageUrl } from "../shared/reading-markdown.mjs";
 const execFile = promisify(run);
 const args = process.argv.slice(2),
   flag = (key, fallback) =>
     args.includes(key) ? args[args.indexOf(key) + 1] : fallback;
 const bundlePath = flag("--bundle", "data/library/repository-library.json");
-const cachePath = join(dirname(bundlePath), "image-assets.json");
+const catalog = JSON.parse(
+  readFileSync(
+    flag("--catalog", "content/reading-library/catalog.json"),
+    "utf8",
+  ),
+);
+const cachePath = flag(
+  "--image-cache",
+  join(dirname(bundlePath), "image-assets.json"),
+);
 const bundle = JSON.parse(readFileSync(bundlePath, "utf8"));
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const urls = new Set();
@@ -225,7 +233,7 @@ const report = {
   bytes: assets.reduce((n, a) => n + Buffer.from(a.base64, "base64").length, 0),
 };
 writeFileSync(
-  join(dirname(bundlePath), "image-report.json"),
+  flag("--report", join(dirname(bundlePath), "image-report.json")),
   JSON.stringify(report, null, 2) + "\n",
 );
 console.log(JSON.stringify({ ...report, unavailable: unavailable.length }));

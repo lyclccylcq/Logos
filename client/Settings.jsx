@@ -96,7 +96,7 @@ export default function Settings({ ai = false }) {
             <div className="setting-row">
               <div>
                 <strong>讲解深度</strong>
-                <p>上下文助手的默认解释层次。</p>
+                <p>学习助手的默认答复层次；课程和原文始终完整保留。</p>
               </div>
               <select
                 aria-label="默认讲解深度"

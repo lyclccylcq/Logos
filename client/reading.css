@@ -28,9 +28,116 @@
 }
 .reading-view-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
   margin: 22px 0 28px;
   border-bottom: 1px solid var(--border);
+}
+.reading-series-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 26px;
+}
+.reading-prior-courses {
+  margin: 0 0 18px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.reading-prior-courses button {
+  display: block;
+  margin: 10px 0;
+  color: var(--accent);
+}
+.reading-prior-courses small {
+  display: block;
+  color: var(--muted);
+}
+.reading-series-collection > section {
+  margin: 0 0 34px;
+}
+.reading-series-collection > section > p,
+.reading-coverage > p {
+  color: var(--secondary);
+  line-height: 1.8;
+}
+.reading-series-collection ol {
+  list-style: none;
+  padding: 0;
+}
+.reading-series-collection li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 18px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+.reading-series-collection li p {
+  margin: 7px 0;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.reading-series-collection li small {
+  display: block;
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: 12px;
+}
+.reading-coverage-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 18px 0;
+  font-size: 13px;
+}
+.reading-coverage article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 20px;
+  border-bottom: 1px solid var(--border);
+  padding: 20px 0;
+  font-size: 13px;
+}
+.reading-coverage article small {
+  display: block;
+  color: var(--muted);
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.reading-coverage article p {
+  color: var(--secondary);
+  line-height: 1.8;
+  margin: 6px 0;
+}
+.reading-coverage article a {
+  color: var(--accent);
+}
+.reading-coverage-missing {
+  color: var(--amber);
+}
+.coach-message .reading-markdown {
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.coach-message .reading-code {
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .reading-series-collection li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .reading-series-collection li > .button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .reading-coverage article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
 }
 .reading-view-tabs button {
   padding: 10px 0 13px;

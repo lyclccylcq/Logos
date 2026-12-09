@@ -464,3 +464,69 @@ export const foundationPlan = [
     ["jvm-memory", "llm-text"],
   ),
 ];
+
+foundationPlan.push(
+  course(
+    "java8-lambda",
+    "java",
+    [5],
+    "完整运行匿名类与 Lambda 对照，理解目标类型、捕获变量与方法引用。",
+    [
+      ["目标类型", "Lambda 所实现的函数式接口，决定参数与返回值签名。"],
+      ["行为参数", "将会变化的规则通过接口传给固定流程。"],
+      ["有效 final", "局部变量没有再赋值；不保证被引用对象不可变。"],
+    ],
+    ["java-objects"],
+  ),
+  course(
+    "java8-functions",
+    "java",
+    [5],
+    "逐一使用 Predicate、Function、Consumer、Supplier，再分析组合顺序与短路。",
+    [
+      ["Predicate", "对输入执行判断，返回 boolean。"],
+      ["Function", "将 T 类型输入转换成 R 类型结果。"],
+      [
+        "Consumer / Supplier",
+        "分别消费一个输入，或在调用时提供结果；不自动保证无副作用与缓存。",
+      ],
+    ],
+    ["java8-lambda"],
+  ),
+  course(
+    "java8-stream",
+    "java",
+    [5],
+    "逐元素跟踪筛选、映射、短路与终止操作，理解流水线实际执行过程。",
+    [
+      ["中间操作", "建立计算步骤，通常在终止操作触发时执行。"],
+      ["短路", "满足结果要求后无需处理所有后续输入。"],
+      ["flatMap", "将每个元素产生的流展开成同一层结果流。"],
+    ],
+    ["java8-functions"],
+  ),
+  course(
+    "java8-collectors",
+    "java",
+    [5],
+    "从分组计数、重复键与结合律理解收集、归约和并行边界。",
+    [
+      ["Collector", "定义结果容器创建、累积、合并与最终转换的收集契约。"],
+      ["结合律", "改变运算分组不改变结果的性质，关系到并行归约。"],
+      ["单位元", "在相应运算下与其他值合并仍保持该值的初始值。"],
+    ],
+    ["java8-stream"],
+  ),
+  course(
+    "java8-optional",
+    "java",
+    [5],
+    "通过可运行例子区分有值、缺失、失败，理解 map、flatMap 与惰性默认值。",
+    [
+      ["Optional", "明确表达可能存在一个非空结果的容器。"],
+      ["ofNullable", "根据值是否为 null 构造有值或空容器。"],
+      ["orElseGet", "缺失时调用 Supplier 产生替代值。"],
+    ],
+    ["java8-functions"],
+  ),
+);
