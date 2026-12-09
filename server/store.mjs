@@ -5,6 +5,8 @@ import { initialWorkspace } from "./seed.mjs";
 import { repositoryKnowledgePack } from "../content/interview-2026-12/index.mjs";
 import { mergeKnowledgePack } from "./knowledge-import.mjs";
 import { initializeReadingLibrary, readingStore } from "./reading-library.mjs";
+import { accessSessionStore } from "./access-sessions.mjs";
+import { migrateSeededActivity } from "./seed-cleanup.mjs";
 
 const path = process.env.LOGOS_DB_PATH || resolve("data/logos.sqlite");
 mkdirSync(dirname(path), { recursive: true });
@@ -48,7 +50,9 @@ try {
 }
 
 initializeReadingLibrary(database);
+migrateSeededActivity(database);
 export const library = readingStore(database);
+export const accessSessions = accessSessionStore(database);
 
 export function readWorkspace() {
   return JSON.parse(

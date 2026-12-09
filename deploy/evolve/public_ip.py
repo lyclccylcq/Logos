@@ -65,8 +65,12 @@ def build_proxy(username, password_hash, directive="basicauth", pages_origin=Non
         + "\t\t\theader Content-Type application/javascript*\n"
         + "\t\t\theader Content-Type image/svg+xml*\n\t\t}\n\t}\n"
         + "\troute {\n" + cors
-        + "\t\t" + directive + " {\n\t\t\t" + username + " " + password_hash + "\n\t\t}\n"
-        + "\t\treverse_proxy 127.0.0.1:4173 {\n\t\t\tflush_interval -1\n\t\t}\n\t}\n"
+        + '\t\t@session_api {\n\t\t\tpath /api/*\n\t\t\theader Authorization "Bearer *"\n\t\t}\n'
+        + '\t\thandle @session_api {\n\t\t\treverse_proxy 127.0.0.1:4173 {\n'
+        + '\t\t\t\theader_up -X-Logos-Authenticated-User\n\t\t\t\tflush_interval -1\n\t\t\t}\n\t\t}\n'
+        + "\t\thandle {\n\t\t\t" + directive + " {\n\t\t\t\t" + username + " " + password_hash + "\n\t\t\t}\n"
+        + '\t\t\treverse_proxy 127.0.0.1:4173 {\n\t\t\t\theader_up X-Logos-Authenticated-User {http.auth.user.id}\n'
+        + "\t\t\t\tflush_interval -1\n\t\t\t}\n\t\t}\n\t}\n"
     )
 
 

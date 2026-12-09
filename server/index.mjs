@@ -14,7 +14,9 @@ import {
   databaseReady,
   closeDatabase,
   library,
+  accessSessions,
 } from "./store.mjs";
+import { removeSeededActivity } from "./seed-cleanup.mjs";
 import { ReadingConflict } from "./reading-library.mjs";
 import {
   AIError,
@@ -318,12 +320,7 @@ function applyAction(state, body) {
     });
     if (type === "question-add") state.questions.push(target);
   } else if (type === "clear-examples") {
-    state.attempts = state.attempts.filter((item) => item.source !== "example");
-    state.bookmarks = state.bookmarks.filter(
-      (item) => item.source !== "example",
-    );
-    state.views = state.views.filter((item) => item.source !== "example");
-    state.examples = false;
+    removeSeededActivity(state);
   } else throw new InputError("不支持此操作。");
 }
 
@@ -619,6 +616,37 @@ const server = createServer(async (request, response) => {
           status: ready ? "ok" : "unavailable",
         });
       }
+      const bearer = request.headers.authorization?.match(
+        /^Bearer ([A-Za-z0-9_-]{43})$/,
+      )?.[1];
+      const session = bearer ? accessSessions.read(bearer) : null;
+      const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+        request.socket.remoteAddress,
+      );
+      // Caddy replaces this header after Basic authentication, or removes it
+      // on the Bearer route. The app remains bound to loopback in production.
+      const gatewayUser =
+        process.env.LOGOS_AUTH_REQUIRED === "1" && loopback
+          ? request.headers["x-logos-authenticated-user"]
+          : null;
+      const trustedUser =
+        typeof gatewayUser === "string" &&
+        /^[A-Za-z0-9_-]{1,128}$/.test(gatewayUser)
+          ? gatewayUser
+          : null;
+      if (
+        request.headers.authorization?.startsWith("Bearer ") ||
+        process.env.LOGOS_AUTH_REQUIRED === "1"
+      )
+        requireValue(
+          Boolean(session || trustedUser),
+          "登录已过期，请重新登录。",
+          401,
+        );
+      if (request.method === "GET" && url.pathname === "/api/auth/session") {
+        requireValue(session, "请先登录。", 401);
+        return respond(response, 200, session);
+      }
       if (request.method === "GET" && url.pathname === "/api/draft") {
         const id = draftId(Object.fromEntries(url.searchParams));
         return respond(response, 200, readDraft(id));
@@ -703,6 +731,14 @@ const server = createServer(async (request, response) => {
         415,
       );
       const body = await bodyOf(request);
+      if (url.pathname === "/api/auth/session") {
+        requireValue(trustedUser, "登录服务尚未就绪，请稍后重试。", 401);
+        return respond(response, 200, accessSessions.create(trustedUser));
+      }
+      if (url.pathname === "/api/auth/logout") {
+        accessSessions.revoke(bearer);
+        return respond(response, 200, { signedOut: true });
+      }
       if (url.pathname === "/api/library/note") {
         requireValue(library.hasSection(body.id), "资料章节不存在。", 404);
         requireValue(

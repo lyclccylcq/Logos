@@ -64,7 +64,9 @@ def main():
     site = build_caddy_site(address.group(1), username, password_hash, directive, args.pages_origin)
     text = old_environment.decode()
     text = re.sub(r"^PAGES_ORIGIN=.*\n?", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^LOGOS_AUTH_REQUIRED=.*\n?", "", text, flags=re.MULTILINE)
     text = text.rstrip() + "\nPAGES_ORIGIN=" + args.pages_origin + "\n"
+    text += "LOGOS_AUTH_REQUIRED=1\n"
     if pages_origin_from_environment(text) != args.pages_origin:
         raise RuntimeError("Invalid Pages configuration")
     if run("systemctl", "is-active", "evolve.service") != "active":

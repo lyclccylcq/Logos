@@ -2,6 +2,11 @@ import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import catalog from "../content/reading-library/catalog.json" with { type: "json" };
+import {
+  foundationMetadata,
+  foundationDocument,
+  curriculumWithFoundations,
+} from "./foundations.mjs";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const sources = new Map(catalog.sources.map((source) => [source.id, source]));
@@ -237,7 +242,8 @@ export class ReadingConflict extends Error {
   }
 }
 export function readingStore(database) {
-  const exists = (id) => sections.has(id);
+  const curriculum = curriculumWithFoundations(catalog);
+  const exists = (id) => sections.has(id) || Boolean(foundationDocument(id));
   const canonicalImage = (value) => {
     try {
       const url = new URL(value);
@@ -276,7 +282,7 @@ export function readingStore(database) {
           .map((row) => row.id),
       );
       return {
-        ...catalog,
+        ...curriculum,
         sources: catalog.sources.map((source) => ({
           ...source,
           available: available.has(source.id),
@@ -293,6 +299,11 @@ export function readingStore(database) {
       };
     },
     section(id) {
+      if (foundationDocument(id))
+        return {
+          ...foundationDocument(id),
+          ...curriculum.foundations.find((item) => item.id === id),
+        };
       const row = database
         .prepare("SELECT markdown FROM reading_sections WHERE id=?")
         .get(id);
@@ -328,7 +339,7 @@ export function readingStore(database) {
           .all(query)
           .map((row) => row.id),
       );
-      return catalog.sections
+      const results = catalog.sections
         .filter(
           (section) =>
             (!subject || section.subjectId === subject) &&
@@ -341,11 +352,24 @@ export function readingStore(database) {
               catalog.subjects.findIndex((s) => s.id === b.subjectId) ||
             a.sequence - b.sequence,
         )
-        .slice(0, 100)
         .map((section) => ({
           ...section,
           sourceTitle: sources.get(section.sourceId).title,
         }));
+      const foundations = foundationMetadata
+        .filter(
+          (item) =>
+            (!subject || item.subjectId === subject) &&
+            foundationDocument(item.id)
+              .markdown.toLowerCase()
+              .includes(query.toLowerCase()),
+        )
+        .map((item) => ({
+          ...item,
+          sequence: 0,
+          sourceTitle: "基础课程 · 概念与示例",
+        }));
+      return [...foundations, ...results].slice(0, 100);
     },
     asset(id) {
       return /^[a-f0-9]{64}$/.test(id)
@@ -403,6 +427,9 @@ export function readingStore(database) {
       return {
         version: catalog.version,
         catalog,
+        foundations: foundationMetadata.map((item) =>
+          foundationDocument(item.id),
+        ),
         documents: database
           .prepare("SELECT content FROM reading_documents")
           .all()

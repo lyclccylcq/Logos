@@ -148,7 +148,7 @@ export default function ReadingMarkdown({
           );
         let url;
         try {
-          url = new URL(href, source.url);
+          url = new URL(href, source?.url);
         } catch {
           return <span>{children}</span>;
         }

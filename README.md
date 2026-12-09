@@ -63,6 +63,8 @@ Java 全文按用户确认的个人使用授权存放在私有后端，不随公
 
 服务默认仅监听 <code>127.0.0.1</code>，面向本机单用户。请求会检查 Host 和 Origin，独立前端仅允许明确配置的 Pages 来源访问 API。公网认证由 Caddy 验证。API 密钥只从服务端环境读取，浏览器收到的是配置状态。<code>.env</code>、数据库、依赖和构建输出均已加入 <code>.gitignore</code>。
 
+独立前端登录后使用后端签发的 30 天随机会话，刷新可恢复，退出会撤销；浏览器不持久化访问密码。学习记录继续保存在 SQLite。新账户从零开始，系统不注入示例答题或掌握状态。完整原文之外提供 [36 节基础课程](content/foundations/README.md)，按概念、示例、自检进入原文学习。
+
 <code>PORT</code> 可修改端口，<code>LOGOS_DB_PATH</code> 指定数据库路径。<code>HOST</code> 配置监听地址，<code>PUBLIC_ORIGIN</code> 配置服务器公开访问地址，<code>PAGES_ORIGIN</code> 允许额外的前端来源。构建时的 <code>LOGOS_API_ORIGIN</code> 指定独立前端连接的 HTTPS API 地址。
 
 Google Cloud 在同一组织下使用 Shared Infrastructure、Evolve 和 Logos 三个云项目。Evolve 与 Logos 应用共用 Shared Infrastructure 项目中的服务器。应用项目 ID 分别为 `evolve-lyclccylcq`、`logos-lyclccylcq`，共享虚拟机仍归属 `project-dd908638-88ee-4273-b8d`。运行时使用独立的 systemd 服务和 SQLite 数据目录，现有 Evolve 启动配置仍保留在基础设施项目的 Secret Manager 中。详细归属见 [共享服务器部署说明](deploy/evolve/README.md) 与 [云项目管理说明](deploy/gcp/README.md)。Docker 部署见 [Docker 部署说明](deploy/README.md)。

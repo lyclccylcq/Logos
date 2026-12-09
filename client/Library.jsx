@@ -134,7 +134,9 @@ export function Reader({ id, catalog, onProgress }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const fullSource = id.startsWith("source-");
-  const meta = fullSource ? null : catalog.sections.find((s) => s.id === id);
+  const lessons = [...(catalog.foundations || []), ...catalog.sections];
+  const meta = fullSource ? null : lessons.find((s) => s.id === id);
+  const foundation = meta?.kind === "foundation";
   const subject = meta
     ? catalog.subjects.find((s) => s.id === meta.subjectId)
     : null;
@@ -158,6 +160,15 @@ export function Reader({ id, catalog, onProgress }) {
   }, [id]);
   const parts = data ? (fullSource ? data.sections : [data]) : [];
   const source = data && (fullSource ? data : data.source);
+  const introductions = foundation
+    ? []
+    : (catalog.foundations || []).filter((course) =>
+        (fullSource ? parts : meta ? [meta] : []).some(
+          (part) =>
+            part.subjectId === course.subjectId &&
+            course.stages.includes(part.stage),
+        ),
+      );
   const toc = useMemo(
     () =>
       fullSource
@@ -228,30 +239,36 @@ export function Reader({ id, catalog, onProgress }) {
         <div className="reading-eyebrow">
           {fullSource
             ? "按原文章阅读"
-            : `第 ${meta.sequence} 节 · ${stage.title}`}
+            : foundation
+              ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
+              : `第 ${meta.sequence} 节 · ${stage.title}`}
         </div>
         <h1>{fullSource ? source.title : meta.title}</h1>
         <p>
           {fullSource
             ? `${parts.length} 个原文章节 · 技术正文完整保留`
-            : "沿着学习顺序阅读，正文保留原作者的问答、代码、表格和上下文。"}
+            : foundation
+              ? meta.summary
+              : "沿着学习顺序阅读，正文保留原作者的问答、代码、表格和上下文。"}
         </p>
         <div className="reading-source-meta">
           <span>{source.repository}</span>
           <span>
             {characters(parts.reduce((n, p) => n + p.markdown.length, 0))}
           </span>
-          <a
-            href={
-              source.url +
-              (fullSource ? "" : `#L${meta.startLine}-L${meta.endLine}`)
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            核对原文 ↗
-          </a>
-          {!fullSource && (
+          {!foundation && (
+            <a
+              href={
+                source.url +
+                (fullSource ? "" : `#L${meta.startLine}-L${meta.endLine}`)
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              核对原文 ↗
+            </a>
+          )}
+          {!fullSource && !foundation && (
             <button onClick={() => navigate("library/source-" + source.id)}>
               阅读整篇资料
             </button>
@@ -260,8 +277,24 @@ export function Reader({ id, catalog, onProgress }) {
       </header>
       {!fullSource && (
         <div className="reading-learning-context">
-          <strong>学习主题：{meta.topicTitle}</strong>
-          <p>{stage.description}</p>
+          <strong>
+            {foundation ? "本课学习目标" : "学习主题"}：{meta.topicTitle}
+          </strong>
+          <p>
+            {foundation
+              ? "先理解概念，跟着例子推演，再用自检确认；已读只记录阅读进度，不自动代表已掌握。"
+              : stage.description}
+          </p>
+          {foundation && meta.prerequisites?.length > 0 && (
+            <div>
+              本课前置：
+              {meta.prerequisites.map((id) => (
+                <button key={id} onClick={() => navigate("library/" + id)}>
+                  {lessons.find((item) => item.id === id)?.title}
+                </button>
+              ))}
+            </div>
+          )}
           {subject.prerequisites.length > 0 && (
             <div>
               前置领域：
@@ -273,6 +306,39 @@ export function Reader({ id, catalog, onProgress }) {
             </div>
           )}
         </div>
+      )}
+      {introductions.length > 0 && (
+        <aside className="reading-foundation-context" aria-label="本节前置概念">
+          <h2>先理解概念，再读原文</h2>
+          <p>
+            如果术语还不熟悉，从下面的基础课开始。讲解、示例和自检与原文分别保留。
+          </p>
+          <div className="reading-foundation-links">
+            {introductions.map((course) => (
+              <button
+                key={course.id}
+                onClick={() => navigate("library/" + course.id)}
+              >
+                <span>基础课</span>
+                {course.title}
+                <small>约 {course.readingMinutes} 分钟 ↗</small>
+              </button>
+            ))}
+          </div>
+          {!fullSource && (
+            <dl className="reading-concepts">
+              {introductions
+                .flatMap((course) => course.concepts)
+                .slice(0, 7)
+                .map(({ term, definition }) => (
+                  <div key={term}>
+                    <dt>{term}</dt>
+                    <dd>{definition}</dd>
+                  </div>
+                ))}
+            </dl>
+          )}
+        </aside>
       )}
       <div className="reading-reader-layout">
         <article className="reading-body">
@@ -316,7 +382,11 @@ export function Reader({ id, catalog, onProgress }) {
                   onClick={toggle}
                   disabled={busy}
                 >
-                  {completed ? "已读完 · 点击取消" : "标记本节已读"}
+                  {completed
+                    ? "已读完 · 点击取消"
+                    : foundation
+                      ? "标记本课已读"
+                      : "标记本节已读"}
                 </Button>
                 <span>阅读状态保存在服务器</span>
               </div>
@@ -327,10 +397,7 @@ export function Reader({ id, catalog, onProgress }) {
                     onClick={() => navigate("library/" + meta.previousId)}
                   >
                     <small>上一节</small>
-                    {
-                      catalog.sections.find((s) => s.id === meta.previousId)
-                        .title
-                    }
+                    {lessons.find((s) => s.id === meta.previousId)?.title}
                   </button>
                 ) : (
                   <span />
@@ -338,7 +405,7 @@ export function Reader({ id, catalog, onProgress }) {
                 {meta.nextId && (
                   <button onClick={() => navigate("library/" + meta.nextId)}>
                     <small>下一节</small>
-                    {catalog.sections.find((s) => s.id === meta.nextId).title}
+                    {lessons.find((s) => s.id === meta.nextId)?.title}
                   </button>
                 )}
               </nav>
@@ -381,11 +448,23 @@ export function Reader({ id, catalog, onProgress }) {
             </button>
           ))}
           <div className="reading-origin-note">
-            {source.rights}
-            <br />
-            原文：{source.commit.slice(0, 8)}
-            <br />
-            整理与旁注：{catalog.reviewedAt}
+            {foundation ? (
+              <>
+                Logos 基础教学
+                <br />
+                概念、示例与自检独立编写，文末提供核对来源。
+                <br />
+                原仓库正文另行完整保留。
+              </>
+            ) : (
+              <>
+                {source.rights}
+                <br />
+                原文：{source.commit?.slice(0, 8)}
+                <br />
+                整理与旁注：{catalog.reviewedAt}
+              </>
+            )}
           </div>
         </aside>
       </div>
@@ -527,17 +606,27 @@ export default function Library({ pointId, query }) {
     return (
       <>
         <div className="reading-legacy-notice">
-          <span>练习卡片保留已有回答和笔记。完整资料请按学习路径阅读。</span>
+          <span>先学概念与示例，再做练习。已有回答和笔记继续保留。</span>
           <Button
             onClick={() =>
               navigate(
-                source && catalog?.sources.some((s) => s.id === source.id)
-                  ? "library/source-" + source.id
-                  : "library",
+                point
+                  ? subjectPath(
+                      { ai: "llm", messaging: "kafka" }[
+                        state.topics.find((t) => t.id === point.topicId)
+                          ?.domainId
+                      ] ||
+                        state.topics.find((t) => t.id === point.topicId)
+                          ?.domainId ||
+                        "java",
+                    )
+                  : source && catalog?.sources.some((s) => s.id === source.id)
+                    ? "library/source-" + source.id
+                    : "library",
               )
             }
           >
-            打开完整资料
+            学习基础与完整资料
           </Button>
         </div>
         <PracticeLibrary pointId={pointId} query={query} />
@@ -594,7 +683,7 @@ export default function Library({ pointId, query }) {
             YOUR INTERVIEW KNOWLEDGE LIBRARY
           </div>
           <h1>八股资料库</h1>
-          <p>完整资料集中阅读，按领域、前置知识与学习顺序逐步深入。</p>
+          <p>先理解基础概念，跟着示例推演，再按学习顺序阅读完整原文。</p>
         </div>
         <Button onClick={() => navigate("library?view=cards")}>
           练习卡片 <Icon name="chevron" size={13} />
@@ -609,6 +698,9 @@ export default function Library({ pointId, query }) {
         </span>
         <span>
           <strong>{catalog.sections.length}</strong> 个原文章节
+        </span>
+        <span>
+          <strong>{catalog.foundations?.length || 0}</strong> 节基础课程
         </span>
         <span>
           <strong>
@@ -746,10 +838,42 @@ export default function Library({ pointId, query }) {
                           <p>{stage.description}</p>
                         </div>
                         <small>
+                          原文：
                           {items.filter((s) => read.has(s.id)).length} /{" "}
                           {items.length}
                         </small>
                       </header>
+                      <div
+                        className="reading-stage-foundations"
+                        aria-label={stage.title + "的基础课程"}
+                      >
+                        {(catalog.foundations || [])
+                          .filter(
+                            (course) =>
+                              course.subjectId === subject.id &&
+                              course.stages.includes(stage.id),
+                          )
+                          .map((course) => (
+                            <button
+                              key={course.id}
+                              onClick={() => open(course)}
+                              className={read.has(course.id) ? "is-read" : ""}
+                            >
+                              <span className="reading-foundation-label">
+                                {read.has(course.id)
+                                  ? "基础课 · 已读"
+                                  : "先学概念"}
+                              </span>
+                              <strong>{course.title}</strong>
+                              <p>{course.summary}</p>
+                              <small>
+                                概念讲解 · 示例推演 · 自检 · 约{" "}
+                                {course.readingMinutes} 分钟{" "}
+                                <Icon name="chevron" size={12} />
+                              </small>
+                            </button>
+                          ))}
+                      </div>
                       <ol>
                         {items.map((row, index) => (
                           <li key={row.id}>

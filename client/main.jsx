@@ -470,8 +470,8 @@ function App() {
             {API_ORIGIN && (
               <button
                 className="icon-button"
-                aria-label="锁定工作台"
-                title="锁定工作台"
+                aria-label="退出登录"
+                title="退出登录"
                 onClick={() => window.dispatchEvent(new Event("logos:lock"))}
               >
                 <Icon name="shield" size={18} />

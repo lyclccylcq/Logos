@@ -951,3 +951,105 @@
 .reading-source-collection section > p {
   overflow-wrap: anywhere;
 }
+.reading-stage-foundations {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+.reading-stage-foundations > button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.reading-stage-foundations > button:hover {
+  border-color: var(--accent);
+}
+.reading-stage-foundations strong {
+  display: block;
+  margin: 8px 0 4px;
+  font-size: 16px;
+}
+.reading-stage-foundations p {
+  color: var(--secondary);
+  margin: 0 0 10px;
+  line-height: 1.65;
+}
+.reading-stage-foundations small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary);
+}
+.reading-foundation-label {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.reading-foundation-context {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  margin: 20px 0 28px;
+}
+.reading-foundation-context h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.reading-foundation-context > p {
+  line-height: 1.7;
+  color: var(--secondary);
+  margin: 0 0 16px;
+}
+.reading-foundation-links {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.reading-foundation-links > button {
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 13px 15px;
+  color: var(--text);
+  line-height: 1.7;
+  cursor: pointer;
+}
+.reading-foundation-links > button span,
+.reading-foundation-links > button small {
+  display: block;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.reading-concepts {
+  display: grid;
+  gap: 14px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  margin: 22px 0 0;
+}
+.reading-concepts dt {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.reading-concepts dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--secondary);
+}
+@media (max-width: 600px) {
+  .reading-foundation-context {
+    padding: 18px;
+  }
+  .reading-stage-foundations > button {
+    padding: 16px;
+  }
+}
