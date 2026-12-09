@@ -1,0 +1,54 @@
+# 完整八股资料库
+
+本资料库的主内容是经过筛选的原始技术正文。分类、学习顺序、补充说明和校正作为独立元数据保存，不用摘要替换原文，也不把不同作者的解释强行揉成一段回答。
+
+当前两个固定仓库快照共 45 篇来源文章，分为 16 个领域、217 个学习主题、383 个原文章节，保留 283,427 字符的技术正文和 173 张配图。Java 入门 80 个问题全部保留，分别归入语言、对象、集合、异常、I/O、JVM 与并发等学习阶段。原始源码、数学公式、表格和必要的案例背景保留；原文代码有错误时保留原片段，另写明确的校正或修正示例。
+
+## 内容、来源与学习路径
+
+- `catalog.json` 记录每个来源的仓库、提交、路径、Git Blob、原始 / 保留正文校验值、保留和排除的行范围；每节均能定位回固定版本原文。
+- `plan.mjs` 维护领域、阶段、前置领域、主题和顺序。先按依赖组织主题，再保留同主题下不同文章和问题的完整内容。任何新增章节都必须明确归位；不依赖“高频”标签、公司名或文章发布时间排序。
+- `annotations.mjs` 维护校正、版本说明和补充代码。旁注与原文分开呈现，避免不透明地改写原作者的意思。
+- `sources/` 只保存 Apache-2.0 许可的 AI 仓库原始 Markdown，按字节保留。来源为 [Lau-Jonathan/LLM-Agent-Interview-Guide](https://github.com/Lau-Jonathan/LLM-Agent-Interview-Guide/tree/5adfdb5355922854f6dd7ce593ca9e64c6c68eed)，许可证见 [上游许可副本](../interview-2026-12/LICENSE-LLM-Agent-Interview-Guide.txt)。
+- Java 仓库的原始来源为 [CoderLeixiaoshuai/java-eight-part](https://github.com/CoderLeixiaoshuai/java-eight-part/tree/77620444e663d2bd54fc2286678162f473478d35)。用户已确认取得全文转载授权，限定个人、非商业使用。Java 正文及所有归档图片存放在被 Git 忽略的私有资料包和后端 SQLite，不进入公开仓库或 Pages 构建产物；该确认不是向其他使用者授予通用再分发许可。
+
+只排除宣传、重复目录、纯资源推荐和非技术分享。原仓库中公司面经组的技术题保留，并提示公司 / 日期未经核实；未经核验的频次统计不作为学习内容。可用技术文章不会因为个别图片、历史参数或代码错误而被整篇丢弃。
+
+## 准备与检查私有正文
+
+已有经核对的源文件时不必重新下载。下面命令中关于授权的参数表示操作者确认已经具备对应资料的使用权，不会修改上游许可证。
+
+```sh
+node scripts/fetch-reading-sources.mjs --authorized-private-use
+node scripts/prepare-reading-library.mjs --authorized-private-use
+node scripts/archive-reading-images.mjs
+node scripts/check-reading-library.mjs
+```
+
+获取源文件与恢复 GitHub 配图需要已登录的 `gh`；图片工具可在已有缓存基础上继续。它优先按原配图库中的 Git Blob 获取并核对图片字节，保留原 URL、资源路径和校验值，不把网络下载失败等同于文章无效。HTML 图片只在展示时转成可安全渲染的 Markdown，存储的原始正文不变。
+
+输出默认为 `data/library/repository-library.json`，完整包包含正文与图片，属于私有材料。它不应被放进公开的 Git、PR 附件、CI artifact 或 Pages `dist/`。
+
+## 后端保存与迁移
+
+服务启动时从 `LOGOS_READING_BUNDLE` 指定的位置读取资料包；本地默认 `data/library/repository-library.json`。校验完整目录及正文、章节和图片后，事务导入 SQLite 的独立资料表。无私有包的新安装只包含可公开分发的 16 篇 AI 正文，Java 目录明确显示未导入，不用摘要冒充完整文章。
+
+正文、归档配图、阅读状态与个人笔记均由后端保存。重复导入不重写相同正文或图片；笔记和阅读状态单独保存，不随内容更新覆盖。旧练习卡片和原有回答、笔记、草稿、收藏、掌握度不被删除，界面提供入口跳到对应完整资料。
+
+也可在停止服务后导入已有数据库：
+
+```sh
+node scripts/import-reading-library.mjs --bundle data/library/repository-library.json --database data/logos.sqlite
+```
+
+JSON 导出包含阅读正文、目录、笔记和阅读状态；SQLite 在线备份还包含已归档图片。服务端渲染接口沿用已有的 Caddy 认证及 Origin 检查；图片经认证读取为浏览器临时 Blob URL，访问密码不会放入图片链接。
+
+## 发布与验证
+
+改动通过 PR 合并后，从已合并提交构建后端发布包。将私有资料包单独上传至服务器 `/var/lib/logos/reading-library.json`，属主 `logos`、权限 `600`；在受保护的服务环境中设置 `LOGOS_READING_BUNDLE=/var/lib/logos/reading-library.json`。按既有部署流程备份 SQLite、更新代码并核对资料数量、原文哈希与个人数据，再验证 Pages 连接的新接口。私有资料包不混入普通代码 tar 或 CI 发布包。
+
+本地预览使用独立数据库与 `LOGOS_PREVIEW=1`，界面明确标记预览笔记只保存在本机。正式学习数据仍以线上数据库为准。
+
+前端先于后端更新时，未就绪的资料接口会显示同步提示并保留已有练习入口；新接口就绪后可重新读取，不用旧卡片冒充全文，也不会因发布顺序出现白屏。
+
+验证包括源 Git Blob 与正文完整性、80 问覆盖、阶段及主题顺序、代码块边界、重复导入、个人数据保留、笔记冲突处理、全文搜索、受保护配图，以及表格、公式、安全 Markdown 和桌面 / 手机阅读。执行 `node --test tests/*.test.mjs`，分别构建同源与 Pages 版本；完整私有包另外运行上述内容检查。

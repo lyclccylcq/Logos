@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { initialWorkspace } from "./seed.mjs";
 import { repositoryKnowledgePack } from "../content/interview-2026-12/index.mjs";
 import { mergeKnowledgePack } from "./knowledge-import.mjs";
+import { initializeReadingLibrary, readingStore } from "./reading-library.mjs";
 
 const path = process.env.LOGOS_DB_PATH || resolve("data/logos.sqlite");
 mkdirSync(dirname(path), { recursive: true });
@@ -25,12 +26,19 @@ database
 // Install reviewed knowledge once, atomically, without replacing personal data.
 database.exec("BEGIN IMMEDIATE");
 try {
-  const before = JSON.parse(database.prepare("SELECT content FROM workspace WHERE id = 1").get().content);
+  const before = JSON.parse(
+    database.prepare("SELECT content FROM workspace WHERE id = 1").get()
+      .content,
+  );
   const imported = mergeKnowledgePack(before, repositoryKnowledgePack);
   if (imported.report.changed) {
     imported.state.revision = before.revision + 1;
-    database.prepare("UPDATE workspace SET content = ? WHERE id = 1").run(JSON.stringify(imported.state));
-    console.log("Reviewed knowledge imported: " + JSON.stringify(imported.report.counts));
+    database
+      .prepare("UPDATE workspace SET content = ? WHERE id = 1")
+      .run(JSON.stringify(imported.state));
+    console.log(
+      "Reviewed knowledge imported: " + JSON.stringify(imported.report.counts),
+    );
   }
   database.exec("COMMIT");
 } catch (error) {
@@ -38,6 +46,9 @@ try {
   database.close();
   throw error;
 }
+
+initializeReadingLibrary(database);
+export const library = readingStore(database);
 
 export function readWorkspace() {
   return JSON.parse(
@@ -138,6 +149,7 @@ export function readConfig() {
       saved.baseUrl || process.env.AI_BASE_URL || "https://api.openai.com/v1",
     model: saved.model || process.env.AI_MODEL || "gpt-4.1-mini",
     configured: Boolean(process.env.AI_API_KEY),
+    preview: process.env.LOGOS_PREVIEW === "1",
   };
 }
 

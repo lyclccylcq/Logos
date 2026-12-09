@@ -13,10 +13,20 @@
     "backup": "node --env-file-if-exists=.env scripts/backup.mjs"
   },
   "dependencies": {
+    "katex": "0.19.1",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "react-markdown": "10.1.0",
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
+  },
+  "overrides": {
+    "katex": "$katex"
   }
 }

@@ -23,6 +23,8 @@ git diff --check
 
 测试使用临时 SQLite；生产数据库、密码及个人学习数据不进入 Git 或 CI。
 
+完整资料库另运行 `node scripts/check-reading-library.mjs` 校验私有包。CI 只使用已许可的 AI 原始快照和合成数据；Java 全文、归档配图及预览数据库留在被忽略的 `data/`，不上传公开 PR 或 CI artifact。资料准备及后端导入见 [资料库说明](content/reading-library/README.md)。
+
 ## PR 与合并
 
 只暂存本次任务的文件并提交，然后推送任务分支：

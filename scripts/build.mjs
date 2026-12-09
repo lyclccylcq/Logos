@@ -18,6 +18,8 @@ await build({
   minify: true,
   jsx: "automatic",
   target: ["es2022"],
+  assetNames: "assets/[name]-[hash]",
+  loader: { ".woff2": "file", ".woff": "file", ".ttf": "file" },
   define: {
     "process.env.NODE_ENV": '"production"',
     __LOGOS_API_ORIGIN__: JSON.stringify(configuredOrigin),

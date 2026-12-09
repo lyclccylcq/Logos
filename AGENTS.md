@@ -14,6 +14,7 @@
 - 使用 Node.js 24+。基本检查为 `node --test tests/*.test.mjs`、`npm run build` 和 `git diff --check`；修改前端连接或构建时也验证 `LOGOS_API_ORIGIN=https://35.252.204.250 npm run build`。
 - 测试使用临时数据库和模拟凭据，不调用真实模型，不写入线上学习记录。
 - 不提交 `data/`、访问密码、密钥、数据库、真实学习记录或构建产物；保留现有忽略规则。
-- 知识包修改遵循 `content/interview-2026-12/README.md` 的来源、版本和去重规则，保留用户已编辑的内容、笔记、草稿及回答。
+- 主知识库是完整八股资料数据库，遵循 `content/reading-library/README.md`。保留来源的技术正文、代码、表格、配图、问题及必要案例背景，按前置关系和由浅入深的阶段分类排序。除用户明确要求摘要外，不用概述、卡片或少量要点替代原文；校正与补充单独呈现并可追溯。
+- 仅排除非技术分享、推广、重复目录和无正文等无效材料，记录具体范围和理由。保留旧练习卡片、用户已编辑内容、笔记、草稿及回答；经授权的 Java 全文和归档配图只放私有后端，不进入公开 Git。
 
 常规操作见 [CONTRIBUTING.md](CONTRIBUTING.md)，发布边界见 [Pages 部署说明](deploy/github-pages/README.md)。

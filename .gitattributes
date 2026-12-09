@@ -1,0 +1,2 @@
+# Preserve licensed upstream snapshots exactly, including their original whitespace.
+content/reading-library/sources/*.md -text -whitespace

@@ -53,6 +53,16 @@ export async function api(path, body, options = {}) {
   return value;
 }
 
+export async function readingImage(url, signal) {
+  const response = await request(
+    "library/image?url=" + encodeURIComponent(url),
+    undefined,
+    { signal },
+  );
+  if (!response.ok) throw new Error("原图暂不可用。");
+  return response.blob();
+}
+
 export async function stream(path, body, onEvent, signal) {
   const response = await request(path, body, { signal });
   if (!response.ok) {
