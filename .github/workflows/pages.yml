@@ -1,38 +1,50 @@
-name: Publish Logos
+name: Logos CI and Pages
 
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches: [codex/initial-logos, main]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-pages
-  cancel-in-progress: false
+  group: logos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    name: Test and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
       - run: node --test tests/*.test.mjs
-      - run: npm run build
+      - name: Build server frontend
+        run: npm run build
+        env:
+          LOGOS_API_ORIGIN: ''
+      - name: Build Pages frontend
+        run: npm run build
         env:
           LOGOS_API_ORIGIN: https://35.252.204.250
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -8,7 +8,9 @@ Pages 托管构建后的 HTML、CSS、JavaScript 和图标。后端仍在 Google
 
 ## 发布流程
 
-仓库 Settings → Pages 的发布方式为 GitHub Actions。`.github/workflows/pages.yml` 在 `codex/initial-logos` 或 `main` 推送后运行接口与请求认证测试，构建前端，然后只上传 `dist/`。工作流也支持手动运行。
+仓库 Settings → Pages 的发布方式为 GitHub Actions。开发分支先提交目标为 `main` 的 PR；`.github/workflows/pages.yml` 的 `Test and build` 在 PR 上运行全部测试，并分别构建同源前端和 Pages 前端。PR 不上传发布产物或部署。
+
+PR 合并到 `main` 后重新检查并构建，成功后只上传 `dist/` 并发布。手动运行工作流时也只有 `main` 可以上传和部署，Pages 环境仅允许 `main` 分支；`codex/initial-logos` 不再用于发布。分支保护要求 PR、检查成功和解决讨论，详情见 [贡献说明](../../CONTRIBUTING.md)。
 
 构建参数 `LOGOS_API_ORIGIN=https://35.252.204.250` 是公开 API 来源，不是密钥。留空时生成原有同站点部署版本。资源使用相对路径，页面路由使用 hash，因此支持 `/Logos/` 路径。
 
