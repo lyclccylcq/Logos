@@ -10,6 +10,25 @@ export default function Settings({ ai = false }) {
   const [busy, setBusy] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState("");
+  async function exportData() {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await api("export");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json",
+      }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "logos-learning-data.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      notify(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function saveConfig(event) {
     event.preventDefault();
     setBusy(true);
@@ -123,10 +142,10 @@ export default function Settings({ ai = false }) {
                 <strong>导出学习记录</strong>
                 <p>将知识内容、笔记、练习、面试和设置下载为 JSON。</p>
               </div>
-              <a className="button" href="/api/export" download>
+              <button className="button" onClick={exportData} disabled={busy}>
                 <Icon name="download" size={16} />
                 导出数据
-              </a>
+              </button>
             </div>
             <div className="setting-row">
               <div>
@@ -204,7 +223,7 @@ export default function Settings({ ai = false }) {
         </div>
       </section>
       <div className="settings-brand">
-        <img src="/mark.svg" alt="" width="26" height="26" />
+        <img src="./mark.svg" alt="" width="26" height="26" />
         <strong>Logos</strong>
         <span>Understand deeply. Answer confidently.</span>
         <small>个人学习工作台 · v0.1</small>

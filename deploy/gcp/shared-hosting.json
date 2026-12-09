@@ -43,8 +43,10 @@
   "access": {
     "local_url": "http://127.0.0.1:4173",
     "connection_script": "scripts/connect-evolve.sh",
-    "public_url": "https://35.252.204.250",
-    "primary_mode": "public_https",
+    "public_url": "https://lyclccylcq.github.io/Logos/",
+    "backend_url": "https://35.252.204.250",
+    "direct_url": "https://35.252.204.250",
+    "primary_mode": "github_pages_with_authenticated_cloud_backend",
     "authentication": "Caddy HTTP Basic authentication over HTTPS",
     "local_credentials_file": "data/deployment/evolve-access.json"
   },

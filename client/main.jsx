@@ -7,7 +7,8 @@ import React, {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { WorkspaceContext, navigate } from "./context.jsx";
-import { api } from "./api.js";
+import { API_ORIGIN, api } from "./api.js";
+import AccessGate from "./AccessGate.jsx";
 import { learningStats, searchWorkspace } from "../shared/learning.mjs";
 import { Icon, Button, Empty, ErrorNotice, Modal, Stage } from "./ui.jsx";
 import Dashboard from "./Dashboard.jsx";
@@ -223,7 +224,7 @@ function App() {
   if (!state || !config)
     return (
       <div className="boot-screen">
-        <img src="/mark.svg" alt="" width="44" height="44" />
+        <img src="./mark.svg" alt="" width="44" height="44" />
         <h1>Logos</h1>
         {error ? (
           <ErrorNotice message={error} retry={refresh} />
@@ -326,7 +327,7 @@ function App() {
           aria-label="Logos 学习总览"
           onClick={() => setMobileNav(false)}
         >
-          <img src="/mark.svg" alt="" width="31" height="31" />
+          <img src="./mark.svg" alt="" width="31" height="31" />
           <span>Logos</span>
           <span className="brand-caption">个人版</span>
         </a>
@@ -424,6 +425,16 @@ function App() {
             )}
           </div>
           <div className="topbar-actions">
+            {API_ORIGIN && (
+              <button
+                className="icon-button"
+                aria-label="锁定工作台"
+                title="锁定工作台"
+                onClick={() => window.dispatchEvent(new Event("logos:lock"))}
+              >
+                <Icon name="shield" size={18} />
+              </button>
+            )}
             <button
               className="topbar-search"
               aria-label="搜索知识与问题"
@@ -518,6 +529,6 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(
   <ErrorBoundary>
-    <App />
+    <AccessGate><App /></AccessGate>
   </ErrorBoundary>,
 );

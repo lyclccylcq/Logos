@@ -4,7 +4,9 @@
 
 ## 使用已部署的服务器版本
 
-直接打开 [Logos 线上工作台](https://35.252.204.250)。前端、后端和学习数据库均运行在 Google Cloud 的共享服务器上。访问使用 HTTPS 和密码保护，用户名为 `logos`，密码保存在开发电脑的 `data/deployment/evolve-access.json`，该文件已被 Git 忽略。
+直接打开 [Logos 线上工作台](https://lyclccylcq.github.io/Logos/)。前端使用 GitHub Pages 的免费地址；后端与学习数据库继续运行在 Google Cloud 的共享服务器上。用户名为 `logos`，密码保存在开发电脑的 `data/deployment/evolve-access.json`，该文件已被 Git 忽略。网页登录后连接受密码保护的 HTTPS 接口，刷新后需重新登录。
+
+原有 [服务器直连入口](https://35.252.204.250) 继续可用。前端发布与后端连接说明见 [GitHub Pages 部署说明](deploy/github-pages/README.md)。
 
 IP 证书由 Let's Encrypt 签发，服务器每六小时检查续期，续期后自动平滑重载网关。公网发布和恢复方法见 [部署说明](deploy/evolve/README.md)。
 
@@ -49,9 +51,9 @@ npm start
 
 学习内容、记录、模型设置和未提交草稿保存在后端的 SQLite 数据库，默认路径为项目的 <code>data/logos.sqlite</code>。浏览器中的旧草稿会在打开对应题目时迁移到后端。SQLite 的事务和 WAL 保证每次修改完整写入。运行 <code>npm run backup</code> 可生成在线备份。
 
-服务默认仅监听 <code>127.0.0.1</code>，面向本机单用户。请求会检查 Host 和 Origin。API 密钥只从服务端环境读取，浏览器收到的是配置状态。<code>.env</code>、数据库、依赖和构建输出均已加入 <code>.gitignore</code>。
+服务默认仅监听 <code>127.0.0.1</code>，面向本机单用户。请求会检查 Host 和 Origin，独立前端仅允许明确配置的 Pages 来源访问 API。公网认证由 Caddy 验证。API 密钥只从服务端环境读取，浏览器收到的是配置状态。<code>.env</code>、数据库、依赖和构建输出均已加入 <code>.gitignore</code>。
 
-<code>PORT</code> 可修改端口，<code>LOGOS_DB_PATH</code> 指定数据库路径。<code>HOST</code> 配置监听地址，<code>PUBLIC_ORIGIN</code> 配置浏览器访问地址。
+<code>PORT</code> 可修改端口，<code>LOGOS_DB_PATH</code> 指定数据库路径。<code>HOST</code> 配置监听地址，<code>PUBLIC_ORIGIN</code> 配置服务器公开访问地址，<code>PAGES_ORIGIN</code> 允许额外的前端来源。构建时的 <code>LOGOS_API_ORIGIN</code> 指定独立前端连接的 HTTPS API 地址。
 
 Google Cloud 在同一组织下使用 Shared Infrastructure、Evolve 和 Logos 三个云项目。Evolve 与 Logos 应用共用 Shared Infrastructure 项目中的服务器。应用项目 ID 分别为 `evolve-lyclccylcq`、`logos-lyclccylcq`，共享虚拟机仍归属 `project-dd908638-88ee-4273-b8d`。运行时使用独立的 systemd 服务和 SQLite 数据目录，现有 Evolve 启动配置仍保留在基础设施项目的 Secret Manager 中。详细归属见 [共享服务器部署说明](deploy/evolve/README.md) 与 [云项目管理说明](deploy/gcp/README.md)。Docker 部署见 [Docker 部署说明](deploy/README.md)。
 

@@ -15,7 +15,7 @@ import tempfile
 import time
 import urllib.request
 
-from public_ip import ACME_ROOT, CERTIFICATE_DIR, DEPLOY_HOOK, WEBROOT, build_caddy_site, with_default_sni
+from public_ip import ACME_ROOT, CERTIFICATE_DIR, DEPLOY_HOOK, WEBROOT, build_caddy_site, with_default_sni, pages_origin_from_environment
 
 
 def run(*args, timeout=300):
@@ -166,7 +166,8 @@ def main():
         here = Path(__file__).resolve().parent
         write_file(Path(DEPLOY_HOOK), (here / "deploy_certificate.py").read_bytes(), "root", 0o750)
         run(DEPLOY_HOOK)
-        write_file(fragment, build_caddy_site(address, username, password_hash, directive), "caddy", 0o640)
+        write_file(fragment, build_caddy_site(address, username, password_hash, directive,
+                   pages_origin_from_environment(old_environment.decode())), "caddy", 0o640)
         write_file(main_config, final_main, "caddy", 0o640)
         changed_main = True
         text = old_environment.decode()

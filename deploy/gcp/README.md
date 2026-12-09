@@ -34,7 +34,7 @@ sudo systemctl restart logos.service
 sudo journalctl -u logos.service -n 50 --no-pager
 ```
 
-Logos 直接通过 [公网 HTTPS 工作台](https://35.252.204.250) 访问，入口由共享服务器上的 Caddy 提供密码保护，证书由独立定时任务自动续期。本机 `sh scripts/connect-evolve.sh` 保留为备用 SSH 入口。数据库在线备份、定时备份、公网入口及发布回退见 [共享服务器部署说明](../evolve/README.md)。
+Logos 通过 [GitHub Pages 工作台](https://lyclccylcq.github.io/Logos/) 访问，网页内登录后连接共享服务器上的 HTTPS 后端。原有 [公网 IP 入口](https://35.252.204.250) 保留，Caddy 验证访问密码，证书由独立定时任务自动续期。本机 `sh scripts/connect-evolve.sh` 保留为备用 SSH 入口。前端发布见 [GitHub Pages 部署说明](../github-pages/README.md)，数据库在线备份、定时备份、公网入口及发布回退见 [共享服务器部署说明](../evolve/README.md)。
 
 以后为 Evolve 或 Logos 启用专属 Google API 时，分别明确使用 `evolve-lyclccylcq` 或 `logos-lyclccylcq`。管理共享虚拟机或既有运行密钥时，明确指定 `project-dd908638-88ee-4273-b8d`。
 

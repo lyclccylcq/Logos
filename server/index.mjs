@@ -49,6 +49,13 @@ if (process.env.PUBLIC_ORIGIN) {
   }
   origins.add(configured.origin);
 }
+let pagesOrigin;
+if (process.env.PAGES_ORIGIN) {
+  const configured = new URL(process.env.PAGES_ORIGIN);
+  if (configured.protocol !== "https:" || configured.origin !== process.env.PAGES_ORIGIN)
+    throw new Error("PAGES_ORIGIN 需要填写不包含路径的 HTTPS 来源地址。");
+  pagesOrigin = configured.origin;
+}
 const expectedHosts = new Set(
   [...origins].map((origin) => new URL(origin).host),
 );
@@ -593,8 +600,10 @@ const server = createServer(async (request, response) => {
     const url = new URL(request.url, "http://" + request.headers.host);
     if (request.headers.origin)
       requireValue(
-        origins.has(new URL(request.headers.origin).origin) &&
-          new URL(request.headers.origin).host === request.headers.host,
+        (origins.has(request.headers.origin) &&
+          new URL(request.headers.origin).host === request.headers.host) ||
+          (url.pathname.startsWith("/api/") &&
+            pagesOrigin === request.headers.origin),
         "请求来源不匹配。",
         403,
       );

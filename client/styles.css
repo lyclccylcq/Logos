@@ -483,6 +483,29 @@ pre {
     transform: rotate(360deg);
   }
 }
+.access-screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 28px 20px;
+}
+.access-card {
+  width: min(100%, 400px);
+  padding: 36px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.access-card > img { display: block; margin-bottom: 24px; }
+.access-eyebrow { color: var(--accent); font-size: 12px; font-weight: 600; }
+.access-card h1 { font-size: 25px; letter-spacing: -.7px; margin: 6px 0; }
+.access-card > p { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+.access-card form { display: grid; gap: 18px; }
+.access-card .button { justify-content: center; width: 100%; min-height: 42px; }
+.access-error { color: #af3c46; margin: 0; font-size: 13px; }
+.access-footnote { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; margin-top: 24px; }
 .boot-screen {
   min-height: 100vh;
   display: flex;
