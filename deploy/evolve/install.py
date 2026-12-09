@@ -99,7 +99,7 @@ def main():
         or parsed.query
         or parsed.fragment
         or access["username"] != "logos"
-        or not re.fullmatch(r"[A-Za-z0-9_-]{24,128}", access["password"])
+        or not re.fullmatch(r"[A-Za-z0-9_-]{8,72}", access["password"])
     ):
         raise RuntimeError("Invalid access configuration.")
     if run("systemctl", "is-active", "evolve.service") != "active":
