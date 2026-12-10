@@ -10,3 +10,7 @@ __pycache__/
 *.py[cod]
 logos-backups/
 logos-migration.sqlite
+
+# Multi-user encryption key and private account backup sidecars.
+ai-secret.key
+*.sqlite.accounts/

@@ -1,3 +1,4 @@
+import AccountPanel from "./AccountPanel.jsx";
 import { useState } from "react";
 import { useWorkspace } from "./context.jsx";
 import { api } from "./api.js";
@@ -7,6 +8,8 @@ export default function Settings({ ai = false }) {
   const { state, config, setConfig, action, notify } = useWorkspace();
   const [model, setModel] = useState(config.model);
   const [baseUrl, setBaseUrl] = useState(config.baseUrl);
+  const [apiKey, setApiKey] = useState("");
+  const [clearKey, setClearKey] = useState(false);
   const [busy, setBusy] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState("");
@@ -36,7 +39,15 @@ export default function Settings({ ai = false }) {
     setBusy(true);
     setError("");
     try {
-      setConfig(await api("config", { model, baseUrl }));
+      setConfig(
+        await api("config", {
+          model,
+          baseUrl,
+          ...(config.multiUser ? { apiKey, clearKey } : {}),
+        }),
+      );
+      setApiKey("");
+      setClearKey(false);
       notify("AI 配置已保存");
     } catch (error) {
       setError(error.message);
@@ -69,6 +80,7 @@ export default function Settings({ ai = false }) {
           </p>
         </div>
       </div>
+      {!ai && config.multiUser && <AccountPanel />}
       {!ai && (
         <>
           <section className="panel settings-section">
@@ -172,11 +184,12 @@ export default function Settings({ ai = false }) {
         <div className="settings-ai-title">
           <h2>模型与服务提供商</h2>
           <Badge tone={config.configured ? "green" : "amber"}>
-            {config.configured ? "服务端密钥已配置" : "示例模式"}
+            {config.configured ? "我的密钥已配置" : "未配置模型"}
           </Badge>
         </div>
         <p className="settings-description">
-          通过兼容 OpenAI Chat Completions 的接口，接入云端或本机模型。
+          通过兼容 OpenAI Chat Completions
+          的接口接入模型。多用户模式使用各自的公网服务和密钥。
         </p>
         <form className="form-stack ai-form" onSubmit={saveConfig}>
           <Field
@@ -200,6 +213,41 @@ export default function Settings({ ai = false }) {
               placeholder="例如 gpt-4.1-mini"
             />
           </Field>
+          {config.multiUser && (
+            <>
+              <Field
+                label="我的 API Key"
+                hint={
+                  config.keyConfigured
+                    ? "已安全保存；留空保留原密钥。更换提供商时请重新填写。"
+                    : "仅发送给你配置的服务提供商，费用使用你自己的额度。"
+                }
+              >
+                <input
+                  type="password"
+                  autoComplete="off"
+                  maxLength={2000}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder={
+                    config.keyConfigured
+                      ? "已配置，输入可替换"
+                      : "填写你的 API Key"
+                  }
+                />
+              </Field>
+              {config.keyConfigured && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={clearKey}
+                    onChange={(e) => setClearKey(e.target.checked)}
+                  />
+                  移除已保存的密钥
+                </label>
+              )}
+            </>
+          )}
           <ErrorNotice message={error} />
           <div className="ai-config-footer">
             <span>支持流式回答与结构化评估</span>
@@ -211,11 +259,17 @@ export default function Settings({ ai = false }) {
         <div className="credential-note">
           <Icon name="shield" size={20} />
           <div>
-            <h3>在服务端管理密钥</h3>
-            <p>
-              在项目的 <code>.env</code> 中设置 <code>AI_API_KEY</code>
-              ，再重启服务。密钥由服务端读取，仅发送给配置的服务提供商。
-            </p>
+            <h3>{config.multiUser ? "独立的模型配置" : "在服务端管理密钥"}</h3>
+            {config.multiUser ? (
+              <p>
+                密钥加密保存在服务端，仅当前账号的模型调用和链接分析会使用。其他成员不能读取你的密钥或消耗你的配置额度。
+              </p>
+            ) : (
+              <p>
+                在项目的 <code>.env</code> 中设置 <code>AI_API_KEY</code>
+                ，再重启服务。密钥由服务端读取，仅发送给配置的服务提供商。
+              </p>
+            )}
             <p>
               {config.configured
                 ? "当前已检测到服务端密钥。实际可用性将在请求时验证。"

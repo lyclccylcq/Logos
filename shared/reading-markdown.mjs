@@ -5,12 +5,14 @@ import remarkMath from "remark-math";
 export function imageUrl(src, source) {
   if (typeof src !== "string") return "";
   const base =
-    "https://raw.githubusercontent.com/" +
-    source.repository +
-    "/" +
-    source.commit +
-    "/" +
-    source.path;
+    source.commit && source.path
+      ? "https://raw.githubusercontent.com/" +
+        source.repository +
+        "/" +
+        source.commit +
+        "/" +
+        source.path
+      : source.url;
   try {
     const url = new URL(src.replaceAll("&amp;", "&"), base);
     return url.protocol === "https:" ? url.href : "";

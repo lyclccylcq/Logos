@@ -44,6 +44,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--release", required=True, type=Path)
     parser.add_argument("--pages-origin", required=True)
+    parser.add_argument("--multi-user", action="store_true", help="Enable invitation accounts and the one-time legacy-password bootstrap")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise RuntimeError("Run through sudo")
@@ -61,12 +62,16 @@ def main():
         raise RuntimeError("Expected protected public IP deployment")
     username, password_hash = (part.decode() for part in match.groups())
     directive = "basic_auth" if b"basic_auth {" in old_fragment else "basicauth"
-    site = build_caddy_site(address.group(1), username, password_hash, directive, args.pages_origin)
+    multi_user = args.multi_user or bool(re.search(rb"^LOGOS_MULTI_USER=1$", old_environment, re.MULTILINE))
+    site = build_caddy_site(address.group(1), username, password_hash, directive, args.pages_origin, multi_user)
     text = old_environment.decode()
     text = re.sub(r"^PAGES_ORIGIN=.*\n?", "", text, flags=re.MULTILINE)
     text = re.sub(r"^LOGOS_AUTH_REQUIRED=.*\n?", "", text, flags=re.MULTILINE)
     text = text.rstrip() + "\nPAGES_ORIGIN=" + args.pages_origin + "\n"
     text += "LOGOS_AUTH_REQUIRED=1\n"
+    if multi_user:
+        text = re.sub(r"^LOGOS_MULTI_USER=.*\n?", "", text, flags=re.MULTILINE)
+        text += "LOGOS_MULTI_USER=1\n"
     if pages_origin_from_environment(text) != args.pages_origin:
         raise RuntimeError("Invalid Pages configuration")
     if run("systemctl", "is-active", "evolve.service") != "active":
@@ -79,8 +84,18 @@ def main():
     write(backup / "logos.env", old_environment)
     write(backup / "previous-release", str(previous))
     with sqlite3.connect("file:/var/lib/logos/logos.sqlite?mode=ro", uri=True) as source:
-        with sqlite3.connect(backup / "logos.sqlite") as destination:
-            source.backup(destination)
+        has_accounts = source.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+        if not has_accounts:
+            with sqlite3.connect(backup / "logos.sqlite") as destination:
+                source.backup(destination)
+    if has_accounts:
+        backup_env = {**os.environ, "LOGOS_DB_PATH": "/var/lib/logos/logos.sqlite"}
+        key_match = re.search(r"^LOGOS_SECRET_FILE=(.*)$", old_environment.decode(), re.MULTILINE)
+        if key_match:
+            backup_env["LOGOS_SECRET_FILE"] = key_match.group(1).strip().strip("\"'")
+        result = subprocess.run(["/opt/logos/node/bin/node", str(args.release / "scripts/backup.mjs"), str(backup / "logos.sqlite")], env=backup_env, capture_output=True, timeout=60)
+        if result.returncode:
+            raise RuntimeError("Full account backup failed; app version was not changed")
     (backup / "logos.sqlite").chmod(0o600)
     release = Path("/opt/logos/releases") / stamp
     shutil.copytree(args.release, release)
@@ -89,6 +104,10 @@ def main():
         for name in files:
             (Path(directory) / name).chmod(0o644)
     run("/opt/logos/node/bin/node", "--check", str(release / "server/index.mjs"))
+    if multi_user:
+        checked = subprocess.run(["/opt/logos/node/bin/node", "--input-type=module", "-e", "await import('@mozilla/readability'); await import('linkedom'); await import('turndown'); await import('turndown-plugin-gfm');"], cwd=release, capture_output=True, timeout=30)
+        if checked.returncode:
+            raise RuntimeError("Release is missing production dependencies; prepare node_modules before deployment")
     next_link = Path("/opt/logos/.current-next")
     try:
         write(fragment, site, "caddy", 0o640)

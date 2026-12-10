@@ -31,7 +31,7 @@ def pages_origin_from_environment(text):
     return match.group(1).strip().strip('"').strip("'") or None
 
 
-def build_proxy(username, password_hash, directive="basicauth", pages_origin=None):
+def build_proxy(username, password_hash, directive="basicauth", pages_origin=None, multi_user=False):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", username):
         raise ValueError("Invalid authentication username")
     if not re.fullmatch(r"\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}", password_hash):
@@ -56,6 +56,15 @@ def build_proxy(username, password_hash, directive="basicauth", pages_origin=Non
             + '\t\t\theader Access-Control-Max-Age "600"\n'
             + '\t\t\trespond "" 204\n\t\t}\n'
         )
+    if multi_user:
+        encoding = build_proxy(username, password_hash, directive, pages_origin, False).split("\troute {", 1)[0]
+        return (
+            encoding + "\troute {\n" + cors
+            + "\t\t@legacy_bootstrap path /api/auth/bootstrap\n"
+            + "\t\thandle @legacy_bootstrap {\n\t\t\t" + directive + " {\n\t\t\t\t" + username + " " + password_hash + "\n\t\t\t}\n"
+            + "\t\t\treverse_proxy 127.0.0.1:4173 {\n\t\t\t\theader_up X-Logos-Authenticated-User {http.auth.user.id}\n\t\t\t}\n\t\t}\n"
+            + "\t\thandle {\n\t\t\treverse_proxy 127.0.0.1:4173 {\n\t\t\t\theader_up -X-Logos-Authenticated-User\n\t\t\t\tflush_interval -1\n\t\t\t}\n\t\t}\n\t}\n"
+        )
     return (
         "\tencode zstd gzip {\n\t\tmatch {\n"
         + "\t\t\theader Content-Type application/json*\n"
@@ -74,7 +83,7 @@ def build_proxy(username, password_hash, directive="basicauth", pages_origin=Non
     )
 
 
-def build_caddy_site(address, username, password_hash, directive="basicauth", pages_origin=None):
+def build_caddy_site(address, username, password_hash, directive="basicauth", pages_origin=None, multi_user=False):
     address = str(IPv4Address(address))
     return (
         "# Managed by Logos public IP deployment\n"
@@ -84,5 +93,5 @@ def build_caddy_site(address, username, password_hash, directive="basicauth", pa
         + "\thandle {\n\t\tredir https://" + address + "{uri} 308\n\t}\n}\n\n"
         + "https://" + address + " {\n"
         + "\ttls " + CERTIFICATE_DIR + "/fullchain.pem " + CERTIFICATE_DIR + "/privkey.pem\n"
-        + build_proxy(username, password_hash, directive, pages_origin) + "}\n"
+        + build_proxy(username, password_hash, directive, pages_origin, multi_user) + "}\n"
     )

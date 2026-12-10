@@ -1,3 +1,4 @@
+import Contributions from "./Contributions.jsx";
 import React, {
   Component,
   useCallback,
@@ -21,6 +22,7 @@ import "./styles.css";
 
 const navigation = [
   ["library", "八股资料库", "book"],
+  ["contributions", "提供知识链接", "book"],
   ["overview", "学习总览", "grid"],
   ["practice", "主动回忆", "practice"],
   ["interview", "模拟面试", "interview"],
@@ -298,6 +300,9 @@ function App() {
   };
   let page;
   switch (route.page) {
+    case "contributions":
+      page = <Contributions />;
+      break;
     case "overview":
       page = <Dashboard />;
       break;
@@ -453,7 +458,9 @@ function App() {
             >
               <Icon name="menu" />
             </button>
-            <span className="topbar-home">个人工作区</span>
+            <span className="topbar-home">
+              {config.user?.username || "个人工作区"}
+            </span>
             <Icon name="chevron" size={12} />
             <span>{title}</span>
             {isDetail && (
@@ -467,7 +474,7 @@ function App() {
             )}
           </div>
           <div className="topbar-actions">
-            {API_ORIGIN && (
+            {(API_ORIGIN || config.multiUser) && (
               <button
                 className="icon-button"
                 aria-label="退出登录"

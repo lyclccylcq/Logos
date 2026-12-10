@@ -4584,3 +4584,21 @@ kbd {
   color: var(--secondary);
   margin-top: 12px;
 }
+
+.account-panel form { max-width: 40rem; margin-top: 1.5rem; }
+.account-invites { margin-top: 2rem; }
+.account-list-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--border); }
+.issued-invite { padding: 1rem; margin: 1rem 0; border: 1px solid var(--border); border-radius: 10px; }
+.issued-invite code { display: block; overflow-wrap: anywhere; margin: .7rem 0; }
+.contributions-page { max-width: 1100px; }
+.contribution-consent { display: flex; gap: .65rem; align-items: flex-start; }
+.contribution-consent input { width: auto; flex: none; margin-top: .3rem; }
+.contribution-job > a { overflow-wrap: anywhere; display: block; margin-top: .75rem; }
+.contribution-item { padding: 1rem 0; border-bottom: 1px solid var(--border); }
+.contribution-item strong { display: block; overflow-wrap: anywhere; margin-bottom: .5rem; }
+.contribution-item > span { display: block; color: var(--text-secondary); }
+.contribution-item button { margin-top: .6rem; }
+.contribution-preview { max-height: 75vh; overflow: auto; overflow-wrap: anywhere; }
+.contribution-preview .reading-markdown { min-width: 0; }
+.contribution-warning { line-height: 1.7; }
+@media (max-width: 480px) { .account-list-row { align-items: flex-start; flex-wrap: wrap; } }
