@@ -3,7 +3,7 @@ export const API_ORIGIN =
 let authentication = "";
 const sessionKey = "logos:access-session:v1:" + API_ORIGIN;
 function loadSession() {
-  if (!API_ORIGIN || typeof window === "undefined") return null;
+  if (typeof window === "undefined") return null;
   for (const name of ["localStorage", "sessionStorage"]) {
     try {
       const value = JSON.parse(window[name].getItem(sessionKey));
@@ -30,29 +30,71 @@ function forgetSession() {
 }
 export const hasSavedSession = () => Boolean(accessSession);
 
+let accountMode = false;
+export const activeAccountId = () =>
+  accessSession?.user?.id || (accountMode ? null : "legacy");
+export const syncSavedSession = () => {
+  authentication = "";
+  accessSession = loadSession();
+};
+export const canMigrateLegacyDraft = () =>
+  !accountMode || activeAccountId() === "owner";
+export async function authOptions() {
+  const response = await fetch(API_ORIGIN + "/api/auth/options", {
+    credentials: API_ORIGIN ? "omit" : "same-origin",
+  });
+  if ([401, 404, 405].includes(response.status)) {
+    accountMode = false;
+    return { multiUser: false };
+  }
+  if (!response.ok) throw new Error("暂时无法连接登录服务。");
+  const value = await response.json();
+  accountMode = value.multiUser === true;
+  return value;
+}
+function rememberSession(session) {
+  if (
+    !/^[A-Za-z0-9_-]{43}$/.test(session.token) ||
+    !Number.isSafeInteger(session.expiresAt) ||
+    session.expiresAt <= Date.now()
+  )
+    throw new Error("登录服务暂时不可用。");
+  authentication = "";
+  accessSession = session;
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      window[name].setItem(sessionKey, JSON.stringify(session));
+      break;
+    } catch {}
+  }
+  return session;
+}
 export async function signIn(username, password) {
-  setAuthentication(username, password);
   try {
-    const session = await api("auth/session", {});
-    if (
-      !/^[A-Za-z0-9_-]{43}$/.test(session.token) ||
-      !Number.isSafeInteger(session.expiresAt) ||
-      session.expiresAt <= Date.now()
-    )
-      throw new Error("登录服务暂时不可用，请稍后重试。");
-    authentication = "";
-    accessSession = session;
-    for (const name of ["localStorage", "sessionStorage"]) {
+    if (accountMode) {
+      setAuthentication();
       try {
-        window[name].setItem(sessionKey, JSON.stringify(session));
-        break;
-      } catch {}
+        return rememberSession(await api("auth/login", { username, password }));
+      } catch (error) {
+        if (!error.data?.bootstrapRequired) throw error;
+      }
+      setAuthentication(username, password);
+      return rememberSession(
+        await api("auth/bootstrap", { username, password }),
+      );
     }
-    return session;
+    setAuthentication(username, password);
+    return rememberSession(await api("auth/session", {}));
   } catch (error) {
     setAuthentication();
     throw error;
   }
+}
+export async function registerAccount(username, password, inviteCode) {
+  setAuthentication();
+  return rememberSession(
+    await api("auth/register", { username, password, inviteCode }),
+  );
 }
 export async function restoreSession() {
   if (!accessSession) return null;
@@ -60,13 +102,22 @@ export async function restoreSession() {
     setAuthentication();
     return null;
   }
-  return api("auth/session");
+  const value = await api("auth/session");
+  if (value.user?.passwordInitialized === false) {
+    setAuthentication();
+    return null;
+  }
+  if (value.user) rememberSession({ ...accessSession, user: value.user });
+  return value;
 }
+
 export async function signOut() {
+  const leaving = authentication || accessSession?.token;
   try {
     if (accessSession) await api("auth/logout", {});
   } finally {
-    setAuthentication();
+    if ((authentication || accessSession?.token) === leaving)
+      setAuthentication();
   }
 }
 
@@ -85,7 +136,7 @@ export function setAuthentication(username = "", password = "") {
 async function request(path, body, options = {}) {
   const headers = new Headers(options.headers);
   if (body !== undefined) headers.set("Content-Type", "application/json");
-  if (API_ORIGIN && (authentication || accessSession))
+  if (authentication || accessSession)
     headers.set(
       "Authorization",
       authentication || "Bearer " + accessSession.token,
@@ -101,7 +152,12 @@ async function request(path, body, options = {}) {
           body: JSON.stringify(body),
         }),
   });
-  if (API_ORIGIN && response.status === 401) {
+  if (
+    response.status === 401 &&
+    !["auth/login", "auth/register", "auth/bootstrap", "auth/options"].includes(
+      path,
+    )
+  ) {
     // A delayed response from a previous login must not erase a newer session.
     const current =
       authentication ||

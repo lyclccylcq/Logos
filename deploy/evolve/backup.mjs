@@ -1,4 +1,4 @@
-import { readdir, unlink } from "node:fs/promises";
+import { readdir, unlink, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 await import("../../scripts/backup.mjs");
@@ -16,5 +16,13 @@ const backups = entries
   .map((entry) => entry.name)
   .sort()
   .reverse();
-for (const name of backups.slice(14)) await unlink(join(directory, name));
-console.log("Retained the latest " + Math.min(backups.length, 14) + " backups.");
+for (const name of backups.slice(14)) {
+  await unlink(join(directory, name));
+  await rm(join(directory, name + ".accounts"), {
+    recursive: true,
+    force: true,
+  });
+}
+console.log(
+  "Retained the latest " + Math.min(backups.length, 14) + " backups.",
+);

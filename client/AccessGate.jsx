@@ -1,86 +1,89 @@
 import { useEffect, useState } from "react";
 import {
   API_ORIGIN,
+  authOptions,
   hasSavedSession,
   restoreSession,
-  setAuthentication,
   signIn as authenticate,
+  registerAccount,
   signOut,
+  syncSavedSession,
 } from "./api.js";
-import { Button, Field, Icon } from "./ui.jsx";
-
+import { Button, Field } from "./ui.jsx";
 export default function AccessGate({ children }) {
-  const [unlocked, setUnlocked] = useState(!API_ORIGIN);
-  const [username, setUsername] = useState("logos");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [checking, setChecking] = useState(
-    Boolean(API_ORIGIN && hasSavedSession()),
-  );
-  const [resumeFailed, setResumeFailed] = useState(false);
-  async function resume() {
+  const [options, setOptions] = useState(null),
+    [unlocked, setUnlocked] = useState(false);
+  const [checking, setChecking] = useState(true),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const [username, setUsername] = useState("logos"),
+    [password, setPassword] = useState(""),
+    [invite, setInvite] = useState("");
+  const [register, setRegister] = useState(false);
+  async function initialize() {
     setChecking(true);
     setError("");
-    setResumeFailed(false);
     try {
-      setUnlocked(Boolean(await restoreSession()));
-    } catch (error) {
-      if (error.status !== 401) {
-        setResumeFailed(true);
-        setError("暂时无法连接工作台，登录状态已保留。请检查网络后重试。");
-      }
+      const value = await authOptions();
+      setOptions(value);
+      if (!value.multiUser && !API_ORIGIN) setUnlocked(true);
+      else if (hasSavedSession()) setUnlocked(Boolean(await restoreSession()));
+      else setUnlocked(false);
+    } catch (e) {
+      setError(e.message);
+      setUnlocked(false);
     } finally {
       setChecking(false);
     }
   }
   useEffect(() => {
     const lock = () => {
-      setAuthentication();
       setUnlocked(false);
-      setResumeFailed(false);
       setPassword("");
+      setRegister(false);
     };
     const logout = () => {
       setUnlocked(false);
-      setChecking(true);
+      setBusy(true);
       signOut()
         .catch(() => {})
         .finally(() => {
           lock();
-          setChecking(false);
+          if (hasSavedSession()) initialize();
+          setBusy(false);
         });
     };
     const sync = (event) => {
-      if (
-        event.key?.startsWith("logos:access-session:v1:") &&
-        event.newValue === null
-      )
-        lock();
+      if (event.key?.startsWith("logos:access-session:v1:")) {
+        setUnlocked(false);
+        syncSavedSession();
+        initialize();
+      }
     };
     window.addEventListener("logos:authentication-required", lock);
     window.addEventListener("logos:lock", logout);
     window.addEventListener("storage", sync);
-    if (API_ORIGIN && hasSavedSession()) resume();
+    initialize();
     return () => {
       window.removeEventListener("logos:authentication-required", lock);
       window.removeEventListener("logos:lock", logout);
       window.removeEventListener("storage", sync);
     };
   }, []);
-  async function signIn(event) {
+  async function submit(event) {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await authenticate(username.trim(), password);
+      if (register)
+        await registerAccount(username.trim(), password, invite.trim());
+      else await authenticate(username.trim(), password);
       setPassword("");
+      setInvite("");
+      setRegister(false);
       setUnlocked(true);
-    } catch (error) {
-      setAuthentication();
-      setError(
-        error.status ? error.message : "暂时无法连接工作台，请检查网络后重试。",
-      );
+    } catch (e) {
+      setError(e.message);
     } finally {
       setBusy(false);
     }
@@ -96,66 +99,90 @@ export default function AccessGate({ children }) {
     <main className="access-screen">
       <section className="access-card" aria-labelledby="access-title">
         <img src="./mark.svg" alt="" width="44" height="44" />
-        <span className="access-eyebrow">个人学习空间</span>
-        <h1 id="access-title">欢迎回到 Logos</h1>
-        <p>登录后，继续你的学习与练习。登录状态保留 30 天，可随时退出。</p>
-        {resumeFailed ? (
+        <span className="access-eyebrow">共享知识，独立学习</span>
+        <h1 id="access-title">
+          {register ? "受邀加入 Logos" : "欢迎回到 Logos"}
+        </h1>
+        <p>
+          {register
+            ? "使用管理员提供的邀请码，创建自己的学习账号。"
+            : "登录后继续学习。登录状态保留 30 天，可随时退出。"}
+        </p>
+        {!options ? (
           <>
-            <p className="access-error" role="alert">
+            <p role="alert" className="access-error">
               {error}
             </p>
-            <Button variant="primary" onClick={resume}>
-              重新连接
-            </Button>
-            <Button
-              onClick={() => {
-                setAuthentication();
-                setResumeFailed(false);
-                setError("");
-              }}
-            >
-              使用其他登录
-            </Button>
+            <Button onClick={initialize}>重新连接</Button>
           </>
         ) : (
-          <form className="form-stack" onSubmit={signIn}>
-            <Field label="用户名">
+          <form className="form-stack" onSubmit={submit}>
+            <Field
+              label="用户名"
+              hint={
+                register
+                  ? "3–32 位字母、数字、下划线或短横线，以字母开头。"
+                  : undefined
+              }
+            >
               <input
                 name="username"
                 autoComplete="username"
                 required
-                maxLength={128}
+                maxLength={32}
                 value={username}
-                onChange={(event) => setUsername(event.target.value)}
+                onChange={(e) => setUsername(e.target.value)}
               />
             </Field>
-            <Field label="密码">
+            <Field label="密码" hint={register ? "10–128 个字符。" : undefined}>
               <input
                 name="password"
                 type="password"
-                autoComplete="current-password"
+                autoComplete={register ? "new-password" : "current-password"}
                 autoFocus
                 required
-                maxLength={256}
+                minLength={register ? 10 : 1}
+                maxLength={128}
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                aria-describedby={error ? "access-error" : undefined}
+                onChange={(e) => setPassword(e.target.value)}
               />
             </Field>
+            {register && (
+              <Field label="邀请码">
+                <input
+                  name="invite"
+                  required
+                  maxLength={200}
+                  value={invite}
+                  onChange={(e) => setInvite(e.target.value)}
+                  autoComplete="off"
+                />
+              </Field>
+            )}
             {error && (
-              <p className="access-error" id="access-error" role="alert">
+              <p className="access-error" role="alert">
                 {error}
               </p>
             )}
-            <Button type="submit" variant="primary" disabled={busy}>
-              {busy ? "正在登录…" : "进入工作台"}
+            <Button type="submit" variant="primary" busy={busy}>
+              {register ? "注册并进入" : "进入工作台"}
             </Button>
+            {options.multiUser && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setRegister(!register);
+                  setUsername("");
+                  setPassword("");
+                  setError("");
+                }}
+              >
+                {register ? "已有账号，返回登录" : "使用邀请码注册"}
+              </Button>
+            )}
           </form>
         )}
-        <div className="access-footnote">
-          <Icon name="shield" size={15} />
-          学习记录安全保存在云端
-        </div>
+        <div className="access-footnote">学习记录和 AI 配置按账户独立保存</div>
       </section>
     </main>
   );

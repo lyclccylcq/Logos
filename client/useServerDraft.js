@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "./api.js";
+import { api, activeAccountId, canMigrateLegacyDraft } from "./api.js";
 
 export function useServerDraft({ kind, targetId, turnId = "", legacyKey }) {
   const current = useRef(null);
@@ -18,6 +18,7 @@ export function useServerDraft({ kind, targetId, turnId = "", legacyKey }) {
 
   async function persist(document) {
     clearTimeout(document.timer);
+    if (document.accountId !== activeAccountId()) return;
     if (!document.loaded) throw new Error("请先加载服务器草稿。");
     if (document.pending) {
       await document.pending;
@@ -63,6 +64,7 @@ export function useServerDraft({ kind, targetId, turnId = "", legacyKey }) {
   useEffect(() => {
     const document = {
       target: { kind, targetId, turnId },
+      accountId: activeAccountId(),
       answer: "",
       saved: "",
       version: 0,
@@ -92,7 +94,7 @@ export function useServerDraft({ kind, targetId, turnId = "", legacyKey }) {
         document.conflict = null;
         let legacy = "";
         try {
-          if (saved.version === 0 && legacyKey)
+          if (saved.version === 0 && legacyKey && canMigrateLegacyDraft())
             legacy = localStorage.getItem(legacyKey) || "";
         } catch {
           /* The server draft also works when browser storage is unavailable. */

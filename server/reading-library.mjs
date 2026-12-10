@@ -1,3 +1,4 @@
+import { communityLibrary } from "./community-library.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -270,8 +271,28 @@ export class ReadingConflict extends Error {
     this.note = note;
   }
 }
-export function readingStore(database) {
-  const curriculum = curriculumWithFoundations(catalog);
+export function readingStore(database, { personal = () => database } = {}) {
+  const community = communityLibrary(database, readingCatalog);
+  let previous, compiled;
+  const snapshot = () => {
+    const active = community.current();
+    if (active !== previous) {
+      compiled = curriculumWithFoundations(active);
+      previous = active;
+    }
+    return compiled;
+  };
+  const catalog = new Proxy(readingCatalog, {
+    get: (_, key) => community.current()[key],
+  });
+  const curriculum = new Proxy(curriculumWithFoundations(readingCatalog), {
+    get: (_, key) => snapshot()[key],
+  });
+  const sections = {
+    has: (id) => snapshot().sections.some((s) => s.id === id),
+    get: (id) => snapshot().sections.find((s) => s.id === id),
+  };
+  const sources = { get: (id) => snapshot().sources.find((s) => s.id === id) };
   const exists = (id) => sections.has(id) || Boolean(foundationDocument(id));
   const canonicalImage = (value) => {
     try {
@@ -292,6 +313,7 @@ export function readingStore(database) {
       .map((row) => [canonicalImage(row.url), row.id]),
   );
   const note = (id) => {
+    const database = personal();
     check(exists(id), "note target");
     return (
       database
@@ -316,7 +338,7 @@ export function readingStore(database) {
           ...source,
           available: available.has(source.id),
         })),
-        progress: database
+        progress: personal()
           .prepare(
             "SELECT id,completed,updated_at AS updatedAt FROM reading_progress",
           )
@@ -410,7 +432,14 @@ export function readingStore(database) {
         : null;
     },
     image(url) {
-      const id = images.get(canonicalImage(url));
+      let id = images.get(canonicalImage(url));
+      if (!id) {
+        for (const row of database
+          .prepare("SELECT id,url FROM reading_assets")
+          .all())
+          images.set(canonicalImage(row.url), row.id);
+        id = images.get(canonicalImage(url));
+      }
       return id
         ? database
             .prepare(
@@ -421,6 +450,7 @@ export function readingStore(database) {
     },
     note,
     saveNote(id, content, version) {
+      const database = personal();
       check(exists(id), "note target");
       database.exec("BEGIN IMMEDIATE");
       try {
@@ -444,6 +474,7 @@ export function readingStore(database) {
       }
     },
     complete(id, value) {
+      const database = personal();
       check(exists(id), "progress target");
       database
         .prepare(
@@ -455,7 +486,7 @@ export function readingStore(database) {
     export() {
       return {
         version: catalog.version,
-        catalog,
+        catalog: snapshot(),
         foundations: foundationMetadata.map((item) =>
           foundationDocument(item.id),
         ),
@@ -463,12 +494,12 @@ export function readingStore(database) {
           .prepare("SELECT content FROM reading_documents")
           .all()
           .map((row) => JSON.parse(row.content)),
-        notes: database
+        notes: personal()
           .prepare(
             "SELECT id,content,version,updated_at AS updatedAt FROM reading_notes",
           )
           .all(),
-        progress: database
+        progress: personal()
           .prepare(
             "SELECT id,completed,updated_at AS updatedAt FROM reading_progress",
           )

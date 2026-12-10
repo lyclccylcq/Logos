@@ -1,3 +1,11 @@
+import {
+  multiUser,
+  asUser,
+  requestUser,
+  setRequestUser,
+} from "./request-user.mjs";
+import { submissionStore } from "./submissions.mjs";
+import { readingCatalog } from "./reading-library.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
@@ -15,6 +23,8 @@ import {
   closeDatabase,
   library,
   accessSessions,
+  accounts,
+  sharedDatabase,
 } from "./store.mjs";
 import { removeSeededActivity } from "./seed-cleanup.mjs";
 import { ReadingConflict } from "./reading-library.mjs";
@@ -23,6 +33,7 @@ import {
   evaluateAnswer,
   tutorReply,
   nextInterviewQuestion,
+  analyzeSource,
 } from "./ai.mjs";
 import {
   learningStats,
@@ -66,7 +77,20 @@ if (process.env.PAGES_ORIGIN) {
 const expectedHosts = new Set(
   [...origins].map((origin) => new URL(origin).host),
 );
-const busy = new Set();
+const busyKeys = new Set();
+const busy = {
+  has: (key) => busyKeys.has((requestUser()?.id || "legacy") + ":" + key),
+  add: (key) => busyKeys.add((requestUser()?.id || "legacy") + ":" + key),
+  delete: (key) => busyKeys.delete((requestUser()?.id || "legacy") + ":" + key),
+};
+const submissions = multiUser
+  ? submissionStore(sharedDatabase, readingCatalog, {
+      accounts,
+      configured: () => readConfig().configured,
+      analyze: analyzeSource,
+    })
+  : null;
+submissions?.start();
 
 class InputError extends Error {
   constructor(message, status = 400) {
@@ -586,328 +610,472 @@ async function respondToInterview(body, response) {
   });
 }
 
-const server = createServer(async (request, response) => {
-  response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("Referrer-Policy", "same-origin");
-  response.setHeader(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
-  );
-  try {
-    requireValue(
-      expectedHosts.has(request.headers.host),
-      "请求的访问地址未配置。",
-      403,
+const server = createServer((request, response) =>
+  asUser(null, async () => {
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Referrer-Policy", "same-origin");
+    response.setHeader(
+      "Content-Security-Policy",
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
     );
-    const url = new URL(request.url, "http://" + request.headers.host);
-    if (request.headers.origin)
+    try {
       requireValue(
-        (origins.has(request.headers.origin) &&
-          new URL(request.headers.origin).host === request.headers.host) ||
-          (url.pathname.startsWith("/api/") &&
-            pagesOrigin === request.headers.origin),
-        "请求来源不匹配。",
+        expectedHosts.has(request.headers.host),
+        "请求的访问地址未配置。",
         403,
       );
-    if (url.pathname.startsWith("/api/")) {
-      if (request.method === "GET" && url.pathname === "/api/health") {
-        const ready = databaseReady();
-        return respond(response, ready ? 200 : 503, {
-          status: ready ? "ok" : "unavailable",
-        });
-      }
-      const bearer = request.headers.authorization?.match(
-        /^Bearer ([A-Za-z0-9_-]{43})$/,
-      )?.[1];
-      const session = bearer ? accessSessions.read(bearer) : null;
-      const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
-        request.socket.remoteAddress,
-      );
-      // Caddy replaces this header after Basic authentication, or removes it
-      // on the Bearer route. The app remains bound to loopback in production.
-      const gatewayUser =
-        process.env.LOGOS_AUTH_REQUIRED === "1" && loopback
-          ? request.headers["x-logos-authenticated-user"]
-          : null;
-      const trustedUser =
-        typeof gatewayUser === "string" &&
-        /^[A-Za-z0-9_-]{1,128}$/.test(gatewayUser)
-          ? gatewayUser
-          : null;
-      if (
-        request.headers.authorization?.startsWith("Bearer ") ||
-        process.env.LOGOS_AUTH_REQUIRED === "1"
-      )
+      const url = new URL(request.url, "http://" + request.headers.host);
+      if (request.headers.origin)
         requireValue(
-          Boolean(session || trustedUser),
-          "登录已过期，请重新登录。",
-          401,
+          (origins.has(request.headers.origin) &&
+            new URL(request.headers.origin).host === request.headers.host) ||
+            (url.pathname.startsWith("/api/") &&
+              pagesOrigin === request.headers.origin),
+          "请求来源不匹配。",
+          403,
         );
-      if (request.method === "GET" && url.pathname === "/api/auth/session") {
-        requireValue(session, "请先登录。", 401);
-        return respond(response, 200, session);
-      }
-      if (request.method === "GET" && url.pathname === "/api/draft") {
-        const id = draftId(Object.fromEntries(url.searchParams));
-        return respond(response, 200, readDraft(id));
-      }
-      if (request.method === "GET" && url.pathname === "/api/workspace")
-        return respond(response, 200, publicWorkspace(readWorkspace()));
-      if (request.method === "GET" && url.pathname === "/api/config")
-        return respond(response, 200, readConfig());
-      if (request.method === "GET" && url.pathname === "/api/library")
-        return respond(response, 200, library.catalog());
-      if (request.method === "GET" && url.pathname === "/api/library/search") {
-        const query = textValue(url.searchParams.get("q"), "搜索词", 200);
-        return respond(
-          response,
-          200,
-          library.search(query, url.searchParams.get("subject")),
+      if (url.pathname.startsWith("/api/")) {
+        if (request.method === "GET" && url.pathname === "/api/health") {
+          const ready = databaseReady();
+          return respond(response, ready ? 200 : 503, {
+            status: ready ? "ok" : "unavailable",
+          });
+        }
+        const bearer = request.headers.authorization?.match(
+          /^Bearer ([A-Za-z0-9_-]{43})$/,
+        )?.[1];
+        const session = bearer ? accessSessions.read(bearer) : null;
+        const loopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+          request.socket.remoteAddress,
         );
-      }
-      if (
-        request.method === "GET" &&
-        url.pathname.startsWith("/api/library/section/")
-      ) {
-        const section = library.section(
-          url.pathname.slice("/api/library/section/".length),
+        // Caddy replaces this header after Basic authentication, or removes it
+        // on the Bearer route. The app remains bound to loopback in production.
+        const gatewayUser =
+          process.env.LOGOS_AUTH_REQUIRED === "1" && loopback
+            ? request.headers["x-logos-authenticated-user"]
+            : null;
+        const trustedUser =
+          typeof gatewayUser === "string" &&
+          /^[A-Za-z0-9_-]{1,128}$/.test(gatewayUser)
+            ? gatewayUser
+            : null;
+        if (url.pathname === "/api/auth/options" && request.method === "GET")
+          return respond(
+            response,
+            200,
+            accounts?.options() || { multiUser: false },
+          );
+        if (
+          multiUser &&
+          request.method === "POST" &&
+          [
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/auth/bootstrap",
+          ].includes(url.pathname)
+        ) {
+          requireValue(
+            request.headers["content-type"]?.includes("application/json"),
+            "请求需要使用 JSON。",
+            415,
+          );
+          const body = await bodyOf(request);
+          accounts.rateLimit(
+            "auth:" +
+              String(body.username || "")
+                .slice(0, 40)
+                .toLowerCase(),
+          );
+          if (url.pathname === "/api/auth/register")
+            return respond(response, 200, await accounts.register(body));
+          if (url.pathname === "/api/auth/bootstrap")
+            return respond(
+              response,
+              200,
+              await accounts.bootstrap(
+                body.username,
+                body.password,
+                trustedUser,
+              ),
+            );
+          try {
+            return respond(
+              response,
+              200,
+              await accounts.login(body.username, body.password),
+            );
+          } catch (error) {
+            if (error.status === 409)
+              return respond(response, 409, {
+                message: error.message,
+                bootstrapRequired: true,
+              });
+            throw error;
+          }
+        }
+        if (multiUser) {
+          const user = session && accounts.byName(session.username);
+          requireValue(user && !user.disabled, "登录已过期，请重新登录。", 401);
+          setRequestUser(user);
+        } else if (
+          request.headers.authorization?.startsWith("Bearer ") ||
+          process.env.LOGOS_AUTH_REQUIRED === "1"
+        ) {
+          requireValue(
+            Boolean(session || trustedUser),
+            "登录已过期，请重新登录。",
+            401,
+          );
+        }
+        if (request.method === "GET" && url.pathname === "/api/auth/session") {
+          requireValue(session, "请先登录。", 401);
+          return respond(response, 200, {
+            ...session,
+            ...(multiUser ? { user: accounts.publicUser(requestUser()) } : {}),
+          });
+        }
+        if (multiUser && request.method === "GET") {
+          if (url.pathname === "/api/account/invites")
+            return respond(response, 200, accounts.invites(requestUser()));
+          if (url.pathname === "/api/account/users")
+            return respond(response, 200, accounts.users(requestUser()));
+          if (url.pathname === "/api/submissions")
+            return respond(response, 200, submissions.list(requestUser()));
+          if (url.pathname.startsWith("/api/submissions/item/"))
+            return respond(
+              response,
+              200,
+              submissions.preview(
+                requestUser(),
+                url.pathname.slice("/api/submissions/item/".length),
+              ),
+            );
+          if (url.pathname.startsWith("/api/submissions/"))
+            return respond(
+              response,
+              200,
+              submissions.detail(
+                requestUser(),
+                url.pathname.slice("/api/submissions/".length),
+              ),
+            );
+        }
+        if (request.method === "GET" && url.pathname === "/api/draft") {
+          const id = draftId(Object.fromEntries(url.searchParams));
+          return respond(response, 200, readDraft(id));
+        }
+        if (request.method === "GET" && url.pathname === "/api/workspace")
+          return respond(response, 200, publicWorkspace(readWorkspace()));
+        if (request.method === "GET" && url.pathname === "/api/config")
+          return respond(response, 200, readConfig());
+        if (request.method === "GET" && url.pathname === "/api/library")
+          return respond(response, 200, library.catalog());
+        if (
+          request.method === "GET" &&
+          url.pathname === "/api/library/search"
+        ) {
+          const query = textValue(url.searchParams.get("q"), "搜索词", 200);
+          return respond(
+            response,
+            200,
+            library.search(query, url.searchParams.get("subject")),
+          );
+        }
+        if (
+          request.method === "GET" &&
+          url.pathname.startsWith("/api/library/section/")
+        ) {
+          const section = library.section(
+            url.pathname.slice("/api/library/section/".length),
+          );
+          requireValue(section, "这节正文尚未导入，请先查看其他资料。", 404);
+          return respond(response, 200, section);
+        }
+        if (
+          request.method === "GET" &&
+          url.pathname.startsWith("/api/library/source/")
+        ) {
+          const source = library.document(
+            url.pathname.slice("/api/library/source/".length),
+          );
+          requireValue(source, "这篇正文尚未导入，请先查看其他资料。", 404);
+          return respond(response, 200, source);
+        }
+        if (
+          request.method === "GET" &&
+          url.pathname.startsWith("/api/library/asset/")
+        ) {
+          const asset = library.asset(
+            url.pathname.slice("/api/library/asset/".length),
+          );
+          requireValue(asset, "原图暂不可用。", 404);
+          response.writeHead(200, {
+            "Content-Type": asset.mime,
+            "Cache-Control": "private, max-age=86400",
+          });
+          return response.end(asset.content);
+        }
+        if (request.method === "GET" && url.pathname === "/api/library/image") {
+          const asset = library.image(url.searchParams.get("url") || "");
+          requireValue(asset, "原图暂不可用。", 404);
+          response.writeHead(200, {
+            "Content-Type": asset.mime,
+            "Cache-Control": "private, max-age=86400",
+          });
+          return response.end(asset.content);
+        }
+        if (request.method === "GET" && url.pathname === "/api/library/note") {
+          const id = url.searchParams.get("id");
+          requireValue(library.hasSection(id), "资料章节不存在。", 404);
+          return respond(response, 200, library.note(id));
+        }
+        if (request.method === "GET" && url.pathname === "/api/export") {
+          response.setHeader(
+            "Content-Disposition",
+            'attachment; filename="logos-learning-data.json"',
+          );
+          return respond(response, 200, {
+            exportedAt: Date.now(),
+            workspace: readWorkspace(),
+            readingLibrary: library.export(),
+          });
+        }
+        requireValue(request.method === "POST", "不支持的请求方法。", 405);
+        requireValue(
+          request.headers["content-type"]?.startsWith("application/json"),
+          "请求需要使用 JSON。",
+          415,
         );
-        requireValue(section, "这节正文尚未导入，请先查看其他资料。", 404);
-        return respond(response, 200, section);
+        const body = await bodyOf(request);
+        if (multiUser) {
+          if (url.pathname === "/api/account/invites")
+            return respond(
+              response,
+              200,
+              accounts.createInvite(requestUser(), body),
+            );
+          if (url.pathname === "/api/account/invites/revoke")
+            return respond(
+              response,
+              200,
+              accounts.revokeInvite(requestUser(), body.id),
+            );
+          if (url.pathname === "/api/account/users")
+            return respond(
+              response,
+              200,
+              accounts.setDisabled(requestUser(), body.id, body.disabled),
+            );
+          if (url.pathname === "/api/account/password")
+            return respond(
+              response,
+              200,
+              await accounts.changePassword(
+                requestUser(),
+                body.oldPassword,
+                body.newPassword,
+              ),
+            );
+          if (url.pathname === "/api/submissions")
+            return respond(
+              response,
+              202,
+              submissions.create(requestUser(), body),
+            );
+          if (url.pathname === "/api/submissions/retry")
+            return respond(
+              response,
+              202,
+              submissions.retry(requestUser(), body.id),
+            );
+          if (url.pathname === "/api/submissions/review")
+            return respond(
+              response,
+              202,
+              submissions.review(requestUser(), body),
+            );
+        }
+        if (url.pathname === "/api/auth/session") {
+          requireValue(!multiUser && trustedUser, "请使用账号密码登录。", 401);
+          return respond(response, 200, accessSessions.create(trustedUser));
+        }
+        if (url.pathname === "/api/auth/logout") {
+          accessSessions.revoke(bearer);
+          return respond(response, 200, { signedOut: true });
+        }
+        if (url.pathname === "/api/library/note") {
+          requireValue(library.hasSection(body.id), "资料章节不存在。", 404);
+          requireValue(
+            Number.isSafeInteger(body.version) && body.version >= 0,
+            "笔记版本无效。",
+          );
+          return respond(
+            response,
+            200,
+            library.saveNote(
+              body.id,
+              textValue(body.content, "笔记", 30_000, true),
+              body.version,
+            ),
+          );
+        }
+        if (url.pathname === "/api/library/progress") {
+          requireValue(library.hasSection(body.id), "资料章节不存在。", 404);
+          requireValue(typeof body.completed === "boolean", "阅读状态无效。");
+          return respond(
+            response,
+            200,
+            library.complete(body.id, body.completed),
+          );
+        }
+        if (url.pathname === "/api/draft") {
+          const id = draftId(body, readWorkspace(), true);
+          const content = textValue(body.content, "草稿", 20_000, true);
+          requireValue(
+            Number.isSafeInteger(body.version) && body.version >= 0,
+            "草稿版本无效。",
+          );
+          return respond(response, 200, saveDraft(id, content, body.version));
+        }
+        if (url.pathname === "/api/action")
+          return respond(
+            response,
+            200,
+            publicWorkspace(
+              mutateWorkspace((state) => applyAction(state, body)),
+            ),
+          );
+        if (url.pathname === "/api/config") {
+          try {
+            return respond(response, 200, saveConfig(body));
+          } catch (error) {
+            throw new InputError(error.message);
+          }
+        }
+        if (url.pathname === "/api/practice")
+          return await submitAnswer(body, response);
+        if (url.pathname === "/api/interview/start")
+          return respond(response, 200, publicWorkspace(startSession(body)));
+        if (url.pathname === "/api/interview/respond")
+          return await respondToInterview(body, response);
+        if (url.pathname === "/api/interview/end") {
+          requireValue(!busy.has(body.id), "请等待当前回答处理完成。", 409);
+          return respond(
+            response,
+            200,
+            publicWorkspace(
+              mutateWorkspace((state) => {
+                const session = record(state.sessions, body.id, "面试");
+                if (session.status === "active") {
+                  const turn = session.turns.at(-1);
+                  session.endedDraft = readDraft(
+                    "interview:" + session.id + ":" + turn.id,
+                  ).content;
+                  session.status = "completed";
+                  session.endedAt = Date.now();
+                }
+              }),
+            ),
+          );
+        }
+        if (url.pathname === "/api/tutor") {
+          if (body.depth !== undefined)
+            requireValue(
+              ["simple", "standard", "deep"].includes(body.depth),
+              "讲解层次无效。",
+            );
+          const state = readWorkspace();
+          const point = record(state.points, body.pointId, "知识点");
+          requireValue(
+            Array.isArray(body.messages) &&
+              body.messages.length > 0 &&
+              body.messages.length <= 20,
+            "对话长度无效。",
+          );
+          for (const item of body.messages) {
+            requireValue(
+              ["user", "assistant"].includes(item.role),
+              "对话角色无效。",
+            );
+            textValue(item.content, "消息", 10_000);
+          }
+          return await streamResponse(response, async (emit, signal) => {
+            const text = await tutorReply(
+              {
+                point,
+                question: state.questions.find(
+                  (item) => item.pointId === point.id,
+                ),
+                messages: body.messages,
+                depth: body.depth || state.preferences.depth,
+                mastery: learningStats(state).points.get(point.id)?.stage,
+                history: state.attempts.filter(
+                  (item) => item.pointId === point.id,
+                ),
+              },
+              emit,
+              signal,
+            );
+            emit("result", { text });
+          });
+        }
+        throw new InputError("未找到此接口。", 404);
       }
-      if (
-        request.method === "GET" &&
-        url.pathname.startsWith("/api/library/source/")
-      ) {
-        const source = library.document(
-          url.pathname.slice("/api/library/source/".length),
-        );
-        requireValue(source, "这篇正文尚未导入，请先查看其他资料。", 404);
-        return respond(response, 200, source);
-      }
-      if (
-        request.method === "GET" &&
-        url.pathname.startsWith("/api/library/asset/")
-      ) {
-        const asset = library.asset(
-          url.pathname.slice("/api/library/asset/".length),
-        );
-        requireValue(asset, "原图暂不可用。", 404);
-        response.writeHead(200, {
-          "Content-Type": asset.mime,
-          "Cache-Control": "private, max-age=86400",
-        });
-        return response.end(asset.content);
-      }
-      if (request.method === "GET" && url.pathname === "/api/library/image") {
-        const asset = library.image(url.searchParams.get("url") || "");
-        requireValue(asset, "原图暂不可用。", 404);
-        response.writeHead(200, {
-          "Content-Type": asset.mime,
-          "Cache-Control": "private, max-age=86400",
-        });
-        return response.end(asset.content);
-      }
-      if (request.method === "GET" && url.pathname === "/api/library/note") {
-        const id = url.searchParams.get("id");
-        requireValue(library.hasSection(id), "资料章节不存在。", 404);
-        return respond(response, 200, library.note(id));
-      }
-      if (request.method === "GET" && url.pathname === "/api/export") {
-        response.setHeader(
-          "Content-Disposition",
-          'attachment; filename="logos-learning-data.json"',
-        );
-        return respond(response, 200, {
-          exportedAt: Date.now(),
-          workspace: readWorkspace(),
-          readingLibrary: library.export(),
-        });
-      }
-      requireValue(request.method === "POST", "不支持的请求方法。", 405);
       requireValue(
-        request.headers["content-type"]?.startsWith("application/json"),
-        "请求需要使用 JSON。",
-        415,
+        request.method === "GET" || request.method === "HEAD",
+        "不支持的请求方法。",
+        405,
       );
-      const body = await bodyOf(request);
-      if (url.pathname === "/api/auth/session") {
-        requireValue(trustedUser, "登录服务尚未就绪，请稍后重试。", 401);
-        return respond(response, 200, accessSessions.create(trustedUser));
+      const files = {
+        "/app.js": "app.js",
+        "/app.css": "app.css",
+        "/mark.svg": "mark.svg",
+      };
+      const file =
+        files[url.pathname] ||
+        (/^\/assets\/[a-zA-Z0-9_.-]+\.(?:woff2?|ttf)$/.test(url.pathname)
+          ? url.pathname.slice(1)
+          : null) ||
+        (extname(url.pathname) ? null : "index.html");
+      requireValue(file, "未找到文件。", 404);
+      const contents = await readFile(resolve("dist", file)).catch(() => {
+        throw new InputError("应用尚未构建，请运行 npm run build。", 503);
+      });
+      const types = {
+        ".js": "text/javascript",
+        ".css": "text/css",
+        ".svg": "image/svg+xml",
+        ".html": "text/html",
+        ".woff2": "font/woff2",
+        ".woff": "font/woff",
+        ".ttf": "font/ttf",
+      };
+      response.writeHead(200, {
+        "Content-Type":
+          types[extname(file)] +
+          (/\.(?:woff2?|ttf)$/.test(file) ? "" : "; charset=utf-8"),
+        "Cache-Control": file === "index.html" ? "no-store" : "no-cache",
+      });
+      response.end(request.method === "HEAD" ? undefined : contents);
+    } catch (error) {
+      if (response.headersSent) {
+        response.end();
+        return;
       }
-      if (url.pathname === "/api/auth/logout") {
-        accessSessions.revoke(bearer);
-        return respond(response, 200, { signedOut: true });
-      }
-      if (url.pathname === "/api/library/note") {
-        requireValue(library.hasSection(body.id), "资料章节不存在。", 404);
-        requireValue(
-          Number.isSafeInteger(body.version) && body.version >= 0,
-          "笔记版本无效。",
-        );
-        return respond(
-          response,
-          200,
-          library.saveNote(
-            body.id,
-            textValue(body.content, "笔记", 30_000, true),
-            body.version,
-          ),
-        );
-      }
-      if (url.pathname === "/api/library/progress") {
-        requireValue(library.hasSection(body.id), "资料章节不存在。", 404);
-        requireValue(typeof body.completed === "boolean", "阅读状态无效。");
-        return respond(
-          response,
-          200,
-          library.complete(body.id, body.completed),
-        );
-      }
-      if (url.pathname === "/api/draft") {
-        const id = draftId(body, readWorkspace(), true);
-        const content = textValue(body.content, "草稿", 20_000, true);
-        requireValue(
-          Number.isSafeInteger(body.version) && body.version >= 0,
-          "草稿版本无效。",
-        );
-        return respond(response, 200, saveDraft(id, content, body.version));
-      }
-      if (url.pathname === "/api/action")
-        return respond(
-          response,
-          200,
-          publicWorkspace(mutateWorkspace((state) => applyAction(state, body))),
-        );
-      if (url.pathname === "/api/config") {
-        try {
-          return respond(response, 200, saveConfig(body));
-        } catch (error) {
-          throw new InputError(error.message);
-        }
-      }
-      if (url.pathname === "/api/practice")
-        return await submitAnswer(body, response);
-      if (url.pathname === "/api/interview/start")
-        return respond(response, 200, publicWorkspace(startSession(body)));
-      if (url.pathname === "/api/interview/respond")
-        return await respondToInterview(body, response);
-      if (url.pathname === "/api/interview/end") {
-        requireValue(!busy.has(body.id), "请等待当前回答处理完成。", 409);
-        return respond(
-          response,
-          200,
-          publicWorkspace(
-            mutateWorkspace((state) => {
-              const session = record(state.sessions, body.id, "面试");
-              if (session.status === "active") {
-                const turn = session.turns.at(-1);
-                session.endedDraft = readDraft(
-                  "interview:" + session.id + ":" + turn.id,
-                ).content;
-                session.status = "completed";
-                session.endedAt = Date.now();
-              }
-            }),
-          ),
-        );
-      }
-      if (url.pathname === "/api/tutor") {
-        if (body.depth !== undefined)
-          requireValue(
-            ["simple", "standard", "deep"].includes(body.depth),
-            "讲解层次无效。",
-          );
-        const state = readWorkspace();
-        const point = record(state.points, body.pointId, "知识点");
-        requireValue(
-          Array.isArray(body.messages) &&
-            body.messages.length > 0 &&
-            body.messages.length <= 20,
-          "对话长度无效。",
-        );
-        for (const item of body.messages) {
-          requireValue(
-            ["user", "assistant"].includes(item.role),
-            "对话角色无效。",
-          );
-          textValue(item.content, "消息", 10_000);
-        }
-        return await streamResponse(response, async (emit, signal) => {
-          const text = await tutorReply(
-            {
-              point,
-              question: state.questions.find(
-                (item) => item.pointId === point.id,
-              ),
-              messages: body.messages,
-              depth: body.depth || state.preferences.depth,
-              mastery: learningStats(state).points.get(point.id)?.stage,
-              history: state.attempts.filter(
-                (item) => item.pointId === point.id,
-              ),
-            },
-            emit,
-            signal,
-          );
-          emit("result", { text });
-        });
-      }
-      throw new InputError("未找到此接口。", 404);
+      respond(response, error.status || 500, {
+        message:
+          error.public === true ||
+          error instanceof InputError ||
+          error instanceof DraftConflict ||
+          error instanceof ReadingConflict
+            ? error.message
+            : "服务器暂时无法完成操作，请重试。",
+        ...(error instanceof DraftConflict ? { draft: error.draft } : {}),
+        ...(error instanceof ReadingConflict ? { note: error.note } : {}),
+      });
     }
-    requireValue(
-      request.method === "GET" || request.method === "HEAD",
-      "不支持的请求方法。",
-      405,
-    );
-    const files = {
-      "/app.js": "app.js",
-      "/app.css": "app.css",
-      "/mark.svg": "mark.svg",
-    };
-    const file =
-      files[url.pathname] ||
-      (/^\/assets\/[a-zA-Z0-9_.-]+\.(?:woff2?|ttf)$/.test(url.pathname)
-        ? url.pathname.slice(1)
-        : null) ||
-      (extname(url.pathname) ? null : "index.html");
-    requireValue(file, "未找到文件。", 404);
-    const contents = await readFile(resolve("dist", file)).catch(() => {
-      throw new InputError("应用尚未构建，请运行 npm run build。", 503);
-    });
-    const types = {
-      ".js": "text/javascript",
-      ".css": "text/css",
-      ".svg": "image/svg+xml",
-      ".html": "text/html",
-      ".woff2": "font/woff2",
-      ".woff": "font/woff",
-      ".ttf": "font/ttf",
-    };
-    response.writeHead(200, {
-      "Content-Type":
-        types[extname(file)] +
-        (/\.(?:woff2?|ttf)$/.test(file) ? "" : "; charset=utf-8"),
-      "Cache-Control": file === "index.html" ? "no-store" : "no-cache",
-    });
-    response.end(request.method === "HEAD" ? undefined : contents);
-  } catch (error) {
-    if (response.headersSent) {
-      response.end();
-      return;
-    }
-    respond(response, error.status || 500, {
-      message:
-        error instanceof InputError ||
-        error instanceof DraftConflict ||
-        error instanceof ReadingConflict
-          ? error.message
-          : "服务器暂时无法完成操作，请重试。",
-      ...(error instanceof DraftConflict ? { draft: error.draft } : {}),
-      ...(error instanceof ReadingConflict ? { note: error.note } : {}),
-    });
-  }
-});
+  }),
+);
 server.listen(port, host, () =>
   console.log("Logos is ready at http://" + host + ":" + port),
 );
@@ -921,7 +1089,8 @@ server.on("error", (error) => {
 });
 
 function shutdown() {
-  server.close(() => {
+  server.close(async () => {
+    await submissions?.close();
     closeDatabase();
     process.exit(0);
   });

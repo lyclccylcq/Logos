@@ -16,6 +16,8 @@ PR 合并到 `main` 后重新检查并构建，成功后只上传 `dist/` 并发
 
 ## 后端要求
 
+邀请注册模式的账号迁移、网关路由、个人 AI 密钥和多用户完整备份见 [多用户部署说明](../multi-user.md)。该模式通过 `update_release.py --multi-user` 启用；原 Basic 验证仅用于旧管理员一次性初始化，普通账号在应用内登录。
+
 `/etc/logos/logos.env` 保留 `PUBLIC_ORIGIN=https://35.252.204.250`，另加 `PAGES_ORIGIN=https://lyclccylcq.github.io` 和 `LOGOS_AUTH_REQUIRED=1`，不包含 `/Logos/` 路径。Node 应继续只监听回环地址。
 
 `deploy/evolve/public_ip.py` 为该来源和 `/api/*` 配置 CORS。合法来源的 OPTIONS 预检无需登录。Basic 路径验证密码后由 Caddy 覆盖内部身份头；Bearer 路径只适用于 `/api/*`，Caddy 必须移除外部传入的内部身份头，由 Node 核验令牌。数据库仅保存随机令牌的 SHA-256，不保存明文令牌。没有开放跨站 Cookie 或通配符来源；Node 同时检查 API 的来源和目标 Host。应用存活探针不包含业务数据。

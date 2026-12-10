@@ -147,6 +147,16 @@ assert 'header Authorization "Bearer *"' in config
 assert 'header_up -X-Logos-Authenticated-User' in config
 assert 'header_up X-Logos-Authenticated-User {http.auth.user.id}' in config
 assert 'basicauth {' in config
+multi=build_proxy('logos','$2b$12$'+'x'*53,pages_origin='https://frontend.test',multi_user=True)
+assert multi.count('basicauth {') == 1
+assert '@legacy_bootstrap path /api/auth/bootstrap' in multi
+assert 'header_up X-Logos-Authenticated-User {http.auth.user.id}' in multi.split('handle @legacy_bootstrap {')[1].split('\\n\\t\\thandle {')[0]
+default=multi.split('\\n\\t\\thandle {')[-1]
+assert 'basicauth' not in default
+assert 'header_up -X-Logos-Authenticated-User' in default
+assert 'flush_interval -1' in default
+assert 'Access-Control-Allow-Origin "https://frontend.test"' in multi
+assert 'header Content-Type text/event-stream' not in multi
 for value in ['*','https://frontend.test/','https://a.test\\nrespond 200']:
  try:build_proxy('logos','$2b$12$'+'x'*53,pages_origin=value)
  except ValueError:pass
