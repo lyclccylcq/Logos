@@ -88,8 +88,8 @@ export default function Dashboard() {
     <div className="page overview-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">你的学习工作台</div>
-          <h1>今天，理解得更深一点。</h1>
+          <div className="eyebrow">答题与复习</div>
+          <h1>练习总览</h1>
           <p>从一次主动回忆开始，让知识成为自己的答案。</p>
         </div>
         <span className="date-label">
@@ -153,7 +153,7 @@ export default function Dashboard() {
           )}
           <section className="today-section">
             <SectionTitle
-              title="今天的学习计划"
+              title="今天的练习建议"
               detail="优先解决值得投入的下一步"
             />
             <div className="task-grid">

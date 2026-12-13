@@ -18,12 +18,16 @@ import Practice, { Feedback, Review, Mistakes } from "./Practice.jsx";
 import Interview from "./Interview.jsx";
 import Analytics from "./Analytics.jsx";
 import Settings from "./Settings.jsx";
+import StudyHome from "./StudyHome.jsx";
 import "./styles.css";
+import "./study.css";
 
 const navigation = [
+  ["home", "学习首页", "home"],
+  ["plan", "学习计划", "calendar"],
   ["library", "八股资料库", "book"],
-  ["contributions", "提供知识链接", "book"],
-  ["overview", "学习总览", "grid"],
+  ["contributions", "共建资料库", "plus"],
+  ["overview", "练习总览", "grid"],
   ["practice", "主动回忆", "practice"],
   ["interview", "模拟面试", "interview"],
   ["review", "今日复习", "review"],
@@ -31,12 +35,12 @@ const navigation = [
   ["analytics", "学习分析", "chart"],
 ];
 function currentRoute() {
-  const [path, query = ""] = (
-    window.location.hash.slice(1) || "/library"
-  ).split("?");
+  const [path, query = ""] = (window.location.hash.slice(1) || "/home").split(
+    "?",
+  );
   const parts = path.split("/").filter(Boolean);
   return {
-    page: parts[0] || "library",
+    page: parts[0] || "home",
     id: parts[1],
     query: new URLSearchParams(query),
   };
@@ -279,6 +283,9 @@ function App() {
         )}
       </div>
     );
+  const name =
+    state.preferences.displayName || config.user?.username || "个人工作区";
+  const initial = Array.from(name)[0].toUpperCase();
   const title =
     navigation.find((item) => item[0] === route.page)?.[1] ||
     (route.page === "settings" ? "设置" : "AI 配置");
@@ -300,6 +307,10 @@ function App() {
   };
   let page;
   switch (route.page) {
+    case "home":
+    case "plan":
+      page = <StudyHome planning={route.page === "plan"} />;
+      break;
     case "contributions":
       page = <Contributions />;
       break;
@@ -342,7 +353,7 @@ function App() {
           <Empty
             title="这个页面暂时没有内容"
             action={
-              <Button onClick={() => navigate("overview")}>返回学习总览</Button>
+              <Button onClick={() => navigate("home")}>返回学习首页</Button>
             }
           />
         </div>
@@ -369,22 +380,24 @@ function App() {
       >
         <a
           className="brand"
-          href="#/library"
-          aria-label="Logos 八股资料库"
+          href="#/home"
+          aria-label="Logos 学习首页"
           onClick={() => setMobileNav(false)}
         >
           <img src="./mark.svg" alt="" width="31" height="31" />
           <span>Logos</span>
-          <span className="brand-caption">个人版</span>
+          <span className="brand-caption">
+            {config.multiUser ? "小组版" : "个人版"}
+          </span>
         </a>
         <button
           className="workspace-selector"
           onClick={() => navigate("settings")}
         >
-          <span className="workspace-avatar">我</span>
+          <span className="workspace-avatar">{initial}</span>
           <div>
-            <strong>个人工作区</strong>
-            <small>技术面试准备</small>
+            <strong>{name}</strong>
+            <small>{config.multiUser ? "个人工作区" : "技术面试准备"}</small>
           </div>
           <Icon name="down" size={13} />
         </button>
@@ -458,9 +471,7 @@ function App() {
             >
               <Icon name="menu" />
             </button>
-            <span className="topbar-home">
-              {config.user?.username || "个人工作区"}
-            </span>
+            <span className="topbar-home">{name}</span>
             <Icon name="chevron" size={12} />
             <span>{title}</span>
             {isDetail && (
@@ -523,7 +534,7 @@ function App() {
               aria-label="打开个人设置"
               onClick={() => navigate("settings")}
             >
-              我
+              {initial}
             </button>
           </div>
         </header>

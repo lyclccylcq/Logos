@@ -4,6 +4,13 @@ import {
   requestUser,
   setRequestUser,
 } from "./request-user.mjs";
+import {
+  activityByDay,
+  studyCatalog,
+  createPlan,
+  planStatus,
+  studyDay,
+} from "../shared/study.mjs";
 import { submissionStore } from "./submissions.mjs";
 import { readingCatalog } from "./reading-library.mjs";
 import { createServer } from "node:http";
@@ -13,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import {
   readWorkspace,
   mutateWorkspace,
+  mutateAction,
   readConfig,
   saveConfig,
   readDraft,
@@ -213,7 +221,31 @@ function applyAction(state, body) {
       { pointId: id, at: now, source: "personal" },
       ...state.views.filter((item) => item.pointId !== id),
     ];
+  } else if (type === "study-plan") {
+    requireValue(
+      (body.version ?? 0) === (state.planVersion ?? 0),
+      "学习计划已在其他页面更新，请刷新后再试。",
+      409,
+    );
+    if (body.value === null) delete state.studyPlan;
+    else {
+      const plan = createPlan(
+        studyCatalog(library.catalog()),
+        body.value,
+        studyDay(now),
+      );
+      requireValue(plan, "请选择有效的分类、可读的未读节数和 1–365 天的期限。");
+      state.studyPlan = plan;
+    }
+    state.planVersion = (state.planVersion ?? 0) + 1;
   } else if (type === "preferences") {
+    if (body.value?.displayName !== undefined)
+      state.preferences.displayName = textValue(
+        body.value.displayName,
+        "昵称",
+        32,
+        true,
+      ).trim();
     const { theme, depth, reviewSize } = body.value || {};
     if (theme !== undefined) {
       requireValue(["light", "dark", "system"].includes(theme), "主题无效。");
@@ -276,7 +308,7 @@ function applyAction(state, body) {
     state.domains.push({
       id: randomUUID(),
       name,
-      description: "个人知识领域",
+      description: multiUser ? "小组共享领域" : "个人知识领域",
       icon: "folder",
       tone: "indigo",
     });
@@ -768,6 +800,16 @@ const server = createServer((request, response) =>
           return respond(response, 200, publicWorkspace(readWorkspace()));
         if (request.method === "GET" && url.pathname === "/api/config")
           return respond(response, 200, readConfig());
+        if (request.method === "GET" && url.pathname === "/api/study") {
+          const state = publicWorkspace(readWorkspace());
+          return respond(response, 200, {
+            today: studyDay(),
+            ...studyCatalog(library.catalog()),
+            activity: activityByDay(library.activity(), state.attempts),
+            plan: state.studyPlan || null,
+            version: state.planVersion || 0,
+          });
+        }
         if (request.method === "GET" && url.pathname === "/api/library")
           return respond(response, 200, library.catalog());
         if (
@@ -882,6 +924,12 @@ const server = createServer((request, response) =>
               202,
               submissions.create(requestUser(), body),
             );
+          if (url.pathname === "/api/submissions/manuscript")
+            return respond(
+              response,
+              200,
+              submissions.manuscript(requestUser(), body),
+            );
           if (url.pathname === "/api/submissions/retry")
             return respond(
               response,
@@ -922,11 +970,16 @@ const server = createServer((request, response) =>
         if (url.pathname === "/api/library/progress") {
           requireValue(library.hasSection(body.id), "资料章节不存在。", 404);
           requireValue(typeof body.completed === "boolean", "阅读状态无效。");
-          return respond(
-            response,
-            200,
-            library.complete(body.id, body.completed),
-          );
+          const saved = library.complete(body.id, body.completed);
+          if (body.study && body.completed) {
+            const state = readWorkspace();
+            const status = planStatus(
+              studyCatalog(library.catalog()).lessons,
+              state.studyPlan,
+            );
+            saved.nextId = status?.queue[0]?.id || null;
+          }
+          return respond(response, 200, saved);
         }
         if (url.pathname === "/api/draft") {
           const id = draftId(body, readWorkspace(), true);
@@ -941,9 +994,7 @@ const server = createServer((request, response) =>
           return respond(
             response,
             200,
-            publicWorkspace(
-              mutateWorkspace((state) => applyAction(state, body)),
-            ),
+            publicWorkspace(mutateAction(body, applyAction)),
           );
         if (url.pathname === "/api/config") {
           try {

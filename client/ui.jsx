@@ -2,6 +2,10 @@ import { useEffect, useRef } from "react";
 import { STAGES } from "../shared/learning.mjs";
 
 const paths = {
+  home: ["M3 10 12 3 21 10V21H15V14H9V21H3Z"],
+  calendar: [
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4M17 3v4M3 10h18M7 14h2M12 14h2M7 17h2",
+  ],
   grid: ["M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
   book: ["M12 6v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z"],
   practice: ["m14 3 7 7-9 9-8 1 1-8zM13 4l7 7M5 13l6 6"],

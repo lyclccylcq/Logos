@@ -24,7 +24,12 @@ const extra = [
   ["engineering", "设计模式与工程质量"],
 ];
 export default function Contributions() {
-  const { config } = useWorkspace();
+  const { config, notify } = useWorkspace();
+  const [writing, setWriting] = useState(false),
+    [title, setTitle] = useState(""),
+    [markdown, setMarkdown] = useState("");
+  const [category, setCategory] = useState("java"),
+    [level, setLevel] = useState(1);
   const [url, setUrl] = useState(""),
     [rights, setRights] = useState(false),
     [jobs, setJobs] = useState([]),
@@ -82,50 +87,158 @@ export default function Contributions() {
     <div className="page contributions-page">
       <div className="page-heading">
         <div>
-          <h1>提供知识链接</h1>
+          <h1>共建资料库</h1>
           <p>完整技术正文进入小组共享资料库，学习记录仍属于各自账号。</p>
         </div>
       </div>
       <section className="panel settings-section">
+        <div className="segmented">
+          <button
+            type="button"
+            className={!writing ? "active" : ""}
+            onClick={() => {
+              setWriting(false);
+              setRights(false);
+            }}
+          >
+            提供知识链接
+          </button>
+          <button
+            type="button"
+            className={writing ? "active" : ""}
+            onClick={() => {
+              setWriting(true);
+              setRights(false);
+            }}
+          >
+            撰写补充资料
+          </button>
+        </div>
         <form
           className="form-stack"
           onSubmit={(e) => {
             e.preventDefault();
             act(async () => {
+              if (writing) {
+                const result = await api("submissions/manuscript", {
+                  title,
+                  markdown,
+                  subjectId: category,
+                  stage: level,
+                  rightsConfirmed: rights,
+                });
+                notify(
+                  result.duplicate
+                    ? "这篇正文已在共享库中，已打开原有章节。"
+                    : "补充资料已发布到共享库",
+                );
+                navigate("library/" + result.firstId);
+                return;
+              }
               await api("submissions", { url, rightsConfirmed: rights });
               setUrl("");
               setRights(false);
             });
           }}
         >
-          <Field
-            label="文章或 GitHub 地址"
-            hint="支持公开网页、Markdown、GitHub 仓库或目录；仓库逐篇处理，单次最多 100 篇。"
-          >
-            <input
-              type="url"
-              required
-              value={url}
-              maxLength={2000}
-              placeholder="https://…"
-              onChange={(e) => setUrl(e.target.value)}
-            />
-          </Field>
-          <p>
-            分类分析使用你配置的模型，费用由你的服务提供商结算。正文、代码和表格保留，自动分类单独标注；文章中的外部参考链接保留供核对。
-          </p>
-          {!config.configured && (
-            <p className="contribution-warning">
-              尚未配置 AI；可以先提交，任务会等待你
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => navigate("ai")}
+          {writing ? (
+            <>
+              <Field label="资料标题">
+                <input
+                  required
+                  maxLength={150}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </Field>
+              <div className="study-fields">
+                <Field label="知识分类">
+                  <select
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      setLevel(1);
+                    }}
+                  >
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="学习阶段">
+                  <select
+                    value={level}
+                    onChange={(e) => setLevel(Number(e.target.value))}
+                  >
+                    {(
+                      subjects.find((s) => s.id === category)?.stages ||
+                      [
+                        "概念入门",
+                        "基本原理",
+                        "关键机制",
+                        "实战与排查",
+                        "实现与边界",
+                      ].map((title, i) => ({ id: i + 1, title }))
+                    ).map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.id} · {s.title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <Field
+                label="正文"
+                hint="支持 Markdown。按标题拆分章节，代码与表格完整保留。请勿写入个人笔记或密钥。"
               >
-                配置自己的 API
-              </button>
-              。
-            </p>
+                <textarea
+                  rows={10}
+                  placeholder="写下概念、例子和问题…"
+                  required
+                  maxLength={60000}
+                  value={markdown}
+                  onChange={(e) => setMarkdown(e.target.value)}
+                />
+              </Field>
+              <p>
+                直接发布至小组资料库，按你选择的分类和学习阶段编排，无需调用
+                AI。
+              </p>
+            </>
+          ) : (
+            <>
+              <Field
+                label="文章或 GitHub 地址"
+                hint="支持公开网页、Markdown、GitHub 仓库或目录；仓库逐篇处理，单次最多 100 篇。"
+              >
+                <input
+                  type="url"
+                  required
+                  value={url}
+                  maxLength={2000}
+                  placeholder="https://…"
+                  onChange={(e) => setUrl(e.target.value)}
+                />
+              </Field>
+              <p>
+                分类分析使用你配置的模型，费用由你的服务提供商结算。正文、代码和表格保留，自动分类单独标注；文章中的外部参考链接保留供核对。
+              </p>
+              {!config.configured && (
+                <p className="contribution-warning">
+                  尚未配置 AI；可以先提交，任务会等待你
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => navigate("ai")}
+                  >
+                    配置自己的 API
+                  </button>
+                  。
+                </p>
+              )}
+            </>
           )}
           <label className="contribution-consent">
             <input
@@ -137,11 +250,27 @@ export default function Contributions() {
             我确认有权将此内容在受邀小组内共享。
           </label>
           <Button type="submit" variant="primary" busy={busy}>
-            提交并采集
+            {writing ? "发布到共享库" : "提交并采集"}
           </Button>
         </form>
       </section>
       <ErrorNotice message={error} />
+      {catalog?.sources.some((s) => s.submittedBy) && (
+        <section className="panel settings-section">
+          <h2>小组补充资料</h2>
+          {catalog.sources
+            .filter((s) => s.submittedBy)
+            .reverse()
+            .map((s) => (
+              <div className="account-list-row" key={s.id}>
+                <a href={"#/library/" + s.sectionIds[0]}>{s.title}</a>
+                <span>
+                  @{s.submittedBy} · {s.sectionIds.length} 节
+                </span>
+              </div>
+            ))}
+        </section>
+      )}
       <h2>我的采集任务</h2>
       {!jobs.length && <p>还没有提交过链接。</p>}
       {jobs.map((job) => (

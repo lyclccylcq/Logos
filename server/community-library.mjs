@@ -78,8 +78,10 @@ export function communityLibrary(database, base) {
           sourceId: s.id,
           status: "community",
           url: s.url,
-          reason:
-            "用户授权在受邀小组内共享的完整原文；自动分类与原文分别保留。",
+          manual: s.manual,
+          reason: s.manual
+            ? "小组成员发布的补充资料，按作者选择的分类收录。"
+            : "用户授权在受邀小组内共享的完整原文；自动分类与原文分别保留。",
         })),
       ],
     };

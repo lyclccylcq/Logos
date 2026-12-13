@@ -215,7 +215,6 @@ export function submissionStore(database, base, dependencies) {
         ))
     )
       throw new Error("章节阶段未完整覆盖原文，请重试或人工归类。");
-    const sourceId = "shared-" + hash(reference.url).slice(0, 24);
     const images = await imageArchive(
       body.markdown,
       reference,
@@ -223,9 +222,43 @@ export function submissionStore(database, base, dependencies) {
     );
     if (accounts.byId(actor.id)?.disabled)
       throw new Error("账号已停用，已停止共享入库。");
+    controller.signal.throwIfAborted();
+    const result = publish({
+      actor,
+      reference,
+      body,
+      parts,
+      decision,
+      images,
+      reviewed: item.review,
+    });
+    database
+      .prepare(
+        "UPDATE submission_items SET status=?,reason=?,source_id=? WHERE id=?",
+      )
+      .run(
+        result.duplicate ? "duplicate" : "imported",
+        decision.reason.slice(0, 800),
+        result.sourceId,
+        item.id,
+      );
+  }
+  function publish({
+    actor,
+    reference,
+    body,
+    parts,
+    decision,
+    images,
+    reviewed,
+    manual = false,
+  }) {
+    const levels = decision.sections;
+    const sourceId = "shared-" + hash(reference.url).slice(0, 24);
     const source = {
       id: sourceId,
       title: body.title,
+      ...(manual ? { manual: true } : {}),
       url: reference.url,
       kind: "community",
       repository: reference.repository || "用户共享 · " + actor.username,
@@ -240,11 +273,15 @@ export function submissionStore(database, base, dependencies) {
       lineCount: body.markdown.split("\n").length,
       retainedRanges: [{ start: 1, end: body.markdown.split("\n").length }],
       excludedRanges: [],
-      rights: "提交者确认有权在受邀小组内共享；来源许可仍以原站为准。",
+      rights: manual
+        ? "成员提供的补充资料，仅供受邀小组学习。"
+        : "提交者确认有权在受邀小组内共享；来源许可仍以原站为准。",
       submittedBy: actor.username,
       extraction: body.extraction,
       resolution: "community",
-      note: "正文完整保存；分类依据为目录与正文样本，未用模型摘要替换原文。",
+      note: manual
+        ? "成员按学习阶段手动归类，完整保留提交的正文。"
+        : "正文完整保存；分类依据为目录与正文样本，未用模型摘要替换原文。",
       unavailableFigures: images.missing.length,
     };
     const sections = parts.map((p, index) => ({
@@ -270,7 +307,7 @@ export function submissionStore(database, base, dependencies) {
       sha256: hash(p.markdown),
       notes: [
         {
-          kind: item.review ? "提交者人工分类" : "自动分类 · 待核对",
+          kind: reviewed ? "提交者人工分类" : "自动分类 · 待核对",
           text: decision.reason.slice(0, 800),
         },
         ...(images.missing.length
@@ -283,18 +320,8 @@ export function submissionStore(database, base, dependencies) {
           : []),
       ],
     }));
-    controller.signal.throwIfAborted();
     const result = shared.publish(source, sections, actor.id, images.assets);
-    database
-      .prepare(
-        "UPDATE submission_items SET status=?,reason=?,source_id=? WHERE id=?",
-      )
-      .run(
-        result.duplicate ? "duplicate" : "imported",
-        decision.reason.slice(0, 800),
-        result.sourceId,
-        item.id,
-      );
+    return { ...result, firstId: source.sectionIds[0] };
   }
   async function process(job) {
     const actor = accounts.byId(job.user_id);
@@ -427,6 +454,51 @@ export function submissionStore(database, base, dependencies) {
         .map((r) => detail(actor, r.id));
     },
     detail,
+    manuscript(actor, { title, markdown, subjectId, stage, rightsConfirmed }) {
+      if (rightsConfirmed !== true)
+        fail("发布前请确认可在受邀小组内共享此内容。");
+      if (
+        typeof title !== "string" ||
+        !title.trim() ||
+        title.length > 150 ||
+        typeof markdown !== "string" ||
+        !markdown.trim() ||
+        markdown.length > 60000
+      )
+        fail("请填写标题和正文，标题最多 150 字，正文最多 60000 字。");
+      const subject = [...base.subjects, ...additionalSubjects].find(
+        (s) => s.id === subjectId,
+      );
+      if (!subject?.stages.some((s) => s.id === stage))
+        fail("请选择有效的分类和阶段。");
+      const parts = splitArticle(markdown);
+      if (parts.length > 200) fail("每次最多可发布 200 节，请按专题分篇发布。");
+      if (parts.length === 1) parts[0].title = title.trim();
+      const digest = hash(markdown);
+      return publish({
+        actor,
+        manual: true,
+        reviewed: true,
+        parts,
+        reference: {
+          url: "urn:logos:article:" + digest,
+          repository: "小组补充 · " + actor.username,
+        },
+        body: {
+          title: title.trim(),
+          markdown,
+          rawSha256: digest,
+          bodySha256: digest,
+          extraction: "markdown",
+        },
+        decision: {
+          subjectId,
+          stage,
+          reason: "作者在发布时选择了分类和学习阶段。",
+        },
+        images: { missing: [], assets: [] },
+      });
+    },
     create(actor, { url, rightsConfirmed }) {
       if (rightsConfirmed !== true)
         fail("提交前请确认可在受邀小组内共享此内容。");

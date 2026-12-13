@@ -6,6 +6,7 @@ import PracticeLibrary from "./PracticeLibrary.jsx";
 import ReadingMarkdown from "./ReadingMarkdown.jsx";
 import { markdownHeadings } from "../shared/reading-markdown.mjs";
 import "./reading.css";
+import { studyCatalog, planStatus } from "../shared/study.mjs";
 import { relatedReading } from "../shared/reading-entry.mjs";
 
 const subjectPath = (id) => "library?subject=" + id;
@@ -17,7 +18,7 @@ const scrollTo = (id) =>
   document
     .getElementById(id)
     ?.scrollIntoView({ behavior: "smooth", block: "start" });
-function NoteEditor({ id }) {
+function NoteEditor({ id, onDirty }) {
   const { notify } = useWorkspace();
   const [saved, setSaved] = useState(null),
     [text, setText] = useState(""),
@@ -42,6 +43,9 @@ function NoteEditor({ id }) {
       active = false;
     };
   }, [id]);
+  useEffect(() => {
+    onDirty(Boolean(saved && saved.content !== text));
+  }, [saved, text, onDirty]);
   async function save() {
     setBusy(true);
     setError("");
@@ -130,7 +134,20 @@ function Annotations({ notes }) {
     )
   );
 }
-export function Reader({ id, catalog, onProgress }) {
+export function Reader({
+  id,
+  catalog,
+  onProgress,
+  study = false,
+  plan,
+  notify,
+}) {
+  const [dirty, setDirty] = useState(false);
+  const daily = useMemo(
+    () =>
+      study && plan ? planStatus(studyCatalog(catalog).lessons, plan) : null,
+    [study, catalog, plan],
+  );
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -186,11 +203,23 @@ export function Reader({ id, catalog, onProgress }) {
           ),
     [data],
   );
-  async function toggle() {
+  async function toggle(advance = false) {
     setBusy(true);
     try {
-      await api("library/progress", { id, completed: !completed });
-      onProgress(id, !completed);
+      setError("");
+      const result = await api("library/progress", {
+        id,
+        completed: advance || !completed,
+        study: advance,
+      });
+      onProgress(id, result.completed);
+      if (advance) {
+        if (result.nextId) navigate("library/" + result.nextId + "?study=1");
+        else {
+          notify(daily ? "今日阅读任务已完成" : "已记录本节学习");
+          navigate("home");
+        }
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -217,6 +246,27 @@ export function Reader({ id, catalog, onProgress }) {
     : [];
   return (
     <div className="page reading-page">
+      {study && !fullSource && (
+        <div className="study-reader">
+          <button disabled={dirty} onClick={() => navigate("home")}>
+            <Icon name="home" size={15} /> 学习首页
+          </button>
+          <span>
+            {daily?.queue.length
+              ? "今日计划 · 已完成 " +
+                daily.todayDone +
+                " / " +
+                daily.goal +
+                " 节"
+              : daily?.unread.length
+                ? "提前学习"
+                : "今日学习"}
+          </span>
+          <button disabled={dirty} onClick={() => navigate("plan")}>
+            学习计划 <Icon name="chevron" size={14} />
+          </button>
+        </div>
+      )}
       <div className="reading-breadcrumb">
         <button onClick={() => navigate("library")}>八股资料库</button>
         <span>/</span>
@@ -257,7 +307,7 @@ export function Reader({ id, catalog, onProgress }) {
           <span>
             {characters(parts.reduce((n, p) => n + p.markdown.length, 0))}
           </span>
-          {!foundation && (
+          {!foundation && !source.manual && (
             <a
               href={
                 source.url +
@@ -386,10 +436,24 @@ export function Reader({ id, catalog, onProgress }) {
           {!fullSource && (
             <>
               <div className="reading-end">
+                {study && (
+                  <Button
+                    icon="check"
+                    variant="primary"
+                    disabled={busy || dirty}
+                    onClick={() => toggle(true)}
+                  >
+                    {completed
+                      ? "继续学习"
+                      : daily && daily.queue.length > 1
+                        ? "完成并学习下一节"
+                        : "完成并返回首页"}
+                  </Button>
+                )}
                 <Button
                   icon="check"
-                  variant={completed ? "secondary" : "primary"}
-                  onClick={toggle}
+                  variant={completed || study ? "secondary" : "primary"}
+                  onClick={() => toggle()}
                   disabled={busy}
                 >
                   {completed
@@ -398,9 +462,13 @@ export function Reader({ id, catalog, onProgress }) {
                       ? "标记本课已读"
                       : "标记本节已读"}
                 </Button>
-                <span>阅读状态保存在服务器</span>
+                <span>
+                  {dirty && study
+                    ? "请先保存笔记再继续"
+                    : "阅读状态保存在服务器"}
+                </span>
               </div>
-              <NoteEditor key={id} id={id} />
+              <NoteEditor key={id} id={id} onDirty={setDirty} />
               <nav className="reading-pagination" aria-label="学习顺序">
                 {meta.previousId ? (
                   <button
@@ -470,11 +538,13 @@ export function Reader({ id, catalog, onProgress }) {
               <>
                 {source.rights}
                 <br />
-                {source.commit
-                  ? "原文提交：" + source.commit.slice(0, 8)
-                  : "公开备份快照，原始链接与版本说明见文前旁注。"}
+                {source.manual
+                  ? "成员投稿 · " + source.submittedBy
+                  : source.commit
+                    ? "原文提交：" + source.commit.slice(0, 8)
+                    : "公开备份快照，原始链接与版本说明见文前旁注。"}
                 <br />
-                整理与旁注：{catalog.reviewedAt}
+                {!source.submittedBy && "整理与旁注：" + catalog.reviewedAt}
               </>
             )}
           </div>
@@ -627,9 +697,15 @@ function SourceCoverage({ catalog }) {
                   {row.line ? ` · README 第 ${row.line} 行` : ""}
                 </small>
                 <p>{row.reason}</p>
-                <a href={row.url} target="_blank" rel="noopener noreferrer">
-                  核对仓库入口 ↗
-                </a>
+                {row.manual ? (
+                  <a href={"#/library/source-" + row.sourceId}>
+                    阅读补充资料 ↗
+                  </a>
+                ) : (
+                  <a href={row.url} target="_blank" rel="noopener noreferrer">
+                    核对仓库入口 ↗
+                  </a>
+                )}
               </div>
               <span
                 className={
@@ -660,7 +736,7 @@ export default function Library({ pointId, query }) {
     [search, setSearch] = useState(""),
     [results, setResults] = useState(null),
     [searching, setSearching] = useState(false);
-  const { state } = useWorkspace();
+  const { state, notify } = useWorkspace();
   const load = useCallback(() => {
     setError("");
     return api("library")
@@ -746,7 +822,7 @@ export default function Library({ pointId, query }) {
   ) {
     const point = pointId && state.points.find((p) => p.id === pointId);
     const source = point?.sources?.find((s) => s.kind === "repository");
-    if (point && catalog && view !== "cards") {
+    if (point && !point.sharedBy && catalog && view !== "cards") {
       const reading = relatedReading(
         point,
         catalog,
@@ -764,7 +840,7 @@ export default function Library({ pointId, query }) {
       <>
         <div className="reading-legacy-notice">
           <span>
-            这里是练习卡片与个人编辑。完整课程、系列原文和覆盖清单在学习资料库。
+            这里是练习卡片。完整课程、系列原文和覆盖清单在学习资料库。
           </span>
           <Button
             onClick={() =>
@@ -810,13 +886,16 @@ export default function Library({ pointId, query }) {
       <Reader
         key={pointId}
         id={pointId}
+        study={query.get("study") === "1"}
+        plan={state.studyPlan}
+        notify={notify}
         catalog={catalog}
         onProgress={(id, completed) =>
           setCatalog((value) => ({
             ...value,
             progress: [
               ...value.progress.filter((row) => row.id !== id),
-              { id, completed },
+              { id, completed, updatedAt: Date.now() },
             ],
           }))
         }

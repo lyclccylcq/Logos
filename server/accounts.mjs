@@ -253,7 +253,7 @@ export function accountStore(database, sessions, now = Date.now) {
         .prepare("SELECT password_hash FROM users WHERE id=?")
         .get(actor.id);
       if (!(await passwordMatches(oldPassword, row?.password_hash)))
-        fail("原密码不正确。", 401);
+        fail("原密码不正确。", 400);
       const hash = await passwordHash(newPassword);
       database.exec("BEGIN IMMEDIATE");
       try {
