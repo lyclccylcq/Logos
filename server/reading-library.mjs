@@ -1,3 +1,4 @@
+import { studyDay } from "../shared/study.mjs";
 import { communityLibrary } from "./community-library.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
@@ -271,6 +272,21 @@ export class ReadingConflict extends Error {
     this.note = note;
   }
 }
+// Created per personal database. Backfill only genuine completed readings from
+// before the log was introduced. Later unmarks leave past days intact.
+const initializedLogs = new WeakSet();
+function readingLog(db) {
+  if (!initializedLogs.has(db)) {
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS reading_log (day TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(day,id))",
+    );
+    db.exec(
+      "INSERT OR IGNORE INTO reading_log SELECT date(updated_at/1000,'unixepoch','+8 hours'),id FROM reading_progress WHERE completed=1",
+    );
+    initializedLogs.add(db);
+  }
+  return db;
+}
 export function readingStore(database, { personal = () => database } = {}) {
   const community = communityLibrary(database, readingCatalog);
   let previous, compiled;
@@ -473,18 +489,41 @@ export function readingStore(database, { personal = () => database } = {}) {
         throw error;
       }
     },
-    complete(id, value) {
+    activity() {
+      return readingLog(personal())
+        .prepare("SELECT day,id FROM reading_log ORDER BY day,id")
+        .all();
+    },
+    complete(id, value, now = Date.now()) {
       const database = personal();
       check(exists(id), "progress target");
-      database
-        .prepare(
-          "INSERT INTO reading_progress (id,completed,updated_at) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET completed=excluded.completed,updated_at=excluded.updated_at",
-        )
-        .run(id, value ? 1 : 0, Date.now());
-      return { id, completed: value };
+      readingLog(database);
+      database.exec("BEGIN IMMEDIATE");
+      try {
+        const changed = database
+          .prepare(
+            "INSERT INTO reading_progress (id,completed,updated_at) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET completed=excluded.completed,updated_at=excluded.updated_at WHERE reading_progress.completed<>excluded.completed",
+          )
+          .run(id, value ? 1 : 0, now);
+        if (changed.changes) {
+          database
+            .prepare(
+              value
+                ? "INSERT OR IGNORE INTO reading_log(day,id) VALUES(?,?)"
+                : "DELETE FROM reading_log WHERE day=? AND id=?",
+            )
+            .run(studyDay(now), id);
+        }
+        database.exec("COMMIT");
+        return { id, completed: value };
+      } catch (error) {
+        database.exec("ROLLBACK");
+        throw error;
+      }
     },
     export() {
       return {
+        activity: this.activity(),
         version: catalog.version,
         catalog: snapshot(),
         foundations: foundationMetadata.map((item) =>

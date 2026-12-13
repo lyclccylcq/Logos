@@ -1,3 +1,4 @@
+import { subjectPath } from "../shared/study.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { foundationPlan } from "../content/foundations/index.mjs";
@@ -47,16 +48,7 @@ export const foundationDocument = (id) => documents.get(id) || null;
 export function curriculumWithFoundations(catalog) {
   const links = new Map();
   for (const subject of catalog.subjects) {
-    const path = subject.stages.flatMap((stage) => [
-      ...foundationMetadata.filter(
-        (item) => item.subjectId === subject.id && item.stage === stage.id,
-      ),
-      ...catalog.sections
-        .filter(
-          (item) => item.subjectId === subject.id && item.stage === stage.id,
-        )
-        .sort((a, b) => a.sequence - b.sequence),
-    ]);
+    const path = subjectPath(subject, foundationMetadata, catalog.sections);
     path.forEach((item, index) =>
       links.set(item.id, {
         previousId: path[index - 1]?.id || null,

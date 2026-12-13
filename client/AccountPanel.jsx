@@ -3,7 +3,8 @@ import { api } from "./api.js";
 import { useWorkspace } from "./context.jsx";
 import { Button, Field, ErrorNotice } from "./ui.jsx";
 export default function AccountPanel() {
-  const { config } = useWorkspace();
+  const { config, state, action, notify } = useWorkspace();
+  const [name, setName] = useState(state.preferences.displayName || "");
   const [invites, setInvites] = useState([]),
     [users, setUsers] = useState([]),
     [issued, setIssued] = useState(null);
@@ -11,6 +12,20 @@ export default function AccountPanel() {
     [next, setNext] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const inviteLink = issued
+    ? new URL(
+        "#/join?invite=" + encodeURIComponent(issued.code),
+        new URL("./", window.location.href),
+      ).href
+    : "";
+  async function copy(value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      notify("已复制到剪贴板");
+    } catch {
+      setError("请手动选择并复制邀请链接或邀请码。");
+    }
+  }
   const admin = config.user?.role === "admin";
   async function refresh() {
     if (admin) {
@@ -44,6 +59,32 @@ export default function AccountPanel() {
         {admin ? "管理员 · 可创建邀请和管理小组成员" : "受邀成员"}
         。学习记录、草稿、笔记与 AI 配置独立保存。
       </p>
+      <form
+        className="form-stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          act(async () => {
+            await action({ type: "preferences", value: { displayName: name } });
+            notify("个人资料已保存");
+          });
+        }}
+      >
+        <Field
+          label="工作区昵称"
+          hint="留空时显示登录名。共享资料使用登录名署名。"
+        >
+          <input
+            value={name}
+            maxLength={32}
+            autoComplete="nickname"
+            onChange={(e) => setName(e.target.value)}
+            placeholder={config.user.username}
+          />
+        </Field>
+        <Button type="submit" busy={busy}>
+          保存个人资料
+        </Button>
+      </form>
       <form
         className="form-stack"
         onSubmit={(e) => {
@@ -89,8 +130,8 @@ export default function AccountPanel() {
         <div className="account-invites">
           <h3>邀请注册</h3>
           <p>
-            默认邀请码 7
-            天有效，仅可注册一个账号；撤销不会删除已注册成员的数据。
+            把链接发给受邀成员，由对方设置用户名和密码。链接 7
+            天有效，每个链接只能注册一个账号。
           </p>
           <Button
             busy={busy}
@@ -98,21 +139,16 @@ export default function AccountPanel() {
               act(async () => setIssued(await api("account/invites", {})))
             }
           >
-            创建邀请码
+            创建邀请链接
           </Button>
           {issued && (
             <div className="issued-invite">
-              <p>邀请码仅显示一次，请复制后交给受邀者。</p>
-              <code>{issued.code}</code>
-              <Button
-                onClick={() =>
-                  navigator.clipboard
-                    .writeText(issued.code)
-                    .catch(() => setError("请手动复制邀请码。"))
-                }
-              >
-                复制邀请码
+              <p>链接仅显示一次，请私下发送给受邀者。</p>
+              <code>{inviteLink}</code>
+              <Button variant="primary" onClick={() => copy(inviteLink)}>
+                复制邀请链接
               </Button>
+              <Button onClick={() => copy(issued.code)}>仅复制邀请码</Button>
             </div>
           )}
           {invites.map((i) => (
@@ -125,7 +161,10 @@ export default function AccountPanel() {
               <Button
                 disabled={busy || i.revoked || i.uses >= i.maxUses}
                 onClick={() =>
-                  act(() => api("account/invites/revoke", { id: i.id }))
+                  act(async () => {
+                    await api("account/invites/revoke", { id: i.id });
+                    if (issued?.id === i.id) setIssued(null);
+                  })
                 }
               >
                 撤销

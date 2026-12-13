@@ -75,7 +75,14 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     "CREATE TABLE workspace(id INTEGER PRIMARY KEY,content TEXT); CREATE TABLE ai_settings(id INTEGER PRIMARY KEY,content TEXT); CREATE TABLE drafts(id TEXT PRIMARY KEY,content TEXT,version INTEGER,updated_at INTEGER)",
   );
   const old = initialWorkspace();
-  old.notes = { hashmap: "owner-private-note" };
+  const oldId = "abc12345-1234-4321-8123-0123456789ab";
+  old.points.push({
+    ...old.points[0],
+    id: oldId,
+    title: "Earlier addition",
+    internal: "private-field",
+  });
+  old.notes = { hashmap: "owner-private-note", [oldId]: "old-private-note" };
   old.mastery = { hashmap: { stage: "solid", updatedAt: 1 } };
   fixture.prepare("INSERT INTO workspace VALUES(1,?)").run(JSON.stringify(old));
   fixture.close();
@@ -303,6 +310,183 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     }
     assert.equal(job.status, "needs_attention");
     assert.equal(job.imported, 0);
+    assert.equal((await api("study")).status, 401);
+    const oldWorkspace = (await api("workspace", owner)).value;
+    assert.ok(oldWorkspace.privateCards.some((item) => item.id === oldId));
+    assert.ok(
+      !(await api("workspace", a.token)).value.points.some(
+        (item) => item.id === oldId,
+      ),
+    );
+    const release = {
+      type: "card-publish",
+      id: oldId,
+      version: oldWorkspace.revision,
+    };
+    assert.equal((await api("action", b.token, release)).status, 404);
+    const published = await api("action", owner, release);
+    assert.equal(published.status, 200, published.value.message);
+    assert.equal(published.value.notes[oldId], "old-private-note");
+    assert.equal(
+      published.value.points.filter((p) => p.id === oldId).length,
+      1,
+    );
+    const group = (await api("workspace", a.token)).value;
+    assert.equal(
+      group.points.find((p) => p.id === oldId).title,
+      "Earlier addition",
+    );
+    assert.equal(group.points.find((p) => p.id === oldId).internal, undefined);
+    assert.equal(group.notes[oldId], undefined);
+    const asAlice = (path, body) => api(path, a.token, body);
+    const asBob = (path, body) => api(path, b.token, body);
+    const publish = {
+      title: "Shared text",
+      subjectId: "os",
+      stage: 1,
+      markdown:
+        "## First lesson\n\nA complete example.\n\n## Second lesson\n\n|Header|\n|---|\n|Row|\n",
+    };
+    assert.equal(
+      (await asAlice("submissions/manuscript", publish)).status,
+      400,
+    );
+    publish.rightsConfirmed = true;
+    assert.equal(
+      (await asAlice("submissions/manuscript", { ...publish, stage: 9 }))
+        .status,
+      400,
+    );
+    const article = await asAlice("submissions/manuscript", publish);
+    assert.equal(article.status, 200);
+    assert.equal(
+      (await asBob("submissions/manuscript", publish)).value.duplicate,
+      true,
+    );
+    const copy = (await asBob("library/source/" + article.value.sourceId))
+      .value;
+    assert.equal(copy.submittedBy, "alice");
+    assert.equal(
+      copy.sections.map((s) => s.markdown).join(""),
+      publish.markdown,
+    );
+    assert.equal(
+      (await asBob("library/section/" + article.value.firstId)).value.title,
+      "First lesson",
+    );
+    const ids = copy.sections.map((s) => s.id);
+    const planRequest = {
+      type: "study-plan",
+      value: { subjectIds: ["os"], days: 1, count: 2, ids: ["forged"] },
+    };
+    assert.equal(
+      (
+        await asAlice("action", {
+          ...planRequest,
+          value: { ...planRequest.value, count: 3 },
+        })
+      ).status,
+      400,
+    );
+    const saved = (await asAlice("action", planRequest)).value;
+    assert.deepEqual(saved.studyPlan.ids, ids);
+    assert.equal((await asAlice("action", planRequest)).status, 409);
+    assert.equal((await asBob("study")).value.plan, null);
+    assert.deepEqual((await asBob("study")).value.activity, {});
+    const progress = { id: ids[0], completed: true, study: true };
+    assert.equal(
+      (await asAlice("library/progress", progress)).value.nextId,
+      ids[1],
+    );
+    await asAlice("library/progress", progress);
+    const study = (await asAlice("study")).value;
+    assert.equal(
+      study.activity[study.today].ids.filter((id) => id === ids[0]).length,
+      1,
+    );
+    assert.equal(
+      (await asAlice("library/progress", { ...progress, id: ids[1] })).value
+        .nextId,
+      null,
+    );
+    assert.equal(
+      (await asBob("study")).value.lessons.find((l) => l.id === ids[0])
+        .completedOn,
+      null,
+    );
+    const cards = async (body) => {
+      const result = await asAlice("action", body);
+      assert.equal(result.status, 200, result.value.message);
+      return result.value;
+    };
+    const domain = (
+      await cards({ type: "domain-add", name: "Extra domain" })
+    ).domains.at(-1);
+    const topic = (
+      await cards({
+        type: "topic-add",
+        domainId: domain.id,
+        name: "Extra topic",
+      })
+    ).topics.at(-1);
+    const added = await cards({
+      type: "point-add",
+      topicId: topic.id,
+      title: "Extra point",
+      summary: "Definition",
+      question: "Sample?",
+      reference: "Full example",
+      notes: "alice-private",
+    });
+    const point = added.points.at(-1),
+      question = added.questions.at(-1);
+    assert.equal(point.sharedBy, "alice");
+    assert.equal(point.canEdit, true);
+    assert.equal(question.pointId, point.id);
+    await cards({
+      type: "note",
+      id: point.id,
+      value: "alice-private-note-on-shared-point",
+    });
+    await cards({
+      type: "preferences",
+      value: { displayName: "alice-private-display" },
+    });
+    const other = (await asBob("workspace")).value;
+    assert.equal(other.points.at(-1).id, point.id);
+    assert.equal(other.points.at(-1).canEdit, false);
+    assert.equal(other.notes[point.id], undefined);
+    assert.equal(other.preferences.displayName, undefined);
+    const change = {
+      type: "question-edit",
+      id: question.id,
+      pointId: point.id,
+      text: "Updated question",
+      reference: "Updated reference",
+      version: 0,
+    };
+    assert.equal((await asBob("action", change)).status, 403);
+    await cards(change);
+    assert.equal((await asAlice("action", change)).status, 409);
+    assert.equal(
+      (await asBob("workspace")).value.questions.at(-1).text,
+      "Updated question",
+    );
+    assert.equal(
+      (
+        await asBob("action", {
+          type: "question-add",
+          pointId: point.id,
+          text: "Follow-up",
+          reference: "Answer",
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      (await api("workspace", owner)).value.questions.at(-1).sharedBy,
+      "bobby",
+    );
     const exported = JSON.stringify((await api("export", b.token)).value);
     assert.ok(
       !exported.includes("owner-private-note") &&
@@ -326,6 +510,22 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       (await api("workspace", owner)).value.notes.hashmap,
       "owner-private-note",
     );
+    const restored = (await api("study", resumed.token)).value;
+    assert.deepEqual(restored.plan.ids, ids);
+    assert.ok(restored.activity[study.today].ids.includes(ids[1]));
+    const again = (await api("workspace", resumed.token)).value;
+    assert.equal(again.points.filter((p) => p.id === point.id).length, 1);
+    assert.equal(again.preferences.displayName, "alice-private-display");
+    assert.equal(again.notes[point.id], "alice-private-note-on-shared-point");
+    const stopped = await api("action", resumed.token, {
+      type: "study-plan",
+      value: null,
+      version: restored.version,
+    });
+    assert.equal(stopped.status, 200);
+    const noPlan = (await api("study", resumed.token)).value;
+    assert.equal(noPlan.plan, null);
+    assert.deepEqual(noPlan.activity, restored.activity);
     const personal = new DatabaseSync(
       join(directory, "users", a.user.id + ".sqlite"),
       { readOnly: true },

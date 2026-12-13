@@ -10,22 +10,50 @@ import {
   syncSavedSession,
 } from "./api.js";
 import { Button, Field } from "./ui.jsx";
+function invitedCode() {
+  const [path, query] = window.location.hash.split("?");
+  return path === "#/join"
+    ? new URLSearchParams(query).get("invite")?.slice(0, 200) || ""
+    : "";
+}
 export default function AccessGate({ children }) {
   const [options, setOptions] = useState(null),
     [unlocked, setUnlocked] = useState(false);
   const [checking, setChecking] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [username, setUsername] = useState("logos"),
+  const [invitation, setInvitation] = useState(invitedCode);
+  const [username, setUsername] = useState(invitation ? "" : "logos"),
     [password, setPassword] = useState(""),
-    [invite, setInvite] = useState("");
-  const [register, setRegister] = useState(false);
+    [invite, setInvite] = useState(invitation);
+  const [register, setRegister] = useState(Boolean(invitation));
+  useEffect(() => {
+    const join = () => {
+      const code = invitedCode();
+      if (!code) return;
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + "#/home",
+      );
+      setInvitation(code);
+      setInvite(code);
+      setUsername("");
+      setPassword("");
+      setError("");
+      setRegister(true);
+    };
+    join();
+    window.addEventListener("hashchange", join);
+    return () => window.removeEventListener("hashchange", join);
+  }, []);
   async function initialize() {
     setChecking(true);
     setError("");
     try {
       const value = await authOptions();
       setOptions(value);
+      if (!value.multiUser) setRegister(false);
       if (!value.multiUser && !API_ORIGIN) setUnlocked(true);
       else if (hasSavedSession()) setUnlocked(Boolean(await restoreSession()));
       else setUnlocked(false);
@@ -80,6 +108,7 @@ export default function AccessGate({ children }) {
       else await authenticate(username.trim(), password);
       setPassword("");
       setInvite("");
+      setInvitation("");
       setRegister(false);
       setUnlocked(true);
     } catch (e) {
@@ -94,6 +123,46 @@ export default function AccessGate({ children }) {
         正在恢复登录…
       </main>
     );
+  if (unlocked && options?.multiUser && invitation)
+    return (
+      <main className="access-screen">
+        <section className="access-card">
+          <h1>已登录 Logos</h1>
+          <p>
+            要使用邀请创建新账号，需要先退出当前账号。请先保存正在编辑的内容。
+          </p>
+          <div className="form-stack">
+            <Button
+              variant="primary"
+              busy={busy}
+              onClick={() => {
+                setInvitation("");
+                setInvite("");
+                setRegister(false);
+              }}
+            >
+              继续使用当前账号
+            </Button>
+            <Button
+              busy={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await signOut();
+                } catch {
+                } finally {
+                  setUnlocked(false);
+                  setRegister(true);
+                  setBusy(false);
+                }
+              }}
+            >
+              退出并受邀注册
+            </Button>
+          </div>
+        </section>
+      </main>
+    );
   if (unlocked) return children;
   return (
     <main className="access-screen">
@@ -105,7 +174,9 @@ export default function AccessGate({ children }) {
         </h1>
         <p>
           {register
-            ? "使用管理员提供的邀请码，创建自己的学习账号。"
+            ? invitation
+              ? "邀请已填好。请设置自己的用户名和密码，加入小组共享资料库。"
+              : "使用管理员提供的邀请码，创建自己的学习账号。"
             : "登录后继续学习。登录状态保留 30 天，可随时退出。"}
         </p>
         {!options ? (
@@ -127,6 +198,7 @@ export default function AccessGate({ children }) {
             >
               <input
                 name="username"
+                autoFocus={register}
                 autoComplete="username"
                 required
                 maxLength={32}
@@ -139,7 +211,7 @@ export default function AccessGate({ children }) {
                 name="password"
                 type="password"
                 autoComplete={register ? "new-password" : "current-password"}
-                autoFocus
+                autoFocus={!register}
                 required
                 minLength={register ? 10 : 1}
                 maxLength={128}
@@ -172,6 +244,7 @@ export default function AccessGate({ children }) {
                 type="button"
                 onClick={() => {
                   setRegister(!register);
+                  setInvitation("");
                   setUsername("");
                   setPassword("");
                   setError("");

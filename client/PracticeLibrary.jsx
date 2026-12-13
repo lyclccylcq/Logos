@@ -16,7 +16,7 @@ import {
 import { STAGES, DIFFICULTIES, searchWorkspace } from "../shared/learning.mjs";
 
 function CreationForm({ initialKind = "point", pointId, question, onClose }) {
-  const { state, action, notify } = useWorkspace();
+  const { state, action, notify, config } = useWorkspace();
   const [kind, setKind] = useState(initialKind);
   const [domainId, setDomainId] = useState(state.domains[0]?.id || "");
   const [topicId, setTopicId] = useState(state.topics[0]?.id || "");
@@ -74,6 +74,13 @@ function CreationForm({ initialKind = "point", pointId, question, onClose }) {
       wide
     >
       <form className="modal-body form-stack" onSubmit={submit}>
+        {config.multiUser && (
+          <p>
+            {question && !question.sharedBy
+              ? "旧卡片的修改只对你可见。"
+              : "发布后，所有受邀成员都能学习这些内容。个人笔记和回答仅自己可见。"}
+          </p>
+        )}
         {!question && (
           <div className="segmented">
             {[
@@ -109,6 +116,7 @@ function CreationForm({ initialKind = "point", pointId, question, onClose }) {
         )}
         {kind === "point" && (
           <>
+            {point.sharedBy && <p>修改将同步给所有小组成员。</p>}
             <Field label="所属主题">
               <select
                 required
@@ -618,15 +626,18 @@ function PointDetail({ id }) {
             <h1>{point.title}</h1>
             <p>{point.summary}</p>
           </div>
-          <button
-            className="icon-button outlined"
-            aria-label="编辑知识点"
-            onClick={() => setEditing(true)}
-          >
-            <Icon name="edit" size={17} />
-          </button>
+          {point.canEdit !== false && (
+            <button
+              className="icon-button outlined"
+              aria-label="编辑知识点"
+              onClick={() => setEditing(true)}
+            >
+              <Icon name="edit" size={17} />
+            </button>
+          )}
         </div>
         <div className="detail-meta">
+          {point.sharedBy && <span>@{point.sharedBy} 共享</span>}
           <Stage value={mastery.stage} />
           <span>{mastery.history.length} 次回答</span>
           <span className="metadata-divider" />
@@ -838,13 +849,18 @@ function PointDetail({ id }) {
                     <p>{question.reference}</p>
                   </details>
                   <footer>
-                    <button
-                      className="text-button"
-                      onClick={() => setEditingQuestion(question)}
-                    >
-                      <Icon name="edit" size={14} />
-                      编辑问题
-                    </button>
+                    {question.sharedBy && (
+                      <span>@{question.sharedBy} 共享</span>
+                    )}
+                    {question.canEdit !== false && (
+                      <button
+                        className="text-button"
+                        onClick={() => setEditingQuestion(question)}
+                      >
+                        <Icon name="edit" size={14} />
+                        编辑问题
+                      </button>
+                    )}
                     <Button
                       variant="primary"
                       onClick={() => navigate("practice/" + question.id)}
@@ -908,6 +924,72 @@ function PointDetail({ id }) {
     </div>
   );
 }
+function LegacySharing() {
+  const { state, action, notify } = useWorkspace();
+  const [selected, setSelected] = useState(null),
+    [busy, setBusy] = useState(false);
+  const labels = {
+    domains: "领域",
+    topics: "主题",
+    points: "知识点",
+    questions: "面试题",
+  };
+  if (!state.privateCards?.length) return null;
+  async function publish() {
+    setBusy(true);
+    try {
+      await action({
+        type: "card-publish",
+        id: selected.id,
+        version: selected.version,
+      });
+      setSelected(null);
+      notify("已发布到小组，个人记录保持私有");
+    } catch {
+      setSelected(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="panel legacy-sharing">
+      <summary>旧版个人补充 · {state.privateCards.length} 项尚未共享</summary>
+      <p>
+        可依次发布领域、主题、知识点和面试题。每项由你确认后才会进入小组资料库。
+      </p>
+      {state.privateCards.map((card) => (
+        <div key={card.id} className="account-list-row">
+          <span>
+            {labels[card.kind]} · {card.title}
+          </span>
+          <Button
+            onClick={() => setSelected({ ...card, version: state.revision })}
+          >
+            共享
+          </Button>
+        </div>
+      ))}
+      {selected && (
+        <Modal title="共享给受邀小组？" onClose={() => setSelected(null)}>
+          <div className="modal-body form-stack">
+            <strong>{selected.title}</strong>
+            <p>
+              成员将看到这一项的完整知识内容。笔记、回答和进度仍仅自己可见。
+            </p>
+            <div className="study-actions">
+              <Button variant="primary" busy={busy} onClick={publish}>
+                确认共享
+              </Button>
+              <Button disabled={busy} onClick={() => setSelected(null)}>
+                取消
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </details>
+  );
+}
 export default function Library({ pointId, query }) {
   const { state, stats } = useWorkspace();
   const [domainId, setDomainId] = useState(query.get("domain") || "all");
@@ -943,6 +1025,7 @@ export default function Library({ pointId, query }) {
           添加内容
         </Button>
       </div>
+      <LegacySharing />
       <div className="library-layout">
         <aside className="library-tree">
           <button
@@ -1051,6 +1134,7 @@ export default function Library({ pointId, query }) {
                         <h3>{point.title}</h3>
                         <p>
                           {domain.name} · {topic.name}
+                          {point.sharedBy && " · @" + point.sharedBy}
                         </p>
                       </div>
                     </div>

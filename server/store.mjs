@@ -8,6 +8,7 @@ import { initializeReadingLibrary, readingStore } from "./reading-library.mjs";
 import { accessSessionStore } from "./access-sessions.mjs";
 import { migrateSeededActivity } from "./seed-cleanup.mjs";
 import { multiUser, requestUser, requireUser } from "./request-user.mjs";
+import { sharedCards } from "./shared-cards.mjs";
 import { userDatabases } from "./user-databases.mjs";
 import { accountStore } from "./accounts.mjs";
 import { secretStorage } from "./secret-storage.mjs";
@@ -71,12 +72,20 @@ export const accounts = multiUser
   ? accountStore(database, accessSessions)
   : null;
 
+const cards = multiUser ? sharedCards(database) : null;
+export function mutateAction(body, apply) {
+  if (cards?.handles(body))
+    return cards.change(body, requireUser(), readWorkspace, apply);
+  return mutateWorkspace((state) => apply(state, body));
+}
+
 export function readWorkspace() {
   const database = personalDatabase();
-  return JSON.parse(
+  const state = JSON.parse(
     database.prepare("SELECT content FROM workspace WHERE id = 1").get()
       .content,
   );
+  return cards ? cards.attach(state, requireUser()) : state;
 }
 
 export function readDraft(id) {
@@ -157,7 +166,7 @@ export function mutateWorkspace(change) {
     state.revision += 1;
     database
       .prepare("UPDATE workspace SET content = ? WHERE id = 1")
-      .run(JSON.stringify(state));
+      .run(JSON.stringify(cards ? cards.personal(state) : state));
     database.exec("COMMIT");
     return state;
   } catch (error) {
