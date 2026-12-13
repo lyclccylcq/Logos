@@ -1,3 +1,4 @@
+import AdminConsole, { adminMenu } from "./AdminConsole.jsx";
 import Contributions from "./Contributions.jsx";
 import React, {
   Component,
@@ -10,7 +11,11 @@ import { createRoot } from "react-dom/client";
 import { WorkspaceContext, navigate } from "./context.jsx";
 import { API_ORIGIN, api } from "./api.js";
 import AccessGate from "./AccessGate.jsx";
-import { learningStats, searchWorkspace } from "../shared/learning.mjs";
+import {
+  indexWorkspace,
+  learningStats,
+  searchWorkspace,
+} from "../shared/learning.mjs";
 import { Icon, Button, Empty, ErrorNotice, Modal, Stage } from "./ui.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Library from "./Library.jsx";
@@ -21,8 +26,9 @@ import Settings from "./Settings.jsx";
 import StudyHome from "./StudyHome.jsx";
 import "./styles.css";
 import "./study.css";
+import "./admin.css";
 
-const navigation = [
+const studyMenu = [
   ["home", "学习首页", "home"],
   ["plan", "学习计划", "calendar"],
   ["library", "八股资料库", "book"],
@@ -68,7 +74,8 @@ class ErrorBoundary extends Component {
     return this.props.children;
   }
 }
-function Search({ state, stats, onClose }) {
+function Search({ state, stats, admin, onClose }) {
+  const index = stats?.index || indexWorkspace(state);
   const [query, setQuery] = useState("");
   const [reading, setReading] = useState([]);
   useEffect(() => {
@@ -132,13 +139,16 @@ function Search({ state, stats, onClose }) {
           {query ? "知识点" : "浏览知识点"}
         </div>
         {found.points.slice(0, 6).map((point) => (
-          <button key={point.id} onClick={() => open("library/" + point.id)}>
+          <button
+            key={point.id}
+            onClick={() => open((admin ? "cards/" : "library/") + point.id)}
+          >
             <Icon name="book" size={18} />
             <div>
               <strong>{point.title}</strong>
-              <small>{stats.index.context(point.id).domain?.name}</small>
+              <small>{index.context(point.id).domain?.name}</small>
             </div>
-            <Stage value={stats.points.get(point.id).stage} />
+            {!admin && <Stage value={stats.points.get(point.id).stage} />}
             <Icon name="chevron" size={13} />
           </button>
         ))}
@@ -148,7 +158,13 @@ function Search({ state, stats, onClose }) {
             {found.questions.slice(0, 5).map((question) => (
               <button
                 key={question.id}
-                onClick={() => open("practice/" + question.id)}
+                onClick={() =>
+                  open(
+                    admin
+                      ? "cards/" + question.pointId
+                      : "practice/" + question.id,
+                  )
+                }
               >
                 <Icon name="practice" size={18} />
                 <div>
@@ -184,7 +200,21 @@ function App() {
   const [isMobile, setIsMobile] = useState(
     () => window.matchMedia("(max-width: 480px)").matches,
   );
-  const stats = useMemo(() => (state ? learningStats(state) : null), [state]);
+  const admin = config?.user?.role === "admin";
+  const navigation = admin ? adminMenu : studyMenu;
+  const home = admin ? "admin" : "home";
+  const stats = useMemo(
+    () => (state && config && !admin ? learningStats(state) : null),
+    [state, admin, config],
+  );
+  const allowed =
+    ["settings", "ai"].includes(route.page) ||
+    navigation.some(([id]) => id === route.page);
+  useEffect(() => {
+    if (!config || allowed) return;
+    window.history.replaceState(null, "", "#/" + home);
+    setRoute(currentRoute());
+  }, [config, allowed, home, route.page]);
   const setWorkspace = useCallback(
     (next) =>
       setState((previous) =>
@@ -278,7 +308,7 @@ function App() {
         ) : (
           <>
             <span className="spinner" />
-            <p>正在打开你的学习工作台…</p>
+            <p>正在打开工作台…</p>
           </>
         )}
       </div>
@@ -291,6 +321,7 @@ function App() {
     (route.page === "settings" ? "设置" : "AI 配置");
   const isDetail = route.page === "library" && route.id;
   const activeInterview =
+    !admin &&
     route.page === "interview" &&
     state.sessions.some(
       (item) => item.id === route.id && item.status === "active",
@@ -306,58 +337,62 @@ function App() {
     showAssessment: setAssessment,
   };
   let page;
-  switch (route.page) {
-    case "home":
-    case "plan":
-      page = <StudyHome planning={route.page === "plan"} />;
-      break;
-    case "contributions":
-      page = <Contributions />;
-      break;
-    case "overview":
-      page = <Dashboard />;
-      break;
-    case "library":
-      page = <Library pointId={route.id} query={route.query} />;
-      break;
-    case "practice":
-      page = <Practice questionId={route.id} query={route.query} />;
-      break;
-    case "interview":
-      page = (
-        <Interview
-          key={route.id || route.query.toString()}
-          sessionId={route.id}
-          query={route.query}
-        />
-      );
-      break;
-    case "review":
-      page = <Review />;
-      break;
-    case "mistakes":
-      page = <Mistakes />;
-      break;
-    case "analytics":
-      page = <Analytics />;
-      break;
-    case "settings":
-      page = <Settings key="settings" />;
-      break;
-    case "ai":
-      page = <Settings key="ai" ai />;
-      break;
-    default:
-      page = (
-        <div className="page">
-          <Empty
-            title="这个页面暂时没有内容"
-            action={
-              <Button onClick={() => navigate("home")}>返回学习首页</Button>
-            }
+  if (admin) {
+    page = <AdminConsole route={allowed ? route : { page: "admin" }} />;
+  } else {
+    switch (route.page) {
+      case "home":
+      case "plan":
+        page = <StudyHome planning={route.page === "plan"} />;
+        break;
+      case "contributions":
+        page = <Contributions />;
+        break;
+      case "overview":
+        page = <Dashboard />;
+        break;
+      case "library":
+        page = <Library pointId={route.id} query={route.query} />;
+        break;
+      case "practice":
+        page = <Practice questionId={route.id} query={route.query} />;
+        break;
+      case "interview":
+        page = (
+          <Interview
+            key={route.id || route.query.toString()}
+            sessionId={route.id}
+            query={route.query}
           />
-        </div>
-      );
+        );
+        break;
+      case "review":
+        page = <Review />;
+        break;
+      case "mistakes":
+        page = <Mistakes />;
+        break;
+      case "analytics":
+        page = <Analytics />;
+        break;
+      case "settings":
+        page = <Settings key="settings" />;
+        break;
+      case "ai":
+        page = <Settings key="ai" ai />;
+        break;
+      default:
+        page = (
+          <div className="page">
+            <Empty
+              title="这个页面暂时没有内容"
+              action={
+                <Button onClick={() => navigate("home")}>返回学习首页</Button>
+              }
+            />
+          </div>
+        );
+    }
   }
   return (
     <WorkspaceContext.Provider value={value}>
@@ -380,14 +415,14 @@ function App() {
       >
         <a
           className="brand"
-          href="#/home"
-          aria-label="Logos 学习首页"
+          href={"#/" + home}
+          aria-label={admin ? "Logos 管理首页" : "Logos 学习首页"}
           onClick={() => setMobileNav(false)}
         >
           <img src="./mark.svg" alt="" width="31" height="31" />
           <span>Logos</span>
           <span className="brand-caption">
-            {config.multiUser ? "小组版" : "个人版"}
+            {admin ? "管理台" : config.multiUser ? "小组版" : "个人版"}
           </span>
         </a>
         <button
@@ -397,11 +432,17 @@ function App() {
           <span className="workspace-avatar">{initial}</span>
           <div>
             <strong>{name}</strong>
-            <small>{config.multiUser ? "个人工作区" : "技术面试准备"}</small>
+            <small>
+              {admin
+                ? "管理员"
+                : config.multiUser
+                  ? "个人工作区"
+                  : "技术面试准备"}
+            </small>
           </div>
           <Icon name="down" size={13} />
         </button>
-        <div className="nav-label">学习空间</div>
+        <div className="nav-label">{admin ? "小组管理" : "学习空间"}</div>
         <nav aria-label="主导航">
           {navigation.map(([id, text, icon]) => (
             <a
@@ -451,12 +492,14 @@ function App() {
             />
           </a>
           <div className="sidebar-profile">
-            <span className="profile-avatar">我</span>
+            <span className="profile-avatar">
+              {admin ? <Icon name="shield" size={16} /> : "我"}
+            </span>
             <div>
-              <strong>我的学习旅程</strong>
-              <small>后端数据库保存</small>
+              <strong>{admin ? "受邀小组" : "我的学习旅程"}</strong>
+              <small>{admin ? "个人记录相互独立" : "后端数据库保存"}</small>
             </div>
-            <Icon name="shield" size={16} />
+            {!admin && <Icon name="shield" size={16} />}
           </div>
         </div>
       </aside>
@@ -478,7 +521,7 @@ function App() {
               <>
                 <Icon name="chevron" size={12} />
                 <span className="detail-crumb">
-                  {stats.index.points.get(route.id)?.title ||
+                  {stats?.index.points.get(route.id)?.title ||
                     (route.id.startsWith("source-") ? "来源全文" : "章节阅读")}
                 </span>
               </>
@@ -538,7 +581,7 @@ function App() {
             </button>
           </div>
         </header>
-        {config.preview && (
+        {config.preview && !admin && (
           <div className="reading-preview-banner">
             本地预览 · 此处笔记保存在本机，正式学习请使用线上工作台。
           </div>
@@ -553,10 +596,10 @@ function App() {
         {!activeInterview && !isDetail && (
           <footer className="app-footer">
             <span>Logos</span>
-            <p>Understand deeply. Answer confidently.</p>
+            {!admin && <p>Understand deeply. Answer confidently.</p>}
             <span>
               <Icon name="shield" size={12} />
-              学习记录已保存至后端
+              {admin ? "资料预览不计入学习记录" : "学习记录已保存至后端"}
             </span>
           </footer>
         )}
@@ -576,6 +619,7 @@ function App() {
       )}
       {searching && (
         <Search
+          admin={admin}
           state={state}
           stats={stats}
           onClose={() => setSearching(false)}

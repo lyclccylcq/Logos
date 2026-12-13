@@ -90,6 +90,67 @@ export function communityLibrary(database, base) {
   }
   return {
     current,
+    // A classification is an editorial change to a published contribution.
+    // Keep the original bytes, authorship, section IDs and personal links intact.
+    classify(actor, { sourceId, subjectId, stages, version }) {
+      function fail(message, status = 400) {
+        throw Object.assign(new Error(message), { status, public: true });
+      }
+      if (actor?.role !== "admin") fail("仅管理员可以调整资料分类。", 403);
+      const subject = [...base.subjects, ...additionalSubjects].find(
+        (s) => s.id === subjectId,
+      );
+      if (!subject || typeof sourceId !== "string" || !Array.isArray(stages))
+        fail("请选择分类和各章节的学习阶段。");
+      database.exec("BEGIN IMMEDIATE");
+      try {
+        const row = database
+          .prepare("SELECT metadata FROM community_sources WHERE id=?")
+          .get(sourceId);
+        if (!row) fail("只能调整已发布的小组资料。", 404);
+        const source = JSON.parse(row.metadata);
+        if ((source.classification?.version ?? 0) !== version)
+          fail("分类已被修改，请刷新后重新核对。", 409);
+        if (
+          stages.length !== source.sectionIds.length ||
+          !stages.every((stage) => subject.stages.some((s) => s.id === stage))
+        )
+          fail("请选择每个章节在目标分类下的有效阶段。");
+        const read = database.prepare(
+          "SELECT metadata FROM community_sections WHERE source_id=? AND id=?",
+        );
+        const write = database.prepare(
+          "UPDATE community_sections SET metadata=? WHERE source_id=? AND id=?",
+        );
+        source.subjectId = subjectId;
+        source.classification = {
+          version: version + 1,
+          by: actor.username,
+          at: Date.now(),
+        };
+        source.sectionIds.forEach((id, index) => {
+          const part = JSON.parse(read.get(sourceId, id).metadata);
+          part.subjectId = subjectId;
+          part.stage = stages[index];
+          for (const note of part.notes || []) {
+            if (note.kind === "自动分类 · 待核对")
+              note.kind = "原始自动分类依据";
+          }
+          write.run(JSON.stringify(part), sourceId, id);
+        });
+        database
+          .prepare("UPDATE community_sources SET metadata=? WHERE id=?")
+          .run(JSON.stringify(source), sourceId);
+        database.exec(
+          "UPDATE community_generation SET version=version+1 WHERE id=1",
+        );
+        database.exec("COMMIT");
+        return source.classification;
+      } catch (error) {
+        database.exec("ROLLBACK");
+        throw error;
+      }
+    },
     existing(url) {
       return current().sources.find((s) => {
         try {

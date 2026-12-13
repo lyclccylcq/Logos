@@ -152,6 +152,22 @@ function draftId(
   return "interview:" + targetId + ":" + turnId;
 }
 function publicWorkspace(state) {
+  // The original owner may still have a study history on disk. Never serve
+  // that history to the console, including after a shared card edit.
+  if (requestUser()?.role === "admin") {
+    const { revision, domains, topics, points, questions, privateCards } =
+      state;
+    const { theme, displayName } = state.preferences;
+    return {
+      revision,
+      domains,
+      topics,
+      points,
+      questions,
+      privateCards,
+      preferences: { theme, displayName },
+    };
+  }
   const activeIds = new Set(
     state.sessions
       .filter((session) => session.status === "active")
@@ -174,6 +190,30 @@ function publicWorkspace(state) {
           },
     ),
   };
+}
+function consoleRequest(method, path) {
+  if (
+    path === "/api/config" ||
+    path.startsWith("/api/account/") ||
+    path.startsWith("/api/submissions/") ||
+    path === "/api/submissions"
+  )
+    return true;
+  if (method === "GET") {
+    return (
+      [
+        "/api/auth/session",
+        "/api/workspace",
+        "/api/library",
+        "/api/library/search",
+        "/api/library/image",
+      ].includes(path) || /^\/api\/library\/(section|source|asset)\//.test(path)
+    );
+  }
+  return (
+    method === "POST" &&
+    ["/api/auth/logout", "/api/action", "/api/admin/classify"].includes(path)
+  );
 }
 function respond(response, status, body) {
   response.writeHead(status, {
@@ -748,6 +788,12 @@ const server = createServer((request, response) =>
         if (multiUser) {
           const user = session && accounts.byName(session.username);
           requireValue(user && !user.disabled, "登录已过期，请重新登录。", 401);
+          requireValue(
+            user.role !== "admin" ||
+              consoleRequest(request.method, url.pathname),
+            "管理台仅支持成员和资料管理，请使用个人账号学习。",
+            403,
+          );
           setRequestUser(user);
         } else if (
           request.headers.authorization?.startsWith("Bearer ") ||
@@ -811,7 +857,11 @@ const server = createServer((request, response) =>
           });
         }
         if (request.method === "GET" && url.pathname === "/api/library")
-          return respond(response, 200, library.catalog());
+          return respond(
+            response,
+            200,
+            library.catalog({ preview: requestUser()?.role === "admin" }),
+          );
         if (
           request.method === "GET" &&
           url.pathname === "/api/library/search"
@@ -890,6 +940,18 @@ const server = createServer((request, response) =>
         );
         const body = await bodyOf(request);
         if (multiUser) {
+          if (url.pathname === "/api/admin/classify") {
+            requireValue(
+              requestUser().role === "admin",
+              "仅管理员可以调整资料分类。",
+              403,
+            );
+            return respond(
+              response,
+              200,
+              library.classify(requestUser(), body),
+            );
+          }
           if (url.pathname === "/api/account/invites")
             return respond(
               response,

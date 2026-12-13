@@ -87,8 +87,12 @@ export default function Contributions() {
     <div className="page contributions-page">
       <div className="page-heading">
         <div>
-          <h1>共建资料库</h1>
-          <p>完整技术正文进入小组共享资料库，学习记录仍属于各自账号。</p>
+          <h1>{config.user?.role === "admin" ? "资料入库" : "共建资料库"}</h1>
+          <p>
+            {config.user?.role === "admin"
+              ? "提交授权链接或撰写补充资料。这里只显示本账号发起的采集任务。"
+              : "完整技术正文进入小组共享资料库，学习记录仍属于各自账号。"}
+          </p>
         </div>
       </div>
       <section className="panel settings-section">

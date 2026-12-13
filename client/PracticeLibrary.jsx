@@ -15,7 +15,12 @@ import {
 } from "./ui.jsx";
 import { STAGES, DIFFICULTIES, searchWorkspace } from "../shared/learning.mjs";
 
-function CreationForm({ initialKind = "point", pointId, question, onClose }) {
+export function CreationForm({
+  initialKind = "point",
+  pointId,
+  question,
+  onClose,
+}) {
   const { state, action, notify, config } = useWorkspace();
   const [kind, setKind] = useState(initialKind);
   const [domainId, setDomainId] = useState(state.domains[0]?.id || "");
@@ -116,7 +121,6 @@ function CreationForm({ initialKind = "point", pointId, question, onClose }) {
         )}
         {kind === "point" && (
           <>
-            {point.sharedBy && <p>修改将同步给所有小组成员。</p>}
             <Field label="所属主题">
               <select
                 required
@@ -231,7 +235,7 @@ function CreationForm({ initialKind = "point", pointId, question, onClose }) {
     </Modal>
   );
 }
-function PointEditor({ point, onClose }) {
+export function PointEditor({ point, onClose }) {
   const { state, action, notify } = useWorkspace();
   const [value, setValue] = useState({
     ...point,
@@ -270,6 +274,7 @@ function PointEditor({ point, onClose }) {
   return (
     <Modal title="编辑知识点" onClose={onClose} wide>
       <form className="modal-body form-stack" onSubmit={submit}>
+        {point.sharedBy && <p>修改将同步给所有小组成员。</p>}
         <Field label="所属主题">
           <select
             value={value.topicId}
@@ -924,7 +929,7 @@ function PointDetail({ id }) {
     </div>
   );
 }
-function LegacySharing() {
+export function LegacySharing() {
   const { state, action, notify } = useWorkspace();
   const [selected, setSelected] = useState(null),
     [busy, setBusy] = useState(false);

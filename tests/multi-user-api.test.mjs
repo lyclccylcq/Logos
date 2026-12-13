@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { initialWorkspace } from "../server/seed.mjs";
 
-test("invited accounts isolate all personal data and AI calls while submitted originals become shared, persist and remain traceable", async () => {
+test("invited accounts isolate all personal data and AI calls while submitted originals become shared, persist and remain traceable", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "logos-multi-api-"));
   const databasePath = join(directory, "test.sqlite");
   const source =
@@ -84,6 +84,26 @@ test("invited accounts isolate all personal data and AI calls while submitted or
   });
   old.notes = { hashmap: "owner-private-note", [oldId]: "old-private-note" };
   old.mastery = { hashmap: { stage: "solid", updatedAt: 1 } };
+  function ownerSnapshot() {
+    const db = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      const rows = (name) =>
+        db.prepare("SELECT * FROM " + name + " ORDER BY 1").all();
+      return {
+        workspace: JSON.parse(rows("workspace")[0].content),
+        notes: rows("reading_notes"),
+        progress: rows("reading_progress"),
+        drafts: rows("drafts"),
+        log: db
+          .prepare("SELECT 1 FROM sqlite_schema WHERE name='reading_log'")
+          .get()
+          ? rows("reading_log")
+          : null,
+      };
+    } finally {
+      db.close();
+    }
+  }
   fixture.prepare("INSERT INTO workspace VALUES(1,?)").run(JSON.stringify(old));
   fixture.close();
   let child,
@@ -104,6 +124,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         PORT: String(port),
         LOGOS_DB_PATH: databasePath,
         LOGOS_MULTI_USER: "1",
+        LOGOS_OWNER_USERNAME: "operator",
         LOGOS_AUTH_REQUIRED: "1",
         LOGOS_READING_BUNDLE: join(directory, "no-private.json"),
         LOGOS_LINKED_BUNDLE: "",
@@ -158,8 +179,8 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     const bootstrap = await api(
       "auth/bootstrap",
       null,
-      { username: "logos", password: "owner-fixture-password" },
-      { "X-Logos-Authenticated-User": "logos" },
+      { username: "operator", password: "owner-fixture-password" },
+      { "X-Logos-Authenticated-User": "operator" },
     );
     assert.equal(bootstrap.status, 200, JSON.stringify(bootstrap));
     const owner = bootstrap.value.token;
@@ -181,7 +202,113 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     ).value;
     assert.ok(a.token && b.token);
     const inherited = (await api("workspace", owner)).value;
-    assert.equal(inherited.notes.hashmap, "owner-private-note");
+    assert.equal(inherited.notes, undefined);
+    assert.equal(ownerSnapshot().workspace.notes.hashmap, "owner-private-note");
+    await t.test(
+      "admin previews and direct study requests leave the archived workspace untouched",
+      async () => {
+        const before = ownerSnapshot();
+        const admin = (path, body) => api(path, owner, body);
+        assert.equal((await admin("auth/session")).value.user.role, "admin");
+        assert.equal((await admin("account/users")).status, 200);
+        const catalog = (await admin("library")).value;
+        const id = catalog.foundations[0].id;
+        assert.deepEqual(catalog.progress, []);
+        assert.ok((await admin("library/section/" + id)).value.markdown);
+        assert.equal((await admin("library/search?q=java")).status, 200);
+        for (const key of [
+          "studyPlan",
+          "sessions",
+          "attempts",
+          "views",
+          "mastery",
+          "notes",
+          "bookmarks",
+        ])
+          assert.equal(key in inherited, false, key);
+        for (const path of [
+          "study",
+          "export",
+          "draft?kind=practice&targetId=q-hashmap",
+          "library/note?id=" + id,
+        ])
+          assert.equal((await admin(path)).status, 403, path);
+        for (const path of [
+          "draft",
+          "library/note",
+          "library/progress",
+          "practice",
+          "interview/start",
+          "interview/respond",
+          "interview/end",
+          "tutor",
+        ])
+          assert.equal(
+            (
+              await admin(path, {
+                id,
+                completed: true,
+                role: "user",
+                userId: a.user.id,
+              })
+            ).status,
+            403,
+            path,
+          );
+        for (const type of [
+          "view",
+          "note",
+          "bookmark",
+          "mastery",
+          "study-plan",
+          "clear-examples",
+          "point-edit",
+          "question-edit",
+        ])
+          assert.equal(
+            (
+              await admin("action", {
+                type,
+                id: "hashmap",
+                value: "new",
+                role: "user",
+              })
+            ).status,
+            403,
+            type,
+          );
+        assert.equal(
+          (
+            await admin("action", {
+              type: "preferences",
+              value: { theme: "dark", reviewSize: 10 },
+            })
+          ).status,
+          403,
+        );
+        assert.deepEqual(ownerSnapshot(), before);
+        const account = await admin("action", {
+          type: "preferences",
+          value: { displayName: "Admin", theme: "dark" },
+        });
+        assert.equal(account.status, 200);
+        assert.equal(account.value.notes, undefined);
+        assert.equal(account.value.preferences.displayName, "Admin");
+        for (const path of ["account/users", "account/invites"]) {
+          assert.equal((await api(path, a.token)).status, 403);
+          assert.equal(
+            (
+              await api(path, a.token, {
+                role: "admin",
+                id: b.user.id,
+                disabled: true,
+              })
+            ).status,
+            403,
+          );
+        }
+      },
+    );
     for (const session of [a, b]) {
       const state = (await api("workspace", session.token)).value;
       assert.equal(state.notes.hashmap, undefined);
@@ -278,6 +405,10 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       (await api("submissions/" + submission.value.id, b.token)).status,
       404,
     );
+    assert.equal(
+      (await api("submissions/" + submission.value.id, owner)).status,
+      404,
+    );
     let job;
     for (let i = 0; i < 160; i++) {
       job = (await api("submissions/" + submission.value.id, a.token)).value;
@@ -326,7 +457,8 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     assert.equal((await api("action", b.token, release)).status, 404);
     const published = await api("action", owner, release);
     assert.equal(published.status, 200, published.value.message);
-    assert.equal(published.value.notes[oldId], "old-private-note");
+    assert.equal(published.value.notes, undefined);
+    assert.equal(ownerSnapshot().workspace.notes[oldId], "old-private-note");
     assert.equal(
       published.value.points.filter((p) => p.id === oldId).length,
       1,
@@ -414,6 +546,57 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         .completedOn,
       null,
     );
+    await t.test(
+      "only admins can reclassify published articles without rewriting the original or a member's progress",
+      async () => {
+        const before = ownerSnapshot();
+        const student = (await asAlice("study")).value;
+        const classify = {
+          sourceId: copy.id,
+          subjectId: "jvm",
+          stages: [1, 2],
+          version: 0,
+        };
+        const post = (data) => api("admin/classify", owner, data);
+        assert.equal(
+          (await asBob("admin/classify", { ...classify, role: "admin" }))
+            .status,
+          403,
+        );
+        assert.equal(
+          (await post({ ...classify, sourceId: "built-in" })).status,
+          404,
+        );
+        assert.equal((await post({ ...classify, stages: [1] })).status, 400);
+        assert.equal((await post({ ...classify, stages: [1, 5] })).status, 400);
+        assert.equal((await post(classify)).status, 200);
+        assert.equal((await post(classify)).status, 409);
+        const preview = (await api("library/source/" + copy.id, owner)).value;
+        assert.equal(preview.subjectId, "jvm");
+        assert.equal(preview.classification.by, "operator");
+        assert.equal(preview.submittedBy, "alice");
+        assert.deepEqual(
+          preview.sections.map((s) => s.stage),
+          [1, 2],
+        );
+        assert.deepEqual(
+          preview.sections.map((s) => s.id),
+          ids,
+        );
+        assert.equal(
+          preview.sections.map((s) => s.markdown).join(""),
+          publish.markdown,
+        );
+        assert.deepEqual(ownerSnapshot(), before);
+        const member = (await asAlice("study")).value;
+        assert.deepEqual(member.activity, student.activity);
+        assert.deepEqual(member.plan, student.plan);
+        assert.equal(
+          (await asBob("library/section/" + ids[1])).value.subjectId,
+          "jvm",
+        );
+      },
+    );
     const cards = async (body) => {
       const result = await asAlice("action", body);
       assert.equal(result.status, 200, result.value.message);
@@ -487,6 +670,21 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       (await api("workspace", owner)).value.questions.at(-1).sharedBy,
       "bobby",
     );
+    const edited = await api("action", owner, {
+      ...change,
+      version: (await asAlice("workspace")).value.questions.find(
+        (q) => q.id === question.id,
+      ).updatedAt,
+      text: "Reviewed question",
+    });
+    assert.equal(edited.status, 200);
+    const visible = (await asBob("workspace")).value.questions.find(
+      (q) => q.id === question.id,
+    );
+    assert.equal(visible.sharedBy, "alice");
+    assert.equal(visible.text, "Reviewed question");
+    assert.equal(visible.canEdit, false);
+    assert.equal(edited.value.notes, undefined);
     const exported = JSON.stringify((await api("export", b.token)).value);
     assert.ok(
       !exported.includes("owner-private-note") &&
@@ -506,10 +704,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       (await api("library/note?id=" + section, resumed.token)).value.content,
       "alice-private-reading-note",
     );
-    assert.equal(
-      (await api("workspace", owner)).value.notes.hashmap,
-      "owner-private-note",
-    );
+    assert.equal(ownerSnapshot().workspace.notes.hashmap, "owner-private-note");
     const restored = (await api("study", resumed.token)).value;
     assert.deepEqual(restored.plan.ids, ids);
     assert.ok(restored.activity[study.today].ids.includes(ids[1]));

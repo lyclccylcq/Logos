@@ -76,6 +76,23 @@ const cards = multiUser ? sharedCards(database) : null;
 export function mutateAction(body, apply) {
   if (cards?.handles(body))
     return cards.change(body, requireUser(), readWorkspace, apply);
+  if (
+    requestUser()?.role === "admin" &&
+    !(
+      body?.type === "preferences" &&
+      body.value &&
+      typeof body.value === "object" &&
+      !Array.isArray(body.value) &&
+      Object.keys(body.value).every((key) =>
+        ["theme", "displayName"].includes(key),
+      )
+    )
+  ) {
+    throw Object.assign(new Error("管理员只能维护共享卡片和账号设置。"), {
+      public: true,
+      status: 403,
+    });
+  }
   return mutateWorkspace((state) => apply(state, body));
 }
 

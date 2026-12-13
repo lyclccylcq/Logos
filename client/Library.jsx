@@ -138,6 +138,7 @@ export function Reader({
   id,
   catalog,
   onProgress,
+  preview = false,
   study = false,
   plan,
   notify,
@@ -204,6 +205,7 @@ export function Reader({
     [data],
   );
   async function toggle(advance = false) {
+    if (preview) return;
     setBusy(true);
     try {
       setError("");
@@ -246,7 +248,12 @@ export function Reader({
     : [];
   return (
     <div className="page reading-page">
-      {study && !fullSource && (
+      {preview && (
+        <div className="admin-preview">
+          <Icon name="eye" size={17} /> 只读预览 · 不记录学习进度
+        </div>
+      )}
+      {!preview && study && !fullSource && (
         <div className="study-reader">
           <button disabled={dirty} onClick={() => navigate("home")}>
             <Icon name="home" size={15} /> 学习首页
@@ -268,7 +275,9 @@ export function Reader({
         </div>
       )}
       <div className="reading-breadcrumb">
-        <button onClick={() => navigate("library")}>八股资料库</button>
+        <button onClick={() => navigate("library")}>
+          {preview ? "资料管理" : "八股资料库"}
+        </button>
         <span>/</span>
         {subject ? (
           <button onClick={() => navigate(subjectPath(subject.id))}>
@@ -304,6 +313,12 @@ export function Reader({
         </p>
         <div className="reading-source-meta">
           <span>{source.repository}</span>
+          {source.classification && (
+            <span>
+              分类已由 @{source.classification.by} 核对 ·{" "}
+              {new Date(source.classification.at).toLocaleDateString()}
+            </span>
+          )}
           <span>
             {characters(parts.reduce((n, p) => n + p.markdown.length, 0))}
           </span>
@@ -316,7 +331,9 @@ export function Reader({
               target="_blank"
               rel="noopener noreferrer"
             >
-              {source.resolution === "mirror" ? "核对公开备份 ↗" : "核对原文 ↗"}
+              {source.resolution === "mirror"
+                ? "核对公开备份 ↗"
+                : "核对原文 ↗"}
             </a>
           )}
           {source.originalUrl && source.originalUrl !== source.url && (
@@ -342,7 +359,9 @@ export function Reader({
           </strong>
           <p>
             {foundation
-              ? "先理解概念，跟着例子推演，再用自检确认；已读只记录阅读进度，不自动代表已掌握。"
+              ? preview
+                ? meta.summary
+                : "先理解概念，跟着例子推演，再用自检确认；已读只记录阅读进度，不自动代表已掌握。"
               : stage.description}
           </p>
           {foundation && meta.prerequisites?.length > 0 && (
@@ -435,40 +454,44 @@ export function Reader({
           ))}
           {!fullSource && (
             <>
-              <div className="reading-end">
-                {study && (
-                  <Button
-                    icon="check"
-                    variant="primary"
-                    disabled={busy || dirty}
-                    onClick={() => toggle(true)}
-                  >
-                    {completed
-                      ? "继续学习"
-                      : daily && daily.queue.length > 1
-                        ? "完成并学习下一节"
-                        : "完成并返回首页"}
-                  </Button>
-                )}
-                <Button
-                  icon="check"
-                  variant={completed || study ? "secondary" : "primary"}
-                  onClick={() => toggle()}
-                  disabled={busy}
-                >
-                  {completed
-                    ? "已读完 · 点击取消"
-                    : foundation
-                      ? "标记本课已读"
-                      : "标记本节已读"}
-                </Button>
-                <span>
-                  {dirty && study
-                    ? "请先保存笔记再继续"
-                    : "阅读状态保存在服务器"}
-                </span>
-              </div>
-              <NoteEditor key={id} id={id} onDirty={setDirty} />
+              {!preview && (
+                <>
+                  <div className="reading-end">
+                    {study && (
+                      <Button
+                        icon="check"
+                        variant="primary"
+                        disabled={busy || dirty}
+                        onClick={() => toggle(true)}
+                      >
+                        {completed
+                          ? "继续学习"
+                          : daily && daily.queue.length > 1
+                            ? "完成并学习下一节"
+                            : "完成并返回首页"}
+                      </Button>
+                    )}
+                    <Button
+                      icon="check"
+                      variant={completed || study ? "secondary" : "primary"}
+                      onClick={() => toggle()}
+                      disabled={busy}
+                    >
+                      {completed
+                        ? "已读完 · 点击取消"
+                        : foundation
+                          ? "标记本课已读"
+                          : "标记本节已读"}
+                    </Button>
+                    <span>
+                      {dirty && study
+                        ? "请先保存笔记再继续"
+                        : "阅读状态保存在服务器"}
+                    </span>
+                  </div>
+                  <NoteEditor key={id} id={id} onDirty={setDirty} />
+                </>
+              )}
               <nav className="reading-pagination" aria-label="学习顺序">
                 {meta.previousId ? (
                   <button
