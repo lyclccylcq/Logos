@@ -1,5 +1,5 @@
 import { studyDay } from "../shared/study.mjs";
-import { communityLibrary } from "./community-library.mjs";
+import { additionalSubjects, communityLibrary } from "./community-library.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -341,7 +341,8 @@ export function readingStore(database, { personal = () => database } = {}) {
   };
   return {
     hasSection: exists,
-    catalog() {
+    classify: community.classify,
+    catalog({ preview = false } = {}) {
       const available = new Set(
         database
           .prepare("SELECT id FROM reading_documents")
@@ -354,12 +355,17 @@ export function readingStore(database, { personal = () => database } = {}) {
           ...source,
           available: available.has(source.id),
         })),
-        progress: personal()
-          .prepare(
-            "SELECT id,completed,updated_at AS updatedAt FROM reading_progress",
-          )
-          .all()
-          .map((row) => ({ ...row, completed: Boolean(row.completed) })),
+        ...(preview
+          ? { categories: [...readingCatalog.subjects, ...additionalSubjects] }
+          : {}),
+        progress: preview
+          ? []
+          : personal()
+              .prepare(
+                "SELECT id,completed,updated_at AS updatedAt FROM reading_progress",
+              )
+              .all()
+              .map((row) => ({ ...row, completed: Boolean(row.completed) })),
         assetCount: database
           .prepare("SELECT count(*) AS total FROM reading_assets")
           .get().total,

@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import { STAGES } from "../shared/learning.mjs";
 
 const paths = {
+  members: [
+    "M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 3.5a4 4 0 0 1 0 7M17 13a5 5 0 0 1 4 5v2",
+  ],
   home: ["M3 10 12 3 21 10V21H15V14H9V21H3Z"],
   calendar: [
     "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4M17 3v4M3 10h18M7 14h2M12 14h2M7 17h2",

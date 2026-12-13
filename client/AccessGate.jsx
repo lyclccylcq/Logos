@@ -23,7 +23,7 @@ export default function AccessGate({ children }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [invitation, setInvitation] = useState(invitedCode);
-  const [username, setUsername] = useState(invitation ? "" : "logos"),
+  const [username, setUsername] = useState(""),
     [password, setPassword] = useState(""),
     [invite, setInvite] = useState(invitation);
   const [register, setRegister] = useState(Boolean(invitation));
@@ -53,7 +53,10 @@ export default function AccessGate({ children }) {
     try {
       const value = await authOptions();
       setOptions(value);
-      if (!value.multiUser) setRegister(false);
+      if (!value.multiUser) {
+        setRegister(false);
+        setUsername("logos");
+      }
       if (!value.multiUser && !API_ORIGIN) setUnlocked(true);
       else if (hasSavedSession()) setUnlocked(Boolean(await restoreSession()));
       else setUnlocked(false);
@@ -105,7 +108,11 @@ export default function AccessGate({ children }) {
     try {
       if (register)
         await registerAccount(username.trim(), password, invite.trim());
-      else await authenticate(username.trim(), password);
+      else {
+        const session = await authenticate(username.trim(), password);
+        if (session.user?.role === "admin")
+          window.history.replaceState(null, "", "#/admin");
+      }
       setPassword("");
       setInvite("");
       setInvitation("");
@@ -198,7 +205,7 @@ export default function AccessGate({ children }) {
             >
               <input
                 name="username"
-                autoFocus={register}
+                autoFocus={register || options.multiUser}
                 autoComplete="username"
                 required
                 maxLength={32}
@@ -211,7 +218,7 @@ export default function AccessGate({ children }) {
                 name="password"
                 type="password"
                 autoComplete={register ? "new-password" : "current-password"}
-                autoFocus={!register}
+                autoFocus={!register && !options.multiUser}
                 required
                 minLength={register ? 10 : 1}
                 maxLength={128}
