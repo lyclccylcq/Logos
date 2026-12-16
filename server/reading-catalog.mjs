@@ -1,10 +1,12 @@
 import base from "../content/reading-library/catalog.json" with { type: "json" };
 import linked from "../content/reading-library/linked-catalog.json" with { type: "json" };
+import { androidReadingCatalog as android } from "./android-library.mjs";
 
 export const baseReadingCatalog = base;
 export const linkedReadingCatalog = linked;
-const sections = [...base.sections, ...linked.sections];
-for (const subject of base.subjects) {
+const subjects = [...base.subjects, ...android.subjects];
+const sections = [...base.sections, ...linked.sections, ...android.sections];
+for (const subject of subjects) {
   const rows = sections
     .filter((item) => item.subjectId === subject.id)
     .sort(
@@ -26,9 +28,10 @@ for (const subject of base.subjects) {
 }
 export const combinedReadingCatalog = {
   ...base,
-  sources: [...base.sources, ...linked.sources],
+  subjects,
+  sources: [...base.sources, ...linked.sources, ...android.sources],
   sections,
-  topics: [...base.topics, ...linked.topics],
-  series: linked.series,
-  coverage: linked.coverage,
+  topics: [...base.topics, ...linked.topics, ...android.topics],
+  series: [...linked.series, ...android.series],
+  coverage: [...linked.coverage, ...android.coverage],
 };

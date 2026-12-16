@@ -4,6 +4,10 @@ import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  androidReadingBundle,
+  androidReadingCatalog,
+} from "./android-library.mjs";
+import {
   baseReadingCatalog,
   linkedReadingCatalog,
   combinedReadingCatalog as catalog,
@@ -234,6 +238,7 @@ export function initializeReadingLibrary(
   {
     bundlePath = process.env.LOGOS_READING_BUNDLE ||
       resolve("data/library/repository-library.json"),
+    androidImagesPath = process.env.LOGOS_ANDROID_IMAGES,
   } = {},
 ) {
   database.exec(`CREATE TABLE IF NOT EXISTS reading_meta (id INTEGER PRIMARY KEY CHECK(id=1),content TEXT NOT NULL);
@@ -247,8 +252,21 @@ export function initializeReadingLibrary(
       ? JSON.parse(readFileSync(bundlePath, "utf8"))
       : null;
   if (supplied) validateReadingBundle(supplied);
+  const sibling = bundlePath && resolve(bundlePath, "../android-images.json");
+  const archive =
+    androidImagesPath ?? (sibling && existsSync(sibling) ? sibling : "");
+  const images = archive
+    ? JSON.parse(readFileSync(archive, "utf8"))
+    : undefined;
+  const android = androidReadingBundle(images);
+  if (images)
+    validateReadingBundle(android, { sourceCatalog: androidReadingCatalog });
   importReadingBundle(database, supplied || publicReadingBundle(), {
     partial: !supplied,
+  });
+  importReadingBundle(database, android, {
+    sourceCatalog: androidReadingCatalog,
+    updateMetadata: false,
   });
   const linkedPath =
     process.env.LOGOS_LINKED_BUNDLE ??
@@ -417,6 +435,11 @@ export function readingStore(database, { personal = () => database } = {}) {
           (section) =>
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
+              section.notes?.some((note) =>
+                [note.text, note.code].some((value) =>
+                  value?.toLowerCase().includes(query.toLowerCase()),
+                ),
+              ) ||
               section.title.toLowerCase().includes(query.toLowerCase())),
         )
         .sort(

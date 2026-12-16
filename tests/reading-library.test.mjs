@@ -29,8 +29,8 @@ const database = () => {
 };
 
 test("curriculum retains all 80 Java questions, complete source ranges and a coherent dependency order", () => {
-  assert.equal(catalog.sources.length, 57);
-  assert.equal(catalog.sections.length, 440);
+  assert.equal(catalog.sources.length, 77);
+  assert.equal(catalog.sections.length, 580);
   const questions = catalog.sections
     .filter((s) => s.sourceId === "j-basics")
     .map((s) => s.questionNumber)
@@ -133,7 +133,7 @@ test("licensed originals are unchanged, all source paragraphs and complete code 
   const cache = database();
   try {
     const store = readingStore(cache);
-    assert.equal(store.catalog().sources.filter((s) => s.available).length, 16);
+    assert.equal(store.catalog().sources.filter((s) => s.available).length, 36);
     const attention = catalog.sections.find(
       (s) => s.sourceId === "a-transformer" && /Self-Attention/.test(s.title),
     );

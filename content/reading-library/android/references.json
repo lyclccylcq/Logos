@@ -1,0 +1,346 @@
+{
+  "activity": {
+    "title": "Activity 生命周期",
+    "url": "https://developer.android.com/guide/components/activities/activity-lifecycle"
+  },
+  "process": {
+    "title": "进程与生命周期",
+    "url": "https://developer.android.com/guide/components/activities/process-lifecycle"
+  },
+  "tasks": {
+    "title": "任务与返回栈",
+    "url": "https://developer.android.com/guide/components/activities/tasks-and-back-stack"
+  },
+  "deeplink": {
+    "title": "深层链接",
+    "url": "https://developer.android.com/training/app-links/deep-linking"
+  },
+  "appLinks": {
+    "title": "验证 App Links",
+    "url": "https://developer.android.com/training/app-links/verify-applinks"
+  },
+  "activityApi": {
+    "title": "Activity 回调契约",
+    "url": "https://developer.android.com/reference/android/app/Activity"
+  },
+  "state": {
+    "title": "保存界面状态",
+    "url": "https://developer.android.com/topic/libraries/architecture/saving-states"
+  },
+  "render": {
+    "title": "视图绘制",
+    "url": "https://developer.android.com/guide/topics/ui/how-android-draws"
+  },
+  "androidView": {
+    "title": "View API",
+    "url": "https://developer.android.com/reference/android/view/View"
+  },
+  "config": {
+    "title": "配置变更",
+    "url": "https://developer.android.com/guide/topics/resources/runtime-changes"
+  },
+  "intent": {
+    "title": "Intent 与过滤器",
+    "url": "https://developer.android.com/guide/components/intents-filters"
+  },
+  "startup": {
+    "title": "启动时间",
+    "url": "https://developer.android.com/topic/performance/vitals/launch-time"
+  },
+  "taskManager": {
+    "title": "Android 15 任务管理源码",
+    "url": "https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/services/core/java/com/android/server/wm/ActivityTaskManagerService.java"
+  },
+  "results": {
+    "title": "Activity Result API",
+    "url": "https://developer.android.com/training/basics/intents/result"
+  },
+  "parcelables": {
+    "title": "Parcelable 与 Bundle",
+    "url": "https://developer.android.com/guide/components/activities/parcelables-and-bundles"
+  },
+  "fragment": {
+    "title": "Fragment 生命周期",
+    "url": "https://developer.android.com/guide/fragments/lifecycle"
+  },
+  "fragmentPager": {
+    "title": "FragmentStateAdapter",
+    "url": "https://developer.android.com/reference/androidx/viewpager2/adapter/FragmentStateAdapter"
+  },
+  "fragmentComm": {
+    "title": "Fragment 通信",
+    "url": "https://developer.android.com/guide/fragments/communicate"
+  },
+  "service": {
+    "title": "服务概述",
+    "url": "https://developer.android.com/develop/background-work/services"
+  },
+  "bound": {
+    "title": "绑定服务",
+    "url": "https://developer.android.com/develop/background-work/services/bound-services"
+  },
+  "intentService": {
+    "title": "IntentService API",
+    "url": "https://developer.android.com/reference/android/app/IntentService"
+  },
+  "work": {
+    "title": "持久任务调度",
+    "url": "https://developer.android.com/develop/background-work/background-tasks/persistent"
+  },
+  "broadcast": {
+    "title": "广播机制与版本限制",
+    "url": "https://developer.android.com/develop/background-work/background-tasks/broadcasts"
+  },
+  "backgroundLimits": {
+    "title": "后台执行限制",
+    "url": "https://developer.android.com/about/versions/oreo/background"
+  },
+  "local": {
+    "title": "LocalBroadcastManager 弃用说明",
+    "url": "https://developer.android.com/jetpack/androidx/releases/localbroadcastmanager"
+  },
+  "flows": {
+    "title": "StateFlow 与 SharedFlow",
+    "url": "https://developer.android.com/kotlin/flow/stateflow-and-sharedflow"
+  },
+  "animations": {
+    "title": "属性动画",
+    "url": "https://developer.android.com/develop/ui/views/animations/prop-animation"
+  },
+  "sqlite": {
+    "title": "SQLite 存储",
+    "url": "https://developer.android.com/training/data-storage/sqlite"
+  },
+  "prepackage": {
+    "title": "预置 Room 数据库",
+    "url": "https://developer.android.com/training/data-storage/room/prepopulate"
+  },
+  "roomMigration": {
+    "title": "Room 迁移",
+    "url": "https://developer.android.com/training/data-storage/room/migrating-db-versions"
+  },
+  "webview": {
+    "title": "WebView 开发指南",
+    "url": "https://developer.android.com/develop/ui/views/layout/webapps/webview"
+  },
+  "script": {
+    "title": "WebView 原生桥风险",
+    "url": "https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges"
+  },
+  "binderOverview": {
+    "title": "Binder 概述",
+    "url": "https://source.android.com/docs/core/architecture/ipc/binder-overview"
+  },
+  "binderIdentity": {
+    "title": "Binder API",
+    "url": "https://developer.android.com/reference/android/os/Binder"
+  },
+  "ipc": {
+    "title": "AIDL 通信",
+    "url": "https://developer.android.com/develop/background-work/services/aidl"
+  },
+  "binder": {
+    "title": "Binder 线程模型",
+    "url": "https://source.android.com/docs/core/architecture/ipc/binder-threading"
+  },
+  "transaction": {
+    "title": "事务大小限制",
+    "url": "https://developer.android.com/reference/android/os/TransactionTooLargeException"
+  },
+  "handler": {
+    "title": "Handler API",
+    "url": "https://developer.android.com/reference/android/os/Handler"
+  },
+  "aospHandle": {
+    "title": "Android 15 消息分发源码",
+    "url": "https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/os/Handler.java"
+  },
+  "queue": {
+    "title": "Android 17 的无锁消息队列",
+    "url": "https://developer.android.com/blog/posts/under-the-hood-android-17-lock-free-message-queue"
+  },
+  "async": {
+    "title": "AsyncTask 弃用说明",
+    "url": "https://developer.android.com/reference/android/os/AsyncTask"
+  },
+  "coroutines": {
+    "title": "Android 协程实践",
+    "url": "https://developer.android.com/kotlin/coroutines/coroutines-best-practices"
+  },
+  "handlerThread": {
+    "title": "HandlerThread API",
+    "url": "https://developer.android.com/reference/android/os/HandlerThread"
+  },
+  "looper": {
+    "title": "Looper API",
+    "url": "https://developer.android.com/reference/android/os/Looper"
+  },
+  "customView": {
+    "title": "自定义绘制",
+    "url": "https://developer.android.com/develop/ui/views/layout/custom-views/custom-drawing"
+  },
+  "touch": {
+    "title": "ViewGroup 触摸分发",
+    "url": "https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup"
+  },
+  "performance": {
+    "title": "慢帧诊断",
+    "url": "https://developer.android.com/topic/performance/vitals/render"
+  },
+  "recycler": {
+    "title": "列表复用",
+    "url": "https://developer.android.com/develop/ui/views/layout/recyclerview"
+  },
+  "recyclerApi": {
+    "title": "RecyclerView API",
+    "url": "https://developer.android.com/reference/androidx/recyclerview/widget/RecyclerView"
+  },
+  "surface": {
+    "title": "SurfaceView API",
+    "url": "https://developer.android.com/reference/android/view/SurfaceView"
+  },
+  "d8": {
+    "title": "D8",
+    "url": "https://developer.android.com/tools/d8"
+  },
+  "art": {
+    "title": "Android 运行时",
+    "url": "https://source.android.com/docs/core/runtime"
+  },
+  "multidex": {
+    "title": "多 DEX",
+    "url": "https://developer.android.com/build/multidex"
+  },
+  "playFeature": {
+    "title": "按需功能分发",
+    "url": "https://developer.android.com/guide/playcore/feature-delivery"
+  },
+  "serviceApi": {
+    "title": "Service 返回值",
+    "url": "https://developer.android.com/reference/android/app/Service"
+  },
+  "fgs": {
+    "title": "前台服务启动限制",
+    "url": "https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start"
+  },
+  "r8": {
+    "title": "R8 优化",
+    "url": "https://developer.android.com/topic/performance/app-optimization/enable-app-optimization"
+  },
+  "build": {
+    "title": "构建配置",
+    "url": "https://developer.android.com/build"
+  },
+  "okhttp": {
+    "title": "OkHttp 调度器源码",
+    "url": "https://github.com/lysine-dev/okhttp/blob/parent-5.1.0/okhttp/src/commonJvmAndroid/kotlin/okhttp3/Dispatcher.kt"
+  },
+  "pool": {
+    "title": "OkHttp 连接池源码",
+    "url": "https://github.com/lysine-dev/okhttp/blob/parent-5.1.0/okhttp/src/commonJvmAndroid/kotlin/okhttp3/ConnectionPool.kt"
+  },
+  "retrofitSource": {
+    "title": "Retrofit 代理源码",
+    "url": "https://github.com/lysine-dev/retrofit/blob/3.0.0/retrofit/src/main/java/retrofit2/Retrofit.java"
+  },
+  "volley": {
+    "title": "Volley 队列",
+    "url": "https://google.github.io/volley/requestqueue.html"
+  },
+  "butter": {
+    "title": "Butter Knife 弃用说明",
+    "url": "https://github.com/JakeWharton/butterknife"
+  },
+  "viewBinding": {
+    "title": "View Binding",
+    "url": "https://developer.android.com/topic/libraries/view-binding"
+  },
+  "glide": {
+    "title": "Glide 4 缓存",
+    "url": "https://bumptech.github.io/glide/doc/caching.html"
+  },
+  "bitmap": {
+    "title": "大图采样",
+    "url": "https://developer.android.com/topic/performance/graphics/load-bitmap"
+  },
+  "eventbus": {
+    "title": "EventBus 线程模式",
+    "url": "https://greenrobot.org/eventbus/documentation/delivery-threads-threadmode/"
+  },
+  "zygote": {
+    "title": "Zygote 进程",
+    "url": "https://source.android.com/docs/core/runtime/zygote"
+  },
+  "activityThread": {
+    "title": "Android 15 ActivityThread 源码",
+    "url": "https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/app/ActivityThread.java"
+  },
+  "diff": {
+    "title": "DiffUtil API",
+    "url": "https://developer.android.com/reference/androidx/recyclerview/widget/DiffUtil"
+  },
+  "architecture": {
+    "title": "应用架构指南",
+    "url": "https://developer.android.com/topic/architecture"
+  },
+  "offline": {
+    "title": "离线优先架构",
+    "url": "https://developer.android.com/topic/architecture/data-layer/offline-first"
+  },
+  "dataStore": {
+    "title": "DataStore",
+    "url": "https://developer.android.com/topic/libraries/architecture/datastore"
+  },
+  "uiState": {
+    "title": "界面状态的产生",
+    "url": "https://developer.android.com/topic/architecture/ui-layer/state-production"
+  },
+  "modular": {
+    "title": "模块化指南",
+    "url": "https://developer.android.com/topic/modularization"
+  },
+  "deps": {
+    "title": "构建依赖配置",
+    "url": "https://developer.android.com/build/dependencies"
+  },
+  "compat": {
+    "title": "设备与 API 兼容",
+    "url": "https://developer.android.com/guide/practices/compatibility"
+  },
+  "checkApi": {
+    "title": "RequiresApi 契约",
+    "url": "https://developer.android.com/reference/androidx/annotation/RequiresApi"
+  },
+  "tips": {
+    "title": "Android 安全清单",
+    "url": "https://developer.android.com/privacy-and-security/security-tips"
+  },
+  "crypto": {
+    "title": "Android 密码学建议",
+    "url": "https://developer.android.com/privacy-and-security/cryptography"
+  },
+  "tls": {
+    "title": "网络协议与 TLS",
+    "url": "https://developer.android.com/privacy-and-security/security-ssl"
+  },
+  "ssl": {
+    "title": "网络安全配置",
+    "url": "https://developer.android.com/privacy-and-security/security-config"
+  },
+  "splash": {
+    "title": "系统启动画面",
+    "url": "https://developer.android.com/develop/ui/views/launch/splash-screen"
+  },
+  "memoryClass": {
+    "title": "ActivityManager 内存等级",
+    "url": "https://developer.android.com/reference/android/app/ActivityManager"
+  },
+  "memory": {
+    "title": "应用内存管理",
+    "url": "https://developer.android.com/topic/performance/memory"
+  },
+  "threads": {
+    "title": "进程与线程",
+    "url": "https://developer.android.com/guide/components/processes-and-threads"
+  }
+}

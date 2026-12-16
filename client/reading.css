@@ -662,6 +662,25 @@
   border: 1px solid var(--border);
   border-radius: 6px;
 }
+.reading-table-scroll[data-journey] table {
+  min-width: 640px;
+  font-size: 12px;
+}
+.reading-table-scroll[data-journey] td code {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.reading-table-scroll[data-journey] caption {
+  display: none;
+}
+@media (max-width: 720px) {
+  .reading-table-scroll[data-journey] caption {
+    display: table-caption;
+    padding: 8px 13px;
+    text-align: left;
+    color: var(--secondary);
+  }
+}
 .reading-markdown table {
   width: 100%;
   border-collapse: collapse;
@@ -1108,6 +1127,17 @@
 .reading-foundation-context h2 {
   font-size: 18px;
   margin: 0 0 8px;
+}
+.reading-foundation-context > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+.reading-foundation-context[open] > summary {
+  margin-bottom: 12px;
+}
+details.reading-foundation-context:not([open]) {
+  padding: 14px 18px;
 }
 .reading-foundation-context > p {
   line-height: 1.7;

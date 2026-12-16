@@ -43,6 +43,28 @@ export function relatedReading(point, catalog, domainId) {
     .filter((entry) => entry.score > 0)
     .slice(0, 1)
     .map((entry) => entry.row);
+  // Original practice cards predate the full articles. Link by stable ID
+  // without rewriting the learner's copy or inventing an upstream citation.
+  if (!primary.length && domainId && point.id) {
+    const lesson = catalog.sections.find(
+      (row) => row.subjectId === domainId && row.practice?.id === point.id,
+    );
+    if (lesson) {
+      const resolve = (keys, rows) =>
+        keys.map((id) => rows.find((row) => row.id === id)).filter(Boolean);
+      return {
+        foundations: resolve(
+          lesson.practice.foundations,
+          catalog.foundations || [],
+        ),
+        primary: [lesson],
+        implementation: resolve(
+          lesson.practice.implementation,
+          catalog.sections,
+        ),
+      };
+    }
+  }
   const mapped =
     { ai: "llm", messaging: "kafka", engineering: "git" }[domainId] || domainId;
   const subjects = new Set(primary.map((row) => row.subjectId));

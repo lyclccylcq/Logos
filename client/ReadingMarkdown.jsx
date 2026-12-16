@@ -73,7 +73,10 @@ export default function ReadingMarkdown({
   catalog,
 }) {
   const { notify } = useWorkspace();
-  const text = useMemo(() => readingMarkdown(markdown), [markdown]);
+  const text = useMemo(
+    () => readingMarkdown(markdown, source),
+    [markdown, source],
+  );
   const heading =
     (Tag) =>
     ({ node, children, ...props }) => (
@@ -98,8 +101,18 @@ export default function ReadingMarkdown({
         <SourceImage src={src} alt={alt} source={source} />
       ),
       table: ({ children }) => (
-        <div className="reading-table-scroll">
-          <table>{children}</table>
+        <div
+          className="reading-table-scroll"
+          data-journey={
+            source?.repository === "android/nowinandroid" || undefined
+          }
+        >
+          <table>
+            {source?.repository === "android/nowinandroid" && (
+              <caption>左右滑动可查看其余列</caption>
+            )}
+            {children}
+          </table>
         </div>
       ),
       pre: ({ node, children }) => (

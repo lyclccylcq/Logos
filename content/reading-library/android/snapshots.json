@@ -1,0 +1,85 @@
+{
+  "classic": {
+    "title": "Android 基础面试题 · 组件、框架与工程（历史题本）",
+    "repository": "hloong/Android_Interview_Guide",
+    "commit": "16133ef3f46a76e5b9ecbbe404adb5828351ff59",
+    "path": "Android基础篇.md",
+    "gitBlob": "da9540635966b6dd974a9b82611ca4e97a665e5a",
+    "license": "MIT · Copyright (c) 2020 hloong",
+    "licenseBlob": "71560c2f114f04dd5ef6c41ff8ecd6cf7bd1de28",
+    "retainedEnd": 955
+  },
+  "libraries": {
+    "title": "Android 第三方库面试题 · 网络、图片与事件（历史题本）",
+    "repository": "hloong/Android_Interview_Guide",
+    "commit": "16133ef3f46a76e5b9ecbbe404adb5828351ff59",
+    "path": "Android第三方源码篇.md",
+    "gitBlob": "e98108a63f729d66d646945ca17f037f5f28d7e8",
+    "license": "MIT · Copyright (c) 2020 hloong",
+    "licenseBlob": "71560c2f114f04dd5ef6c41ff8ecd6cf7bd1de28",
+    "retainedEnd": 255
+  },
+  "platform": {
+    "title": "Android 兼容、应用启动与运行环境（原题本《其他知识》）",
+    "repository": "hloong/Android_Interview_Guide",
+    "commit": "16133ef3f46a76e5b9ecbbe404adb5828351ff59",
+    "path": "其他知识.md",
+    "gitBlob": "8304ac846c295bfcc8f6ee37348ef97727456583",
+    "license": "MIT · Copyright (c) 2020 hloong",
+    "licenseBlob": "71560c2f114f04dd5ef6c41ff8ecd6cf7bd1de28",
+    "retainedEnd": 119
+  },
+  "launch": {
+    "title": "从桌面点击到 Activity 创建 · API 27 源码追踪",
+    "repository": "Blankj/AndroidOfferKiller",
+    "commit": "1e31925fc17b0126a5837d83e2a76475a504b7e2",
+    "path": "android/App 启动过程（含 Activity 启动过程）.md",
+    "gitBlob": "6d885e1db35cb76e21fd367c5bb5739140bb774d",
+    "license": "Apache-2.0 · Blankj",
+    "licenseBlob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "retainedEnd": 632,
+    "excludeReason": "结语只有项目宣传、邀请关注与参与，没有技术正文。"
+  },
+  "recycler": {
+    "title": "RecyclerView 性能优化 · 列表实战",
+    "repository": "Blankj/AndroidOfferKiller",
+    "commit": "1e31925fc17b0126a5837d83e2a76475a504b7e2",
+    "path": "android/RecyclerView 性能优化.md",
+    "gitBlob": "2e9328550f873c1edb5c85d50a7dd1c62780941e",
+    "license": "Apache-2.0 · Blankj",
+    "licenseBlob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "retainedEnd": 72,
+    "excludeReason": "结语只有项目宣传、邀请关注与参与，没有技术正文。"
+  },
+  "debounce": {
+    "title": "EditText 搜索优化 · 防抖实战",
+    "repository": "Blankj/AndroidOfferKiller",
+    "commit": "1e31925fc17b0126a5837d83e2a76475a504b7e2",
+    "path": "android/EditText 搜索优化.md",
+    "gitBlob": "0065686ae2a8d66a20b9392c25c5617d94988473",
+    "license": "Apache-2.0 · Blankj",
+    "licenseBlob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "retainedEnd": 81,
+    "excludeReason": "结语只有项目宣传、邀请关注与参与，没有技术正文。"
+  },
+  "architecture": {
+    "title": "Now in Android · 架构与离线数据流（英文）",
+    "repository": "android/nowinandroid",
+    "commit": "2982e63cb691ad49cd009aab43dc206fee6699c2",
+    "path": "docs/ArchitectureLearningJourney.md",
+    "gitBlob": "d98dadf1e93ede12e0ed6d89dd8b818490a6433b",
+    "license": "Apache-2.0 · Android Open Source Project",
+    "licenseBlob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "retainedEnd": 321
+  },
+  "modules": {
+    "title": "Now in Android · 模块拆分与依赖图（英文）",
+    "repository": "android/nowinandroid",
+    "commit": "2982e63cb691ad49cd009aab43dc206fee6699c2",
+    "path": "docs/ModularizationLearningJourney.md",
+    "gitBlob": "b50242776e797bdbf9069c2003be29c6ed18dbba",
+    "license": "Apache-2.0 · Android Open Source Project",
+    "licenseBlob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "retainedEnd": 235
+  }
+}
