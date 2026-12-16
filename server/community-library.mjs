@@ -5,7 +5,6 @@ export const additionalSubjects = [
   ["os", "操作系统"],
   ["networks", "计算机网络"],
   ["database", "关系数据库"],
-  ["android", "Android 开发"],
   ["algorithms", "数据结构与算法"],
   ["engineering", "设计模式与工程质量"],
 ].map(([id, title]) => ({

@@ -4,7 +4,10 @@ import { navigate, useWorkspace } from "./context.jsx";
 import { Icon, Button, Empty, ErrorNotice } from "./ui.jsx";
 import PracticeLibrary from "./PracticeLibrary.jsx";
 import ReadingMarkdown from "./ReadingMarkdown.jsx";
-import { markdownHeadings } from "../shared/reading-markdown.mjs";
+import {
+  markdownHeadings,
+  sectionMarkdown,
+} from "../shared/reading-markdown.mjs";
 import "./reading.css";
 import { studyCatalog, planStatus } from "../shared/study.mjs";
 import { relatedReading } from "../shared/reading-entry.mjs";
@@ -179,6 +182,9 @@ export function Reader({
   }, [id]);
   const parts = data ? (fullSource ? data.sections : [data]) : [];
   const source = data && (fullSource ? data : data.source);
+  const interview = source?.kind === "interview";
+  const android = source?.subjectId === "android";
+  const FoundationContext = android ? "details" : "aside";
   const introductions = foundation
     ? []
     : (catalog.foundations || []).filter((course) =>
@@ -197,7 +203,7 @@ export function Reader({
             level: 2,
           }))
         : parts.flatMap((part) =>
-            markdownHeadings(part.markdown).map((h) => ({
+            markdownHeadings(sectionMarkdown(part), source).map((h) => ({
               ...h,
               id: part.id + "-h" + h.line,
             })),
@@ -297,19 +303,25 @@ export function Reader({
       </div>
       <header className="reading-title">
         <div className="reading-eyebrow">
-          {fullSource
-            ? "按原文章阅读"
-            : foundation
-              ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
-              : `第 ${meta.sequence} 节 · ${stage.title}`}
+          {interview
+            ? fullSource
+              ? "Logos 原创面试问答"
+              : `第 ${meta.sequence} 节 · 面试问答`
+            : fullSource
+              ? "按原文章阅读"
+              : foundation
+                ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
+                : `第 ${meta.sequence} 节 · ${stage.title}`}
         </div>
         <h1>{fullSource ? source.title : meta.title}</h1>
         <p>
-          {fullSource
-            ? `${parts.length} 个原文章节 · 技术正文完整保留`
-            : foundation
-              ? meta.summary
-              : "沿着学习顺序阅读，正文保留原作者的问答、代码、表格和上下文。"}
+          {interview
+            ? "先独立作答，再对照推演与追问。每题末尾附有核对依据。"
+            : fullSource
+              ? `${parts.length} 个原文章节 · 技术正文完整保留`
+              : foundation
+                ? meta.summary
+                : "沿着学习顺序阅读，正文保留原作者的问答、代码、表格和上下文。"}
         </p>
         <div className="reading-source-meta">
           <span>{source.repository}</span>
@@ -322,7 +334,7 @@ export function Reader({
           <span>
             {characters(parts.reduce((n, p) => n + p.markdown.length, 0))}
           </span>
-          {!foundation && !source.manual && (
+          {!foundation && !interview && !source.manual && (
             <a
               href={
                 source.url +
@@ -331,9 +343,7 @@ export function Reader({
               target="_blank"
               rel="noopener noreferrer"
             >
-              {source.resolution === "mirror"
-                ? "核对公开备份 ↗"
-                : "核对原文 ↗"}
+              {source.resolution === "mirror" ? "核对公开备份 ↗" : "核对原文 ↗"}
             </a>
           )}
           {source.originalUrl && source.originalUrl !== source.url && (
@@ -387,8 +397,15 @@ export function Reader({
         </div>
       )}
       {introductions.length > 0 && (
-        <aside className="reading-foundation-context" aria-label="本节前置概念">
-          <h2>先理解概念，再读原文</h2>
+        <FoundationContext
+          className="reading-foundation-context"
+          aria-label="本节前置概念"
+        >
+          {android ? (
+            <summary>复习前置知识 · {introductions.length} 节基础课</summary>
+          ) : (
+            <h2>先理解概念，再读原文</h2>
+          )}
           <p>
             如果术语还不熟悉，从下面的基础课开始。讲解、示例和自检与原文分别保留。
           </p>
@@ -408,7 +425,7 @@ export function Reader({
             <dl className="reading-concepts">
               {introductions
                 .flatMap((course) => course.concepts)
-                .slice(0, 7)
+                .slice(0, android ? undefined : 7)
                 .map(({ term, definition }) => (
                   <div key={term}>
                     <dt>{term}</dt>
@@ -417,7 +434,7 @@ export function Reader({
                 ))}
             </dl>
           )}
-        </aside>
+        </FoundationContext>
       )}
       <div className="reading-reader-layout">
         <article className="reading-body">
@@ -437,7 +454,7 @@ export function Reader({
             >
               {fullSource && (
                 <div className="reading-source-section-label">
-                  <span>原文章节</span>
+                  <span>{interview ? "面试问答" : "原文章节"}</span>
                   <button onClick={() => navigate("library/" + part.id)}>
                     按学习顺序读本节 ↗
                   </button>
@@ -445,7 +462,7 @@ export function Reader({
               )}
               <Annotations notes={part.notes || []} />
               <ReadingMarkdown
-                markdown={part.markdown}
+                markdown={sectionMarkdown(part, fullSource)}
                 source={source}
                 prefix={part.id}
                 catalog={catalog}
@@ -514,7 +531,7 @@ export function Reader({
           )}
           {similar.length > 0 && (
             <section className="reading-related">
-              <h2>同主题的其他原文章节</h2>
+              <h2>同主题的其他章节</h2>
               <p>保留不同问题与文章的完整视角，不把多份讲解压成一段摘要。</p>
               <details>
                 <summary>展开本主题的其他 {similar.length} 节资料</summary>
@@ -538,7 +555,7 @@ export function Reader({
           )}
         </article>
         <aside className="reading-toc">
-          <strong>{fullSource ? "原文章节" : "本节目录"}</strong>
+          <strong>{fullSource ? "整篇目录" : "本节目录"}</strong>
           {toc.map((h) => (
             <button
               className={h.level === 3 ? "is-child" : ""}
@@ -561,13 +578,16 @@ export function Reader({
               <>
                 {source.rights}
                 <br />
-                {source.manual
-                  ? "成员投稿 · " + source.submittedBy
-                  : source.commit
-                    ? "原文提交：" + source.commit.slice(0, 8)
-                    : "公开备份快照，原始链接与版本说明见文前旁注。"}
+                {interview
+                  ? "题目、示例和推演独立编写。"
+                  : source.manual
+                    ? "成员投稿 · " + source.submittedBy
+                    : source.commit
+                      ? "原文提交：" + source.commit.slice(0, 8)
+                      : "公开备份快照，原始链接与版本说明见文前旁注。"}
                 <br />
-                {!source.submittedBy && "整理与旁注：" + catalog.reviewedAt}
+                {!source.submittedBy &&
+                  "核对日期 · " + (source.reviewedAt || catalog.reviewedAt)}
               </>
             )}
           </div>
@@ -962,7 +982,7 @@ export default function Library({ pointId, query }) {
           <strong>{catalog.topics.length}</strong> 个学习主题
         </span>
         <span>
-          <strong>{catalog.sections.length}</strong> 个原文章节
+          <strong>{catalog.sections.length}</strong> 节正文与问答
         </span>
         <span>
           <strong>{catalog.foundations?.length || 0}</strong> 节基础课程
@@ -1005,6 +1025,11 @@ export default function Library({ pointId, query }) {
       </div>
       {view === "path" && (
         <div className="reading-series-shortcuts" aria-label="专题直达">
+          {catalog.subjects.some((s) => s.id === "android") && (
+            <Button onClick={() => navigate(subjectPath("android"))}>
+              Android · 从基础开始
+            </Button>
+          )}
           {(catalog.series || []).map((series) => (
             <Button
               key={series.id}
@@ -1133,9 +1158,8 @@ export default function Library({ pointId, query }) {
                           <p>{stage.description}</p>
                         </div>
                         <small>
-                          原文：
-                          {items.filter((s) => read.has(s.id)).length} /{" "}
-                          {items.length}
+                          章节进度 {items.filter((s) => read.has(s.id)).length}{" "}
+                          / {items.length}
                         </small>
                       </header>
                       <div
@@ -1211,7 +1235,7 @@ export default function Library({ pointId, query }) {
                                       (item) => item.topicId === row.topicId,
                                     ).length
                                   }{" "}
-                                  个原文章节
+                                  个章节
                                 </small>
                               </div>
                             ) : null}
@@ -1248,7 +1272,9 @@ export default function Library({ pointId, query }) {
                               </div>
                               <span className="reading-lesson-label">
                                 {available.has(row.sourceId)
-                                  ? "原文"
+                                  ? row.kind === "interview"
+                                    ? "面试问答"
+                                    : "原文"
                                   : "正文待导入"}
                               </span>
                               <Icon name="chevron" size={14} />

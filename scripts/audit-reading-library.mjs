@@ -13,6 +13,10 @@ import {
   combinedReadingCatalog as catalog,
 } from "../server/reading-catalog.mjs";
 import { foundationMetadata } from "../server/foundations.mjs";
+import {
+  androidReadingBundle,
+  androidReadingCatalog,
+} from "../server/android-library.mjs";
 import { validateReadingBundle } from "../server/reading-library.mjs";
 import { initialWorkspace } from "../server/seed.mjs";
 import { mergeKnowledgePack } from "../server/knowledge-import.mjs";
@@ -47,7 +51,17 @@ const supplement = JSON.parse(
 );
 validateReadingBundle(baseBundle);
 validateReadingBundle(supplement, { partial: true, sourceCatalog: linked });
-const documents = [...baseBundle.documents, ...supplement.documents];
+const android = androidReadingBundle();
+validateReadingBundle(android, { sourceCatalog: androidReadingCatalog });
+const documents = [
+  ...baseBundle.documents,
+  ...supplement.documents,
+  ...android.documents,
+];
+const androidSnapshots = androidReadingCatalog.sources.filter((s) => s.gitBlob);
+const interviewArticles = androidReadingCatalog.sources.filter(
+  (s) => s.kind === "interview",
+);
 const blob = (bytes) =>
   createHash("sha1")
     .update("blob " + bytes.length + "\0")
@@ -63,7 +77,11 @@ function pinnedFile(repository, file) {
     bytes.at(-1) === 10 &&
     blob(bytes.subarray(0, -1)) === file.sha;
   if (normalizedExtraFinalNewline) bytes = bytes.subarray(0, -1);
-  assert.equal(blob(bytes), file.sha, "Upstream Git blob mismatch: " + file.path);
+  assert.equal(
+    blob(bytes),
+    file.sha,
+    "Upstream Git blob mismatch: " + file.path,
+  );
   assert.equal(bytes.length, file.size, "Upstream byte count: " + file.path);
   return { bytes, normalizedExtraFinalNewline };
 }
@@ -86,10 +104,7 @@ const repositories = snapshots.repositories.map((repository) => {
       .join("");
     assert.equal(retained, document.markdown, "Source text lost: " + source.id);
     const covered = new Uint8Array(lines.length);
-    for (const range of [
-      ...source.retainedRanges,
-      ...source.excludedRanges,
-    ]) {
+    for (const range of [...source.retainedRanges, ...source.excludedRanges]) {
       assert.ok(
         range.start >= 1 &&
           range.end <= lines.length &&
@@ -127,6 +142,8 @@ const repositories = snapshots.repositories.map((repository) => {
 });
 const categories = catalog.subjects.map((subject) => {
   const sections = catalog.sections.filter((s) => s.subjectId === subject.id);
+  const originals = sections.filter((s) => s.kind !== "interview");
+  const interviews = sections.filter((s) => s.kind === "interview");
   const foundations = foundationMetadata.filter(
     (s) => s.subjectId === subject.id,
   );
@@ -135,18 +152,19 @@ const categories = catalog.subjects.map((subject) => {
     title: subject.title,
     sourceIds: [...new Set(sections.map((s) => s.sourceId))],
     pendingSourceIds: catalog.sources
-      .filter(
-        (s) => s.subjectId === subject.id && s.resolution === "pending",
-      )
+      .filter((s) => s.subjectId === subject.id && s.resolution === "pending")
       .map((s) => s.id),
-    originalSections: sections.length,
-    originalCharacters: sections.reduce((n, s) => n + s.characters, 0),
+    originalSections: originals.length,
+    originalCharacters: originals.reduce((n, s) => n + s.characters, 0),
+    interviewSections: interviews.length,
+    interviewCharacters: interviews.reduce((n, s) => n + s.characters, 0),
     foundationCourses: foundations.length,
     foundationCharacters: foundations.reduce((n, s) => n + s.characters, 0),
     stages: subject.stages.map((stage) => ({
       id: stage.id,
       title: stage.title,
-      originalSections: sections.filter((s) => s.stage === stage.id).length,
+      originalSections: originals.filter((s) => s.stage === stage.id).length,
+      interviewSections: interviews.filter((s) => s.stage === stage.id).length,
       introducedFoundations: foundations.filter((s) => s.stage === stage.id)
         .length,
       prerequisiteReviews: foundations.filter(
@@ -155,8 +173,7 @@ const categories = catalog.subjects.map((subject) => {
     })),
   };
 });
-const plain = (node) =>
-  node.value || (node.children || []).map(plain).join("");
+const plain = (node) => node.value || (node.children || []).map(plain).join("");
 const walk = (node, visit) => {
   visit(node);
   for (const child of node.children || []) walk(child, visit);
@@ -215,14 +232,27 @@ walk(unified().use(parse).use(gfm).parse(readme), (node) => {
   }
 });
 const report = {
-  checkedAt: snapshots.checkedAt,
+  checkedAt: new Date().toISOString(),
+  baseSnapshotsCheckedAt: snapshots.checkedAt,
   scope:
     "Pinned default-branch snapshots, README placeholders, original line ranges and linked references. File coverage is not teaching completeness.",
   repositories,
-  archivedDocuments: documents.length,
+  // These three repositories were screened for selected documents, not mirrored.
+  android: {
+    reviewedAt: androidReadingCatalog.reviewedAt,
+    selectedFiles: androidSnapshots,
+    interviewArticles: interviewArticles.map((s) => s.id),
+  },
+  archivedDocuments: documents.length - interviewArticles.length,
+  authoredInterviewDocuments: interviewArticles.length,
   pendingOriginals: catalog.sources
     .filter((s) => s.resolution === "pending")
-    .map(({ id, title, url, originalUrl }) => ({ id, title, url, originalUrl })),
+    .map(({ id, title, url, originalUrl }) => ({
+      id,
+      title,
+      url,
+      originalUrl,
+    })),
   historicalSources: catalog.sources
     .filter((s) => s.resolution === "historical")
     .map(({ id, commit, gitBlob, path }) => ({ id, commit, gitBlob, path })),
@@ -231,7 +261,7 @@ const report = {
   categories,
 };
 // The older practice screen uses a different taxonomy. Empty source coverage
-// there must not disappear just because the reading screen has 16 subjects.
+// there must not disappear just because the reading screen has other subjects.
 const practice = mergeKnowledgePack(
   structuredClone(initialWorkspace()),
   repositoryKnowledgePack,
@@ -240,7 +270,7 @@ const readingSubjects = {
   java: ["java"],
   jvm: ["jvm"],
   concurrency: ["concurrency"],
-  android: [],
+  android: ["android"],
   algorithms: ["coding"],
   os: [],
   networks: [],
@@ -273,15 +303,13 @@ report.practiceDomains = practice.domains.map((domain) => {
     originalSeedCards: points.filter(
       (p) => !p.sources?.some((s) => s.kind === "repository"),
     ).length,
-    repositoryLinkedCards: points.filter(
-      (p) => p.sources?.some((s) => s.kind === "repository"),
+    repositoryLinkedCards: points.filter((p) =>
+      p.sources?.some((s) => s.kind === "repository"),
     ).length,
     readingSubjects: readingSubjects[domain.id] || [],
   };
 });
-const output = resolve(
-  option("--report", "data/audit/library-coverage-2026-12-09.json"),
-);
+const output = resolve(option("--report", "data/audit/library-coverage.json"));
 mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
 console.log(
@@ -291,7 +319,9 @@ console.log(
       0,
     ),
     unmappedTechnicalFiles: 0,
-    archivedDocuments: documents.length,
+    selectedAndroidFiles: androidSnapshots.length,
+    archivedDocuments: report.archivedDocuments,
+    authoredInterviewDocuments: report.authoredInterviewDocuments,
     pendingOriginals: report.pendingOriginals.length,
     titleOnlyEntries: titleOnly.length,
     retainedBodyReferences: bodyLinks.length,
@@ -299,8 +329,7 @@ console.log(
     practiceDomains: report.practiceDomains.length,
     stages: categories.reduce((n, c) => n + c.stages.length, 0),
     stagesWithNewFoundation: categories.reduce(
-      (n, c) =>
-        n + c.stages.filter((s) => s.introducedFoundations > 0).length,
+      (n, c) => n + c.stages.filter((s) => s.introducedFoundations > 0).length,
       0,
     ),
     report: output,
