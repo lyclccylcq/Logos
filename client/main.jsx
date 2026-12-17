@@ -5,12 +5,14 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { createRoot } from "react-dom/client";
 import { WorkspaceContext, navigate } from "./context.jsx";
-import { API_ORIGIN, api } from "./api.js";
+import { api } from "./api.js";
 import AccessGate from "./AccessGate.jsx";
+import AccountMenu, { AccountDialog } from "./AccountMenu.jsx";
 import {
   indexWorkspace,
   learningStats,
@@ -188,18 +190,25 @@ function Search({ state, stats, admin, onClose }) {
   );
 }
 
-function App() {
+function App({ onLogout, onSwitch }) {
   const [state, setState] = useState(null);
   const [config, setConfig] = useState(null);
   const [route, setRoute] = useState(currentRoute);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [searching, setSearching] = useState(false);
+  const [accountDialog, openAccountDialog] = useState("");
+  const flushDraft = useRef(null);
   const [assessment, setAssessment] = useState(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [isMobile, setIsMobile] = useState(
     () => window.matchMedia("(max-width: 480px)").matches,
   );
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  const theme = state?.preferences.theme;
+  const dark = theme === "system" ? systemDark : theme === "dark";
   const admin = config?.user?.role === "admin";
   const navigation = admin ? adminMenu : studyMenu;
   const home = admin ? "admin" : "home";
@@ -265,6 +274,7 @@ function App() {
     const keyboard = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        if (document.querySelector('[role="dialog"]') && !searching) return;
         setSearching((value) => !value);
       }
     };
@@ -280,7 +290,7 @@ function App() {
       window.removeEventListener("keydown", keyboard);
       window.removeEventListener("focus", focus);
     };
-  }, []);
+  }, [searching]);
   useEffect(() => {
     if (toast) {
       const timer = setTimeout(() => setToast(""), 4200);
@@ -288,16 +298,14 @@ function App() {
     }
   }, [toast]);
   useEffect(() => {
-    const theme = state?.preferences.theme || "light";
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      document.documentElement.dataset.theme =
-        theme === "system" ? (media.matches ? "dark" : "light") : theme;
-    };
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, [state?.preferences.theme]);
+    const update = () => setSystemDark(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }, [dark]);
   if (!state || !config)
     return (
       <div className="boot-screen">
@@ -334,6 +342,9 @@ function App() {
     setWorkspace,
     action,
     notify,
+    onLogout,
+    openAccountDialog,
+    flushDraft,
     showAssessment: setAssessment,
   };
   let page;
@@ -427,7 +438,11 @@ function App() {
         </a>
         <button
           className="workspace-selector"
-          onClick={() => navigate("settings")}
+          title="打开设置"
+          onClick={() => {
+            setMobileNav(false);
+            navigate("settings");
+          }}
         >
           <span className="workspace-avatar">{initial}</span>
           <div>
@@ -440,7 +455,7 @@ function App() {
                   : "技术面试准备"}
             </small>
           </div>
-          <Icon name="down" size={13} />
+          <Icon name="chevron" size={13} />
         </button>
         <div className="nav-label">{admin ? "小组管理" : "学习空间"}</div>
         <nav aria-label="主导航">
@@ -505,18 +520,19 @@ function App() {
       </aside>
       <div className="app-main">
         <header className="topbar">
+          <button
+            className="toolbar-button mobile-menu"
+            aria-label="打开导航菜单"
+            aria-expanded={mobileNav}
+            onClick={() => setMobileNav(!mobileNav)}
+          >
+            <Icon name="menu" />
+            菜单
+          </button>
           <div className="topbar-breadcrumb">
-            <button
-              className="icon-button mobile-menu"
-              aria-label="打开导航"
-              aria-expanded={mobileNav}
-              onClick={() => setMobileNav(!mobileNav)}
-            >
-              <Icon name="menu" />
-            </button>
             <span className="topbar-home">{name}</span>
             <Icon name="chevron" size={12} />
-            <span>{title}</span>
+            <span className="topbar-title">{title}</span>
             {isDetail && (
               <>
                 <Icon name="chevron" size={12} />
@@ -528,57 +544,35 @@ function App() {
             )}
           </div>
           <div className="topbar-actions">
-            {(API_ORIGIN || config.multiUser) && (
-              <button
-                className="icon-button"
-                aria-label="退出登录"
-                title="退出登录"
-                onClick={() => window.dispatchEvent(new Event("logos:lock"))}
-              >
-                <Icon name="shield" size={18} />
-              </button>
-            )}
             <button
-              className="topbar-search"
+              className="toolbar-button topbar-search"
               aria-label="搜索知识与问题"
+              aria-keyshortcuts="Meta+k Control+k"
               onClick={() => setSearching(true)}
             >
-              <Icon name="search" size={16} />
-              <span>搜索知识与问题</span>
-              <kbd>⌘ K</kbd>
+              <Icon name="search" size={17} />
+              <span>
+                搜索<span className="toolbar-detail">知识与问题</span>
+              </span>
+              <kbd>{/Mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>
             </button>
-            <span className="toolbar-divider" />
             <button
-              className="icon-button"
-              aria-label="切换深色或浅色模式"
+              className="toolbar-button"
+              aria-label={dark ? "切换到浅色模式" : "切换到深色模式"}
               onClick={() =>
                 action({
                   type: "preferences",
-                  value: {
-                    theme:
-                      document.documentElement.dataset.theme === "dark"
-                        ? "light"
-                        : "dark",
-                  },
+                  value: { theme: dark ? "light" : "dark" },
                 }).catch(() => {})
               }
             >
-              <Icon
-                name={
-                  document.documentElement.dataset.theme === "dark"
-                    ? "sun"
-                    : "moon"
-                }
-                size={18}
-              />
+              <Icon name={dark ? "sun" : "moon"} size={17} />
+              <span>
+                {dark ? "浅色" : "深色"}
+                <span className="toolbar-detail">模式</span>
+              </span>
             </button>
-            <button
-              className="topbar-avatar"
-              aria-label="打开个人设置"
-              onClick={() => navigate("settings")}
-            >
-              {initial}
-            </button>
+            <AccountMenu initial={initial} />
           </div>
         </header>
         {config.preview && !admin && (
@@ -617,6 +611,13 @@ function App() {
           </button>
         </div>
       )}
+      {accountDialog && (
+        <AccountDialog
+          action={accountDialog}
+          onSwitch={onSwitch}
+          onClose={() => openAccountDialog("")}
+        />
+      )}
       {searching && (
         <Search
           admin={admin}
@@ -638,8 +639,6 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(
   <ErrorBoundary>
-    <AccessGate>
-      <App />
-    </AccessGate>
+    <AccessGate app={App} />
   </ErrorBoundary>,
 );

@@ -110,6 +110,15 @@ class InputError extends Error {
 function requireValue(condition, message, status) {
   if (!condition) throw new InputError(message, status);
 }
+function limitAuthentication(username) {
+  accounts.rateLimit(
+    "auth:" +
+      String(username || "")
+        .trim()
+        .toLowerCase()
+        .slice(0, 40),
+  );
+}
 function textValue(value, label, max = 10_000, optional = false) {
   requireValue(
     typeof value === "string" &&
@@ -752,12 +761,7 @@ const server = createServer((request, response) =>
             415,
           );
           const body = await bodyOf(request);
-          accounts.rateLimit(
-            "auth:" +
-              String(body.username || "")
-                .slice(0, 40)
-                .toLowerCase(),
-          );
+          limitAuthentication(body.username);
           if (url.pathname === "/api/auth/register")
             return respond(response, 200, await accounts.register(body));
           if (url.pathname === "/api/auth/bootstrap")
@@ -940,6 +944,18 @@ const server = createServer((request, response) =>
         );
         const body = await bodyOf(request);
         if (multiUser) {
+          if (url.pathname === "/api/account/switch") {
+            limitAuthentication(body.username);
+            return respond(
+              response,
+              200,
+              await accounts.switchAccount(
+                bearer,
+                body.username,
+                body.password,
+              ),
+            );
+          }
           if (url.pathname === "/api/admin/classify") {
             requireValue(
               requestUser().role === "admin",

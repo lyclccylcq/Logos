@@ -90,6 +90,29 @@ export function accountStore(database, sessions, now = Date.now) {
   function admin(actor) {
     if (actor?.role !== "admin") fail("仅管理员可以管理邀请和用户。", 403);
   }
+  async function authenticate(username, password, invalidStatus) {
+    const name = normalize(username);
+    if (!validName(name) || !validPassword(password, 1))
+      fail("用户名或密码不正确。", invalidStatus);
+    const user = database
+      .prepare("SELECT * FROM users WHERE username=?")
+      .get(name);
+    if (user?.id === "owner" && !user.password_hash)
+      fail("管理员需完成首次登录。", 409);
+    const matches = await passwordMatches(password, user?.password_hash);
+    // The target may have been disabled or its password changed during scrypt.
+    if (
+      !matches ||
+      !user ||
+      !database
+        .prepare(
+          "SELECT 1 FROM users WHERE id=? AND disabled=0 AND password_hash=?",
+        )
+        .get(user.id, user.password_hash)
+    )
+      fail("用户名或密码不正确。", invalidStatus);
+    return user;
+  }
   return {
     byName,
     byId,
@@ -134,17 +157,25 @@ export function accountStore(database, sessions, now = Date.now) {
         fail("管理员已初始化。");
     },
     async login(username, password) {
-      const name = normalize(username);
-      if (!validName(name) || !validPassword(password, 1))
-        fail("用户名或密码不正确。", 401);
-      const user = database
-        .prepare("SELECT * FROM users WHERE username=?")
-        .get(name);
-      if (user?.id === "owner" && !user.password_hash)
-        fail("管理员需完成首次登录。", 409);
-      const matches = await passwordMatches(password, user?.password_hash);
-      if (!matches || user?.disabled) fail("用户名或密码不正确。", 401);
-      return issue(user);
+      return issue(await authenticate(username, password, 401));
+    },
+    async switchAccount(token, username, password) {
+      // Only an expired current session warrants a 401. A bad target
+      // password must leave the current workspace and its session intact.
+      const user = await authenticate(username, password, 400);
+      database.exec("BEGIN IMMEDIATE");
+      try {
+        const current = sessions.read(token);
+        if (!current) fail("登录已过期，请重新登录。", 401);
+        if (current.username === user.username) fail("请使用另一个账号。");
+        sessions.revoke(token);
+        const next = issue(user);
+        database.exec("COMMIT");
+        return next;
+      } catch (error) {
+        database.exec("ROLLBACK");
+        throw error;
+      }
     },
     async register({ username, password, inviteCode }) {
       const name = normalize(username);

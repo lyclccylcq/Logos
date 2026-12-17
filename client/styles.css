@@ -581,6 +581,9 @@ pre {
   gap: 9px;
   margin-bottom: 27px;
 }
+.workspace-selector:hover {
+  border-color: var(--accent);
+}
 .workspace-selector > div {
   flex: 1;
 }
@@ -703,7 +706,7 @@ pre {
   flex-direction: column;
 }
 .topbar {
-  height: 65px;
+  min-height: 68px;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -726,6 +729,11 @@ pre {
 .topbar-home {
   color: var(--muted);
 }
+.topbar-title {
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 550;
+}
 .detail-crumb {
   overflow: hidden;
   white-space: nowrap;
@@ -735,39 +743,104 @@ pre {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 13px;
+  flex: none;
+  gap: 10px;
 }
-.topbar-search {
-  display: flex;
+.toolbar-button {
+  display: inline-flex;
   align-items: center;
-  color: var(--muted);
-  gap: 8px;
-  font-size: 13px;
+  justify-content: center;
+  gap: 7px;
+  min-height: 39px;
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--strong-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px #17171f0c;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
 }
-kbd {
+.toolbar-button:hover,
+.toolbar-button:focus-visible,
+.toolbar-button[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.toolbar-button:active {
+  box-shadow: inset 0 1px 3px #17171f20;
+}
+.topbar-search kbd {
   font-size: 12px;
-  border: 1px solid var(--border);
-  padding: 1px 5px;
+  border: 1px solid var(--strong-border);
+  background: var(--subtle);
+  color: var(--secondary);
+  padding: 0 5px;
   border-radius: 3px;
   font-family: inherit;
-  margin-left: 12px;
+  margin-left: 20px;
 }
-.toolbar-divider {
-  width: 1px;
-  height: 18px;
-  background: var(--border);
-  margin: 0 1px 0 8px;
+.account-menu {
+  position: relative;
+}
+.account-trigger {
+  padding-inline: 8px 10px;
+}
+.account-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 .topbar-avatar {
   display: grid;
   place-items: center;
-  background: #a59f8d21;
-  border: 1px solid #a59f8d33;
-  width: 28px;
-  height: 28px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
+  font-size: 12px;
+  font-weight: 650;
+}
+.account-options {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(232px, calc(100vw - 32px));
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--strong-border);
+  border-radius: 11px;
+  box-shadow: 0 8px 28px #17171f21;
+}
+.account-identity {
+  padding: 8px 12px 11px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.account-identity small {
+  display: block;
   color: var(--secondary);
   font-size: 12px;
+}
+.account-options .button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 42px;
+  border: 0;
+  color: var(--text);
+}
+.account-options .button:hover:not(:disabled),
+.account-options .button:focus-visible {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.account-options .button:last-child {
+  color: var(--amber);
 }
 .mobile-menu {
   display: none;
@@ -3278,6 +3351,29 @@ kbd {
 .settings-section h2 {
   font-size: 15px;
 }
+.account-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.account-heading p {
+  margin-top: 5px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-dialog strong {
+  overflow-wrap: anywhere;
+}
+.account-dialog .modal-actions {
+  margin-top: 20px;
+}
 .setting-row {
   display: flex;
   align-items: center;
@@ -3607,6 +3703,10 @@ kbd {
   }
 }
 @media (max-width: 1080px) {
+  .topbar-search kbd,
+  .toolbar-detail {
+    display: none;
+  }
   .dashboard-columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3783,13 +3883,23 @@ kbd {
   .topbar {
     padding: 0 22px;
   }
-  .topbar-search > span,
-  .topbar-search kbd,
-  .toolbar-divider {
+  .topbar-home,
+  .topbar-breadcrumb > svg,
+  .detail-crumb {
     display: none;
   }
   .topbar-actions {
-    gap: 10px;
+    gap: 7px;
+  }
+  .toolbar-button {
+    min-height: 44px;
+    padding-inline: 9px;
+    gap: 5px;
+  }
+  .account-options .button,
+  .account-actions .button,
+  .account-dialog .button {
+    min-height: 44px;
   }
   .topbar-breadcrumb {
     gap: 8px;
@@ -4161,26 +4271,27 @@ kbd {
   }
   .mobile-menu {
     display: inline-flex;
-    margin-right: 1px;
   }
   .topbar {
-    padding: 0 16px;
-    height: 59px;
+    padding: 0 12px;
+    gap: 6px;
+    min-height: 64px;
   }
   .topbar-breadcrumb {
-    gap: 7px;
-  }
-  .topbar-home {
-    display: none;
-  }
-  .topbar-breadcrumb > svg:first-of-type {
     display: none;
   }
   .topbar-actions {
-    gap: 7px;
+    gap: 6px;
   }
-  .topbar-avatar {
-    display: none;
+  .toolbar-button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .account-actions {
+    width: 100%;
+  }
+  .account-actions .button {
+    flex: 1;
   }
   .page {
     padding: 25px 18px 30px;
@@ -4503,6 +4614,15 @@ kbd {
   }
   .global-search-results .badge {
     display: none;
+  }
+}
+@media (max-width: 370px) {
+  .topbar-avatar {
+    display: none;
+  }
+  .toolbar-button {
+    padding-inline: 6px;
+    gap: 4px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

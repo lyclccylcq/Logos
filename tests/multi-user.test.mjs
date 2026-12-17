@@ -82,6 +82,38 @@ test("invites are single-use, revocable and atomic; passwords and sessions stay 
   db.close();
 });
 
+test("switch rolls back a failed issue and a concurrent logout cannot be undone", async (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const sessions = accessSessionStore(db);
+  const accounts = accountStore(db, sessions);
+  const password = "fixture-account-password";
+  await accounts.setupOwner(password);
+  const admin = await accounts.login("logos", password);
+  const member = await accounts.register({
+    username: "learner",
+    password,
+    inviteCode: accounts.createInvite(admin.user).code,
+  });
+  const switchUser = () =>
+    accounts.switchAccount(admin.token, "learner", password);
+  accounts.setDisabled(admin.user, member.user.id, true);
+  await assert.rejects(switchUser(), { status: 400 });
+  accounts.setDisabled(admin.user, member.user.id, false);
+  db.exec(`CREATE TRIGGER fail_issue BEFORE INSERT ON access_sessions
+    BEGIN SELECT RAISE(ABORT, 'fixture issue failed'); END;`);
+  await assert.rejects(switchUser(), /fixture issue failed/);
+  assert.equal(sessions.read(admin.token).username, "logos");
+  db.exec("DROP TRIGGER fail_issue");
+  const pending = switchUser();
+  sessions.revoke(admin.token);
+  await assert.rejects(pending, { status: 401 });
+  assert.equal(
+    db.prepare("SELECT count(*) AS n FROM access_sessions").get().n,
+    0,
+  );
+});
+
 test("shared originals archive reference and HTML figures and explicitly report unsafe or unsupported images", async () => {
   const calls = [];
   const image = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0]);

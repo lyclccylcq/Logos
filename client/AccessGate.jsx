@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   API_ORIGIN,
+  activeAccountId,
   authOptions,
   hasSavedSession,
   restoreSession,
   signIn as authenticate,
   registerAccount,
+  sessionKey,
   signOut,
+  switchAccount,
   syncSavedSession,
 } from "./api.js";
 import { Button, Field } from "./ui.jsx";
@@ -16,9 +19,10 @@ function invitedCode() {
     ? new URLSearchParams(query).get("invite")?.slice(0, 200) || ""
     : "";
 }
-export default function AccessGate({ children }) {
+export default function AccessGate({ app: App }) {
   const [options, setOptions] = useState(null),
-    [unlocked, setUnlocked] = useState(false);
+    [accountId, setAccountId] = useState(null);
+  const requestId = useRef(0);
   const [checking, setChecking] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -47,81 +51,106 @@ export default function AccessGate({ children }) {
     window.addEventListener("hashchange", join);
     return () => window.removeEventListener("hashchange", join);
   }, []);
-  async function initialize() {
+  function lock() {
+    requestId.current++;
+    setAccountId(null);
+    setChecking(false);
+    setBusy(false);
+    setUsername("");
+    setPassword("");
+    setRegister(false);
+    setError("");
+  }
+  function logout(joining = false) {
+    if (accountId !== activeAccountId()) return;
+    const revoke = signOut();
+    lock();
+    if (joining) setRegister(true);
+    else {
+      setInvitation("");
+      setInvite("");
+    }
+    if (!options?.multiUser) setUsername("logos");
+    window.history.replaceState(null, "", "#/home");
+    const id = requestId.current;
+    revoke.catch((error) => {
+      if (id === requestId.current && error.status !== 401)
+        setError("本机已退出，未能确认服务器会话是否已撤销。");
+    });
+  }
+  function enterWorkspace(session) {
+    window.history.replaceState(
+      null,
+      "",
+      session.user?.role === "admin" ? "#/admin" : "#/home",
+    );
+    window.scrollTo(0, 0);
+    setAccountId(activeAccountId());
+  }
+  async function initialize(changed = false) {
+    const id = ++requestId.current;
     setChecking(true);
     setError("");
     try {
       const value = await authOptions();
+      if (id !== requestId.current) return;
       setOptions(value);
       if (!value.multiUser) {
         setRegister(false);
         setUsername("logos");
       }
-      if (!value.multiUser && !API_ORIGIN) setUnlocked(true);
-      else if (hasSavedSession()) setUnlocked(Boolean(await restoreSession()));
-      else setUnlocked(false);
+      if (!value.multiUser && !API_ORIGIN) setAccountId(activeAccountId());
+      else if (hasSavedSession()) {
+        const session = await restoreSession();
+        if (id !== requestId.current || !session) return;
+        if (changed) enterWorkspace(session);
+        else setAccountId(activeAccountId());
+      }
     } catch (e) {
+      if (id !== requestId.current) return;
       setError(e.message);
-      setUnlocked(false);
+      setAccountId(null);
     } finally {
-      setChecking(false);
+      if (id === requestId.current) setChecking(false);
     }
   }
   useEffect(() => {
-    const lock = () => {
-      setUnlocked(false);
-      setPassword("");
-      setRegister(false);
-    };
-    const logout = () => {
-      setUnlocked(false);
-      setBusy(true);
-      signOut()
-        .catch(() => {})
-        .finally(() => {
-          lock();
-          if (hasSavedSession()) initialize();
-          setBusy(false);
-        });
-    };
     const sync = (event) => {
-      if (event.key?.startsWith("logos:access-session:v1:")) {
-        setUnlocked(false);
-        syncSavedSession();
-        initialize();
-      }
+      if (event.key !== null && event.key !== sessionKey) return;
+      if (!syncSavedSession()) return;
+      lock();
+      if (hasSavedSession()) initialize(true);
+      else window.history.replaceState(null, "", "#/home");
     };
     window.addEventListener("logos:authentication-required", lock);
-    window.addEventListener("logos:lock", logout);
     window.addEventListener("storage", sync);
     initialize();
     return () => {
       window.removeEventListener("logos:authentication-required", lock);
-      window.removeEventListener("logos:lock", logout);
       window.removeEventListener("storage", sync);
     };
   }, []);
   async function submit(event) {
     event.preventDefault();
+    const id = ++requestId.current;
     setBusy(true);
     setError("");
     try {
-      if (register)
-        await registerAccount(username.trim(), password, invite.trim());
-      else {
-        const session = await authenticate(username.trim(), password);
-        if (session.user?.role === "admin")
-          window.history.replaceState(null, "", "#/admin");
-      }
+      const session = register
+        ? await registerAccount(username.trim(), password, invite.trim())
+        : await authenticate(username.trim(), password);
+      if (id !== requestId.current) return;
+      setUsername("");
       setPassword("");
       setInvite("");
       setInvitation("");
       setRegister(false);
-      setUnlocked(true);
+      if (session.user?.role === "admin") enterWorkspace(session);
+      else setAccountId(activeAccountId());
     } catch (e) {
-      setError(e.message);
+      if (id === requestId.current) setError(e.message);
     } finally {
-      setBusy(false);
+      if (id === requestId.current) setBusy(false);
     }
   }
   if (checking)
@@ -130,7 +159,7 @@ export default function AccessGate({ children }) {
         正在恢复登录…
       </main>
     );
-  if (unlocked && options?.multiUser && invitation)
+  if (accountId && options?.multiUser && invitation)
     return (
       <main className="access-screen">
         <section className="access-card">
@@ -150,27 +179,25 @@ export default function AccessGate({ children }) {
             >
               继续使用当前账号
             </Button>
-            <Button
-              busy={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  await signOut();
-                } catch {
-                } finally {
-                  setUnlocked(false);
-                  setRegister(true);
-                  setBusy(false);
-                }
-              }}
-            >
+            <Button busy={busy} onClick={() => logout(true)}>
               退出并受邀注册
             </Button>
           </div>
         </section>
       </main>
     );
-  if (unlocked) return children;
+  if (accountId)
+    return (
+      <App
+        key={accountId}
+        onLogout={logout}
+        onSwitch={async (name, secret) => {
+          if (accountId !== activeAccountId()) return;
+          const session = await switchAccount(name, secret);
+          enterWorkspace(session);
+        }}
+      />
+    );
   return (
     <main className="access-screen">
       <section className="access-card" aria-labelledby="access-title">
@@ -191,7 +218,7 @@ export default function AccessGate({ children }) {
             <p role="alert" className="access-error">
               {error}
             </p>
-            <Button onClick={initialize}>重新连接</Button>
+            <Button onClick={() => initialize()}>重新连接</Button>
           </>
         ) : (
           <form className="form-stack" onSubmit={submit}>

@@ -1,7 +1,7 @@
 export const API_ORIGIN =
   typeof __LOGOS_API_ORIGIN__ === "string" ? __LOGOS_API_ORIGIN__ : "";
 let authentication = "";
-const sessionKey = "logos:access-session:v1:" + API_ORIGIN;
+export const sessionKey = "logos:access-session:v1:" + API_ORIGIN;
 function loadSession() {
   if (typeof window === "undefined") return null;
   for (const name of ["localStorage", "sessionStorage"]) {
@@ -19,11 +19,20 @@ function loadSession() {
   return null;
 }
 let accessSession = loadSession();
+let switchingToken;
 function forgetSession() {
+  const token = accessSession?.token;
   accessSession = null;
   if (typeof window === "undefined") return;
   for (const name of ["localStorage", "sessionStorage"]) {
     try {
+      // A different tab can replace the shared token before its storage
+      // event arrives here. Do not delete that login on a late 401.
+      if (
+        token &&
+        JSON.parse(window[name].getItem(sessionKey))?.token !== token
+      )
+        continue;
       window[name].removeItem(sessionKey);
     } catch {}
   }
@@ -34,8 +43,10 @@ let accountMode = false;
 export const activeAccountId = () =>
   accessSession?.user?.id || (accountMode ? null : "legacy");
 export const syncSavedSession = () => {
+  const previous = accessSession?.token;
   authentication = "";
   accessSession = loadSession();
+  return accessSession?.token !== previous;
 };
 export const canMigrateLegacyDraft = () =>
   !accountMode || activeAccountId() === "owner";
@@ -52,7 +63,9 @@ export async function authOptions() {
   accountMode = value.multiUser === true;
   return value;
 }
-function rememberSession(session) {
+function rememberSession(session, replacingToken) {
+  if (accessSession?.token !== replacingToken)
+    throw new Error("登录状态已变化，请重新确认当前账号。");
   if (
     !/^[A-Za-z0-9_-]{43}$/.test(session.token) ||
     !Number.isSafeInteger(session.expiresAt) ||
@@ -61,12 +74,18 @@ function rememberSession(session) {
     throw new Error("登录服务暂时不可用。");
   authentication = "";
   accessSession = session;
-  for (const name of ["localStorage", "sessionStorage"]) {
+  try {
+    window.localStorage.setItem(sessionKey, JSON.stringify(session));
+  } catch {
     try {
-      window[name].setItem(sessionKey, JSON.stringify(session));
-      break;
+      window.sessionStorage.setItem(sessionKey, JSON.stringify(session));
     } catch {}
+    return session;
   }
+  try {
+    if (window.sessionStorage !== window.localStorage)
+      window.sessionStorage.removeItem(sessionKey);
+  } catch {}
   return session;
 }
 export async function signIn(username, password) {
@@ -76,7 +95,7 @@ export async function signIn(username, password) {
       try {
         return rememberSession(await api("auth/login", { username, password }));
       } catch (error) {
-        if (!error.data?.bootstrapRequired) throw error;
+        if (accessSession || !error.data?.bootstrapRequired) throw error;
       }
       setAuthentication(username, password);
       return rememberSession(
@@ -86,7 +105,7 @@ export async function signIn(username, password) {
     setAuthentication(username, password);
     return rememberSession(await api("auth/session", {}));
   } catch (error) {
-    setAuthentication();
+    authentication = "";
     throw error;
   }
 }
@@ -102,23 +121,36 @@ export async function restoreSession() {
     setAuthentication();
     return null;
   }
+  const token = accessSession.token;
   const value = await api("auth/session");
+  if (accessSession?.token !== token) return null;
   if (value.user?.passwordInitialized === false) {
     setAuthentication();
     return null;
   }
-  if (value.user) rememberSession({ ...accessSession, user: value.user });
+  if (value.user) accessSession.user = value.user;
   return value;
 }
 
-export async function signOut() {
-  const leaving = authentication || accessSession?.token;
+export async function switchAccount(username, password) {
+  const token = accessSession?.token;
+  if (!accountMode || !token) throw new Error("请先登录。");
+  if (switchingToken === token) throw new Error("正在切换账号。");
+  switchingToken = token;
   try {
-    if (accessSession) await api("auth/logout", {});
+    const next = await api("account/switch", { username, password });
+    return rememberSession(next, token);
   } finally {
-    if ((authentication || accessSession?.token) === leaving)
-      setAuthentication();
+    if (switchingToken === token) switchingToken = undefined;
   }
+}
+
+export async function signOut() {
+  // Capture the outgoing bearer before clearing it. Even a slow or offline
+  // logout must lock this browser immediately and survive a page reload.
+  const revoke = accessSession && api("auth/logout", {}, { keepalive: true });
+  setAuthentication();
+  await revoke;
 }
 
 export function setAuthentication(username = "", password = "") {
@@ -162,7 +194,12 @@ async function request(path, body, options = {}) {
     const current =
       authentication ||
       (accessSession ? "Bearer " + accessSession.token : null);
-    if (headers.get("Authorization") === current) {
+    // Other requests can observe revocation just before the new token arrives.
+    const replacing = switchingToken && switchingToken === accessSession?.token;
+    if (
+      headers.get("Authorization") === current &&
+      (!replacing || path === "account/switch")
+    ) {
       setAuthentication();
       window.dispatchEvent(new Event("logos:authentication-required"));
     }
