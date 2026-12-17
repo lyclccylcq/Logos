@@ -201,6 +201,47 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       })
     ).value;
     assert.ok(a.token && b.token);
+    await t.test(
+      "switching accounts replaces only the current session, in either direction",
+      async () => {
+        const login = {
+          username: "operator",
+          password: "owner-fixture-password",
+        };
+        const alice = { username: "alice", password: "alice-fixture-password" };
+        const path = "account/switch";
+        const current = (await api("auth/login", null, login)).value.token;
+        assert.equal((await api(path, null, alice)).status, 401);
+        assert.equal(
+          (await api(path, current, { ...alice, password: "wrong" })).status,
+          400,
+        );
+        assert.equal((await api(path, current, login)).status, 400);
+        assert.equal((await api("account/users", current)).status, 200);
+        const member = await api(path, current, alice);
+        assert.equal(member.status, 200);
+        assert.equal(member.value.user.id, a.user.id);
+        assert.notEqual(member.value.token, a.token);
+        assert.equal((await api("workspace", current)).status, 401);
+        assert.equal(
+          (await api("account/users", member.value.token)).status,
+          403,
+        );
+        assert.equal((await api("study", member.value.token)).status, 200);
+        const back = await api(path, member.value.token, login);
+        assert.equal(back.status, 200);
+        assert.equal(back.value.user.role, "admin");
+        assert.equal((await api("study", member.value.token)).status, 401);
+        assert.equal((await api("study", back.value.token)).status, 403);
+        assert.equal(
+          (await api("auth/logout", back.value.token, {})).status,
+          200,
+        );
+        assert.equal((await api("workspace", back.value.token)).status, 401);
+        for (const token of [owner, a.token, b.token])
+          assert.equal((await api("auth/session", token)).status, 200);
+      },
+    );
     const inherited = (await api("workspace", owner)).value;
     assert.equal(inherited.notes, undefined);
     assert.equal(ownerSnapshot().workspace.notes.hashmap, "owner-private-note");

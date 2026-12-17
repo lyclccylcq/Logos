@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, activeAccountId, canMigrateLegacyDraft } from "./api.js";
+import { useWorkspace } from "./context.jsx";
 
 export function useServerDraft({ kind, targetId, turnId = "", legacyKey }) {
+  const { flushDraft } = useWorkspace();
   const current = useRef(null);
   const [answer, updateAnswer] = useState("");
   const [status, setStatus] = useState("loading");
@@ -117,6 +119,8 @@ export function useServerDraft({ kind, targetId, turnId = "", legacyKey }) {
     const flush = () => {
       if (document.loaded) persist(document).catch(() => {});
     };
+    // Finish the last debounced edit before the current token is revoked.
+    flushDraft.current = () => document.loaded && persist(document);
     const refresh = () => {
       if (
         document.loaded &&
@@ -128,6 +132,7 @@ export function useServerDraft({ kind, targetId, turnId = "", legacyKey }) {
     window.addEventListener("pagehide", flush);
     window.addEventListener("focus", refresh);
     return () => {
+      flushDraft.current = null;
       clearTimeout(document.timer);
       flush();
       document.disposed = true;

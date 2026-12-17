@@ -2,8 +2,9 @@ import { useState } from "react";
 import { api } from "./api.js";
 import { useWorkspace } from "./context.jsx";
 import { Button, Field, ErrorNotice } from "./ui.jsx";
+import { AccountActions } from "./AccountMenu.jsx";
 export default function AccountPanel() {
-  const { config, state, action, notify } = useWorkspace();
+  const { config, state, action, notify, onLogout } = useWorkspace();
   const [name, setName] = useState(state.preferences.displayName || "");
   const [password, setPassword] = useState(""),
     [next, setNext] = useState(""),
@@ -23,12 +24,19 @@ export default function AccountPanel() {
   }
   return (
     <section className="panel settings-section account-panel">
-      <h2>我的账号 · {config.user?.username}</h2>
-      <p>
-        {admin
-          ? "管理员 · 负责小组成员与共享资料维护。"
-          : "受邀成员。学习记录、草稿、笔记与 AI 配置独立保存。"}
-      </p>
+      <div className="account-heading">
+        <div>
+          <h2>我的账号 · {config.user.username}</h2>
+          <p>
+            {admin
+              ? "管理员 · 负责小组成员与共享资料维护。"
+              : "受邀成员 · 学习记录、笔记与 AI 配置独立保存。"}
+          </p>
+        </div>
+        <div className="account-actions">
+          <AccountActions disabled={busy} />
+        </div>
+      </div>
       <form
         className="form-stack"
         onSubmit={(e) => {
@@ -66,7 +74,7 @@ export default function AccountPanel() {
             });
             setPassword("");
             setNext("");
-            window.dispatchEvent(new Event("logos:lock"));
+            onLogout();
           });
         }}
       >
