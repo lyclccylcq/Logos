@@ -33,6 +33,7 @@ import {
   markdownHeadings,
 } from "../shared/reading-markdown.mjs";
 import { createPlan, studyCatalog, subjectPath } from "../shared/study.mjs";
+import { readingTrack } from "../shared/reading-tracks.mjs";
 
 const bundle = androidReadingBundle();
 const articles = new Map(bundle.documents.map((d) => [d.id, d]));
@@ -133,7 +134,7 @@ test("Android retains all technical lines, provenance and licenses separately fr
     );
 });
 
-test("Android's 12 stages introduce each prerequisite once, with the same order in reading, navigation and plans", (t) => {
+test("Android keeps separate reading paths and pairs them within each of the 12 plan stages", (t) => {
   const { store } = setup(t);
   const catalog = store.catalog();
   const subject = catalog.subjects.find((s) => s.id === "android");
@@ -146,11 +147,16 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
   assert.equal(path.length, 156);
   assert.equal(new Set(path.map((s) => s.id)).size, path.length);
   const seen = new Set();
-  for (const [index, item] of path.entries()) {
+  const tracks = Object.groupBy(path, readingTrack);
+  assert.equal(tracks.knowledge.length, 29);
+  assert.equal(tracks.questions.length, 127);
+  for (const item of path) {
     const lesson = store.section(item.id);
+    const siblings = tracks[readingTrack(item)];
+    const index = siblings.indexOf(item);
     assert.ok(lesson.markdown.length, item.id);
-    assert.equal(lesson.previousId, path[index - 1]?.id ?? null);
-    assert.equal(lesson.nextId, path[index + 1]?.id ?? null);
+    assert.equal(lesson.previousId, siblings[index - 1]?.id ?? null);
+    assert.equal(lesson.nextId, siblings[index + 1]?.id ?? null);
     for (const id of lesson.prerequisites || []) {
       if (id.startsWith("read-foundation-android-"))
         assert.ok(seen.has(id), id);
@@ -161,6 +167,14 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
     const lessons = path.filter((s) => s.stage === stage.id);
     assert.equal(lessons[0].kind, "foundation");
     assert.ok(lessons.some((s) => s.kind === "interview"));
+    const firstQuestion = lessons.findIndex(
+      (s) => readingTrack(s) === "questions",
+    );
+    assert.ok(
+      lessons
+        .slice(firstQuestion)
+        .every((s) => readingTrack(s) === "questions"),
+    );
   }
   assert.equal(path[0].id, "read-foundation-android-app");
   assert.equal(path.at(-1).id, "read-android-cases-6");

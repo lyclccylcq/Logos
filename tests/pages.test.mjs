@@ -216,6 +216,15 @@ test("reading API serves complete originals and searches their body without chan
     await fetch(base + "/api/library/search?q=sqrt", { headers })
   ).json();
   assert.ok(found.some((s) => s.id === meta.id));
+  const scoped = async (track) =>
+    (
+      await fetch(
+        base + "/api/library/search?q=sqrt&subject=llm&track=" + track,
+        { headers },
+      )
+    ).json();
+  assert.ok((await scoped("questions")).some((s) => s.id === meta.id));
+  assert.ok(!(await scoped("knowledge")).some((s) => s.id === meta.id));
   assert.deepEqual(
     await (await fetch(base + "/api/workspace", { headers })).json(),
     before,

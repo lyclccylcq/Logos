@@ -1,4 +1,5 @@
 import { subjectPath } from "../shared/study.mjs";
+import { readingTrack } from "../shared/reading-tracks.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { foundationPlan } from "../content/foundations/index.mjs";
@@ -48,13 +49,17 @@ export const foundationDocument = (id) => documents.get(id) || null;
 export function curriculumWithFoundations(catalog) {
   const links = new Map();
   for (const subject of catalog.subjects) {
-    const path = subjectPath(subject, foundationMetadata, catalog.sections);
-    path.forEach((item, index) =>
-      links.set(item.id, {
-        previousId: path[index - 1]?.id || null,
-        nextId: path[index + 1]?.id || null,
-      }),
-    );
+    const items = subjectPath(subject, foundationMetadata, catalog.sections);
+    for (const path of Object.values(Object.groupBy(items, readingTrack))) {
+      let sequence = 0;
+      path.forEach((item, index) => {
+        links.set(item.id, {
+          ...(item.kind === "foundation" ? {} : { sequence: ++sequence }),
+          previousId: path[index - 1]?.id || null,
+          nextId: path[index + 1]?.id || null,
+        });
+      });
+    }
   }
   return {
     ...catalog,

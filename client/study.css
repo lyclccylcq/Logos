@@ -407,6 +407,9 @@ button.study-square:focus-visible {
   gap: 10px;
   margin: 16px 0 22px;
 }
+.study-subjects.study-modes {
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
 .study-subjects label {
   border: 1px solid var(--border);
   border-radius: 7px;

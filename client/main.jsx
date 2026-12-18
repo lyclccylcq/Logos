@@ -11,6 +11,7 @@ import React, {
 import { createRoot } from "react-dom/client";
 import { WorkspaceContext, navigate } from "./context.jsx";
 import { api } from "./api.js";
+import { readingTrack, trackLabels } from "../shared/reading-tracks.mjs";
 import AccessGate from "./AccessGate.jsx";
 import AccountMenu, { AccountDialog } from "./AccountMenu.jsx";
 import {
@@ -130,7 +131,9 @@ function Search({ state, stats, admin, onClose }) {
                 <Icon name="book" size={18} />
                 <div>
                   <strong>{section.title}</strong>
-                  <small>{section.sourceTitle}</small>
+                  <small>
+                    {trackLabels[readingTrack(section)]} · {section.sourceTitle}
+                  </small>
                 </div>
                 <Icon name="chevron" size={13} />
               </button>
