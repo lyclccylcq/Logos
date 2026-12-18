@@ -10,6 +10,11 @@ import {
 } from "../shared/reading-markdown.mjs";
 import "./reading.css";
 import { studyCatalog, planStatus } from "../shared/study.mjs";
+import {
+  readingShelf,
+  readingTrack,
+  trackLabels,
+} from "../shared/reading-tracks.mjs";
 import { relatedReading } from "../shared/reading-entry.mjs";
 
 function originalLink(source, section) {
@@ -18,7 +23,9 @@ function originalLink(source, section) {
     return section.anchor ? source.url + "#" + section.anchor : source.url;
   return source.url + `#L${section.startLine}-L${section.endLine}`;
 }
-const subjectPath = (id) => "library?subject=" + id;
+const subjectPath = (id, track) =>
+  "library?subject=" + id + (track ? "&view=" + track : "");
+const seriesPath = (id) => "library?view=series&series=" + id;
 const characters = (count) =>
   count >= 10000
     ? (count / 10000).toFixed(1) + " 万字符"
@@ -188,19 +195,29 @@ export function Reader({
   }, [id]);
   const parts = data ? (fullSource ? data.sections : [data]) : [];
   const source = data && (fullSource ? data : data.source);
+  const questions =
+    parts.length > 0 &&
+    parts.every((part) => readingTrack(part) === "questions");
+  const guide = catalog.series?.find(
+    (s) =>
+      s.kind === "guide" &&
+      (s.id === subject?.id || s.sourceIds.includes(source?.id)),
+  );
   const interview = source?.kind === "interview";
   const handbook = source?.kind === "handbook";
   const android = source?.subjectId === "android";
   const FoundationContext = android ? "details" : "aside";
-  const introductions = foundation
-    ? []
-    : (catalog.foundations || []).filter((course) =>
-        (fullSource ? parts : meta ? [meta] : []).some(
-          (part) =>
-            part.subjectId === course.subjectId &&
-            course.stages.includes(part.stage),
-        ),
-      );
+  const introductions =
+    foundation || questions || guide
+      ? []
+      : (catalog.foundations || []).filter((course) =>
+          (fullSource ? parts : meta ? [meta] : []).some(
+            (part) =>
+              readingTrack(part) === "knowledge" &&
+              part.subjectId === course.subjectId &&
+              course.stages.includes(part.stage),
+          ),
+        );
   const toc = useMemo(
     () =>
       fullSource
@@ -256,9 +273,23 @@ export function Reader({
     );
   const similar = !fullSource
     ? catalog.sections.filter(
-        (s) => s.id !== meta.id && s.topicId === meta.topicId,
+        (s) =>
+          s.id !== meta.id &&
+          s.topicId === meta.topicId &&
+          readingTrack(s) === readingTrack(meta),
       )
     : [];
+  const planIndex = daily?.items.findIndex((item) => item.id === id) ?? -1;
+  const inPlan = planIndex >= 0;
+  const previousId = inPlan ? daily.items[planIndex - 1]?.id : meta?.previousId;
+  const nextId = inPlan ? daily.items[planIndex + 1]?.id : meta?.nextId;
+  const follow = (target) =>
+    navigate("library/" + target + (inPlan ? "?study=1" : ""));
+  const description = fullSource
+    ? `共 ${parts.length} 节，按原文顺序阅读。`
+    : foundation
+      ? meta.summary
+      : source.title;
   return (
     <div className="page reading-page">
       {preview && (
@@ -292,8 +323,17 @@ export function Reader({
           {preview ? "资料管理" : "八股资料库"}
         </button>
         <span>/</span>
-        {subject ? (
-          <button onClick={() => navigate(subjectPath(subject.id))}>
+        {guide && !preview ? (
+          <button onClick={() => navigate(seriesPath(guide.id))}>
+            {guide.title}
+          </button>
+        ) : subject ? (
+          <button
+            onClick={() =>
+              navigate(subjectPath(subject.id, readingTrack(meta)))
+            }
+          >
+            {!preview && trackLabels[readingTrack(meta)] + " · "}
             {subject.title}
           </button>
         ) : (
@@ -310,10 +350,12 @@ export function Reader({
       </div>
       <header className="reading-title">
         <div className="reading-eyebrow">
-          {interview
+          {questions
             ? fullSource
-              ? "Logos 原创面试问答"
-              : `第 ${meta.sequence} 节 · 面试问答`
+              ? interview
+                ? "Logos 原创面试问答"
+                : "面试题"
+              : `第 ${meta.sequence} 节 · 面试题`
             : fullSource
               ? handbook
                 ? "手册选读"
@@ -323,19 +365,7 @@ export function Reader({
                 : `第 ${meta.sequence} 节 · ${stage.title}`}
         </div>
         <h1>{fullSource ? source.title : meta.title}</h1>
-        <p>
-          {interview
-            ? "先独立作答，再对照推演与追问。每题末尾附有核对依据。"
-            : handbook
-              ? fullSource
-                ? `共 ${parts.length} 节，按来源顺序保留基础知识和技术面试问答。`
-                : "选自私有学习资料，核对原文可能需要分享密码。"
-              : fullSource
-                ? `${parts.length} 个原文章节 · 技术正文完整保留`
-                : foundation
-                  ? meta.summary
-                  : "沿着学习顺序阅读，正文保留原作者的问答、代码、表格和上下文。"}
-        </p>
+        <p>{description}</p>
         <div className="reading-source-meta">
           <span>{source.repository}</span>
           {handbook && meta?.startPage && (
@@ -378,7 +408,7 @@ export function Reader({
           )}
         </div>
       </header>
-      {!fullSource && (
+      {!fullSource && !guide && !questions && (
         <div className="reading-learning-context">
           <strong>
             {foundation ? "本课学习目标" : "学习主题"}：{meta.topicTitle}
@@ -472,13 +502,9 @@ export function Reader({
             >
               {fullSource && (
                 <div className="reading-source-section-label">
-                  <span>
-                    {interview || part.kind === "handbook-question"
-                      ? "面试问答"
-                      : "原文章节"}
-                  </span>
+                  <span>{trackLabels[readingTrack(part)]}</span>
                   <button onClick={() => navigate("library/" + part.id)}>
-                    按学习顺序读本节 ↗
+                    单独阅读本节 ↗
                   </button>
                 </div>
               )}
@@ -531,21 +557,22 @@ export function Reader({
                   <NoteEditor key={id} id={id} onDirty={setDirty} />
                 </>
               )}
-              <nav className="reading-pagination" aria-label="学习顺序">
-                {meta.previousId ? (
-                  <button
-                    onClick={() => navigate("library/" + meta.previousId)}
-                  >
-                    <small>上一节</small>
-                    {lessons.find((s) => s.id === meta.previousId)?.title}
+              <nav
+                className="reading-pagination"
+                aria-label={inPlan ? "计划顺序" : "学习顺序"}
+              >
+                {previousId ? (
+                  <button disabled={dirty} onClick={() => follow(previousId)}>
+                    <small>{inPlan ? "计划上一节" : "上一节"}</small>
+                    {lessons.find((s) => s.id === previousId)?.title}
                   </button>
                 ) : (
                   <span />
                 )}
-                {meta.nextId && (
-                  <button onClick={() => navigate("library/" + meta.nextId)}>
-                    <small>下一节</small>
-                    {lessons.find((s) => s.id === meta.nextId)?.title}
+                {nextId && (
+                  <button disabled={dirty} onClick={() => follow(nextId)}>
+                    <small>{inPlan ? "计划下一节" : "下一节"}</small>
+                    {lessons.find((s) => s.id === nextId)?.title}
                   </button>
                 )}
               </nav>
@@ -678,11 +705,19 @@ function SeriesCollection({ catalog, selected }) {
   return (
     <div className="reading-series-collection">
       {(catalog.series || [])
-        .filter((series) => !selected || series.id === selected)
+        .filter(
+          (series) =>
+            !selected || series.id === selected || series.groupId === selected,
+        )
         .map((series) => (
           <section key={series.id}>
             <h2>{series.title}</h2>
             <p>{series.description}</p>
+            {series.kind === "guide" && (
+              <Button onClick={() => navigate(subjectPath(series.id))}>
+                按章节查阅与搜索
+              </Button>
+            )}
             <ol>
               {series.sourceIds.map((id, index) => {
                 const source = catalog.sources.find((s) => s.id === id);
@@ -711,7 +746,9 @@ function SeriesCollection({ catalog, selected }) {
                         ? source.kind === "handbook"
                           ? "阅读选文"
                           : "阅读全文"
-                        : "全文待恢复"}
+                        : source.sectionIds.length
+                          ? "正文待导入"
+                          : "全文待恢复"}
                     </Button>
                   </li>
                 );
@@ -835,14 +872,21 @@ export default function Library({ pointId, query }) {
   useEffect(() => {
     load();
   }, []);
-  const view = query.get("view") || "path";
-  const subjectId = query.get("subject") || "java";
+  const requested = query.get("view");
+  const requestedSubject = query.get("subject") || "java";
+  const shelf = useMemo(
+    () => catalog && readingShelf(catalog, requestedSubject, requested),
+    [catalog, requestedSubject, requested],
+  );
+  const track = shelf?.track || "knowledge";
+  const view = !requested || requested === "path" ? track : requested;
+  const subjectId = shelf?.subject?.id;
   useEffect(() => {
     setSearch("");
     setResults(null);
   }, [subjectId, view]);
   useEffect(() => {
-    if (!search.trim()) {
+    if (!search.trim() || !subjectId) {
       setResults(null);
       setSearching(false);
       return;
@@ -855,11 +899,13 @@ export default function Library({ pointId, query }) {
           "library/search?q=" +
             encodeURIComponent(search.trim()) +
             "&subject=" +
-            subjectId,
+            encodeURIComponent(subjectId) +
+            "&track=" +
+            track,
         )
           .then((value) => {
             if (active) {
-              setResults(value);
+              setResults(value.filter((item) => readingTrack(item) === track));
               setSearching(false);
             }
           })
@@ -875,7 +921,7 @@ export default function Library({ pointId, query }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [search, subjectId]);
+  }, [search, subjectId, track]);
   if (legacyBackend)
     return (
       <>
@@ -984,11 +1030,9 @@ export default function Library({ pointId, query }) {
         }
       />
     );
-  const subject =
-    catalog.subjects.find((s) => s.id === subjectId) || catalog.subjects[0];
-  const rows = catalog.sections
-    .filter((s) => s.subjectId === subject.id)
-    .sort((a, b) => a.sequence - b.sequence);
+  const { subjects, subject, foundations, sections: rows, counts } = shelf;
+  const questions = track === "questions";
+  const guide = track === "guide";
   const available = new Set(
     catalog.sources.filter((s) => s.available).map((s) => s.id),
   );
@@ -1004,7 +1048,7 @@ export default function Library({ pointId, query }) {
             YOUR INTERVIEW KNOWLEDGE LIBRARY
           </div>
           <h1>八股资料库</h1>
-          <p>先理解基础概念，跟着示例推演，再按学习顺序阅读完整原文。</p>
+          <p>按领域查阅基础知识和面试题，也可以在学习计划中按阶段搭配。</p>
         </div>
         <Button onClick={() => navigate("library?view=cards")}>
           练习卡片 <Icon name="chevron" size={13} />
@@ -1021,12 +1065,14 @@ export default function Library({ pointId, query }) {
         <span>
           <strong>{catalog.topics.length}</strong> 个学习主题
         </span>
-        <span>
-          <strong>{catalog.sections.length}</strong> 节正文与问答
-        </span>
-        <span>
-          <strong>{catalog.foundations?.length || 0}</strong> 节基础课程
-        </span>
+        {Object.entries(shelf.totals).map(
+          ([key, total]) =>
+            total > 0 && (
+              <span key={key}>
+                <strong>{total}</strong> 节{trackLabels[key]}
+              </span>
+            ),
+        )}
         <span>
           <strong>
             {characters(
@@ -1039,11 +1085,29 @@ export default function Library({ pointId, query }) {
       </div>
       <div className="reading-view-tabs">
         <button
-          className={view === "path" ? "active" : ""}
-          onClick={() => navigate(subjectPath(subject.id))}
+          className={view === "knowledge" ? "active" : ""}
+          onClick={() =>
+            navigate(subjectPath(subjectId || "java", "knowledge"))
+          }
         >
-          按学习路径
+          基础知识
         </button>
+        <button
+          className={view === "questions" ? "active" : ""}
+          onClick={() =>
+            navigate(subjectPath(subjectId || "java", "questions"))
+          }
+        >
+          面试题
+        </button>
+        {catalog.subjects.some((s) => s.kind === "guide") && (
+          <button
+            className={view === "guide" ? "active" : ""}
+            onClick={() => navigate("library?view=guide")}
+          >
+            学习导读
+          </button>
+        )}
         <button
           className={view === "sources" ? "active" : ""}
           onClick={() => navigate("library?view=sources")}
@@ -1063,19 +1127,17 @@ export default function Library({ pointId, query }) {
           来源覆盖清单
         </button>
       </div>
-      {view === "path" && (
+      {(view === "knowledge" || view === "questions") && (
         <div className="reading-series-shortcuts" aria-label="专题直达">
-          {catalog.subjects.some((s) => s.id === "android") && (
+          {!questions && subjects.some((s) => s.id === "android") && (
             <Button onClick={() => navigate(subjectPath("android"))}>
               Android · 从基础开始
             </Button>
           )}
-          {(catalog.series || []).map((series) => (
+          {shelf.series.map((series) => (
             <Button
               key={series.id}
-              onClick={() =>
-                navigate("library?view=series&series=" + series.id)
-              }
+              onClick={() => navigate(seriesPath(series.id))}
             >
               {series.title} · {series.sourceIds.length} 篇
             </Button>
@@ -1089,46 +1151,48 @@ export default function Library({ pointId, query }) {
         <SeriesCollection catalog={catalog} selected={query.get("series")} />
       ) : view === "sources" ? (
         <SourceCollection catalog={catalog} />
+      ) : !subject ? (
+        <Empty title="本栏暂无资料" />
       ) : (
-        <div className="reading-library-layout">
-          <aside className="reading-subjects" aria-label="知识领域">
-            <label>
-              选择领域
-              <select
-                aria-label="选择知识领域"
-                value={subject.id}
-                onChange={(e) => navigate(subjectPath(e.target.value))}
-              >
-                {catalog.subjects.map((s) => (
-                  <option value={s.id} key={s.id}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <nav>
-              {catalog.subjects.map((s) => (
-                <button
-                  key={s.id}
-                  className={s.id === subject.id ? "active" : ""}
-                  onClick={() => navigate(subjectPath(s.id))}
+        <div className={guide ? "reading-guide" : "reading-library-layout"}>
+          {!guide && (
+            <aside className="reading-subjects" aria-label="知识领域">
+              <label>
+                选择领域
+                <select
+                  aria-label="选择知识领域"
+                  value={subject.id}
+                  onChange={(e) => navigate(subjectPath(e.target.value, track))}
                 >
-                  <span>{s.title}</span>
-                  <small>
-                    {
-                      catalog.sections.filter((row) => row.subjectId === s.id)
-                        .length
-                    }
-                  </small>
-                </button>
-              ))}
-            </nav>
-          </aside>
+                  {subjects.map((s) => (
+                    <option value={s.id} key={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <nav>
+                {subjects.map((s) => (
+                  <button
+                    key={s.id}
+                    className={s.id === subject.id ? "active" : ""}
+                    onClick={() => navigate(subjectPath(s.id, track))}
+                  >
+                    <span>{s.title}</span>
+                    <small>{counts.get(s.id)}</small>
+                  </button>
+                ))}
+              </nav>
+            </aside>
+          )}
           <section className="reading-curriculum">
             <header className="reading-subject-heading">
-              <h2>{subject.title}</h2>
-              <p>{subject.description}</p>
-              {subject.prerequisites.length > 0 && (
+              <h2>
+                {subject.title}
+                {questions && " · 面试题"}
+              </h2>
+              {!questions && <p>{subject.description}</p>}
+              {!questions && subject.prerequisites.length > 0 && (
                 <div className="reading-prerequisites">
                   <span>建议先读</span>
                   {subject.prerequisites.map((id) => (
@@ -1142,7 +1206,13 @@ export default function Library({ pointId, query }) {
                 <Icon name="search" size={18} />
                 <input
                   aria-label="搜索当前领域完整正文"
-                  placeholder="搜索本领域的问答、正文和代码…"
+                  placeholder={
+                    questions
+                      ? "搜索本领域的题目与解答…"
+                      : guide
+                        ? "搜索学习路线和资源…"
+                        : "搜索本领域的概念、正文和代码…"
+                  }
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -1170,10 +1240,15 @@ export default function Library({ pointId, query }) {
                   <button
                     className="reading-lesson"
                     key={row.id}
+                    disabled={
+                      row.kind !== "foundation" && !available.has(row.sourceId)
+                    }
                     onClick={() => open(row)}
                   >
                     <span className="reading-order">
-                      {String(row.sequence).padStart(2, "0")}
+                      {row.kind === "foundation"
+                        ? "课"
+                        : String(row.sequence).padStart(2, "0")}
                     </span>
                     <div>
                       <strong>{row.title}</strong>
@@ -1186,8 +1261,12 @@ export default function Library({ pointId, query }) {
             ) : (
               subject.stages.map((stage) => {
                 const items = rows.filter((s) => s.stage === stage.id);
+                const courses = foundations.filter(
+                  (course) => course.stage === stage.id,
+                );
+                const units = [...courses, ...items];
                 return (
-                  items.length > 0 && (
+                  units.length > 0 && (
                     <section className="reading-stage" key={stage.id}>
                       <header>
                         <span className="reading-stage-number">
@@ -1195,45 +1274,39 @@ export default function Library({ pointId, query }) {
                         </span>
                         <div>
                           <h3>{stage.title}</h3>
-                          <p>{stage.description}</p>
+                          {!questions && <p>{stage.description}</p>}
                         </div>
                         <small>
-                          章节进度 {items.filter((s) => read.has(s.id)).length}{" "}
-                          / {items.length}
+                          已读 {units.filter((s) => read.has(s.id)).length} /{" "}
+                          {units.length}
                         </small>
                       </header>
                       <div
                         className="reading-stage-foundations"
                         aria-label={stage.title + "的基础课程"}
                       >
-                        {(catalog.foundations || [])
-                          .filter(
-                            (course) =>
-                              course.subjectId === subject.id &&
-                              course.stage === stage.id,
-                          )
-                          .map((course) => (
-                            <button
-                              key={course.id}
-                              onClick={() => open(course)}
-                              className={read.has(course.id) ? "is-read" : ""}
-                            >
-                              <span className="reading-foundation-label">
-                                {read.has(course.id)
-                                  ? "基础课 · 已读"
-                                  : "先学概念"}
-                              </span>
-                              <strong>{course.title}</strong>
-                              <p>{course.summary}</p>
-                              <small>
-                                概念讲解 · 示例推演 · 自检 · 约{" "}
-                                {course.readingMinutes} 分钟{" "}
-                                <Icon name="chevron" size={12} />
-                              </small>
-                            </button>
-                          ))}
+                        {courses.map((course) => (
+                          <button
+                            key={course.id}
+                            onClick={() => open(course)}
+                            className={read.has(course.id) ? "is-read" : ""}
+                          >
+                            <span className="reading-foundation-label">
+                              {read.has(course.id)
+                                ? "基础课 · 已读"
+                                : "先学概念"}
+                            </span>
+                            <strong>{course.title}</strong>
+                            <p>{course.summary}</p>
+                            <small>
+                              概念讲解 · 示例推演 · 自检 · 约{" "}
+                              {course.readingMinutes} 分钟{" "}
+                              <Icon name="chevron" size={12} />
+                            </small>
+                          </button>
+                        ))}
                       </div>
-                      {(catalog.foundations || []).some(
+                      {foundations.some(
                         (course) =>
                           course.subjectId === subject.id &&
                           course.stage < stage.id &&
@@ -1241,7 +1314,7 @@ export default function Library({ pointId, query }) {
                       ) && (
                         <details className="reading-prior-courses">
                           <summary>复习前置课程</summary>
-                          {(catalog.foundations || [])
+                          {foundations
                             .filter(
                               (course) =>
                                 course.subjectId === subject.id &&
@@ -1312,10 +1385,11 @@ export default function Library({ pointId, query }) {
                               </div>
                               <span className="reading-lesson-label">
                                 {available.has(row.sourceId)
-                                  ? row.kind === "interview" ||
-                                    row.kind === "handbook-question"
-                                    ? "面试问答"
-                                    : "原文"
+                                  ? questions
+                                    ? "面试题"
+                                    : guide
+                                      ? "导读"
+                                      : "原文"
                                   : "正文待导入"}
                               </span>
                               <Icon name="chevron" size={14} />

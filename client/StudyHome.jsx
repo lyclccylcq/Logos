@@ -3,6 +3,7 @@ import { api } from "./api.js";
 import { navigate, useWorkspace } from "./context.jsx";
 import { Button, ErrorNotice, Icon } from "./ui.jsx";
 import { planStatus, studyDay } from "../shared/study.mjs";
+import { trackLabels } from "../shared/reading-tracks.mjs";
 import StudyPlan, { learn, LessonList } from "./StudyPlan.jsx";
 import StudyLog, { calendarDate } from "./StudyLog.jsx";
 
@@ -68,12 +69,15 @@ function Today({ data, status, remaining }) {
                 : progress
                   ? "下一节"
                   : "从这里开始"}{" "}
-              · {subject?.title} · {next.foundation ? "基础课" : "原文章节"}
+              · {subject?.title} ·{" "}
+              {next.foundation
+                ? "基础课"
+                : trackLabels[next.track] || "原文章节"}
             </small>
             <h2>{next.title}</h2>
           </>
         ) : (
-          <h2>已读完当前所有可读章节</h2>
+          <h2>已完成当前可读的知识和面试题</h2>
         )}
       </div>
       <div className="study-actions">
@@ -240,11 +244,15 @@ export default function StudyHome({ planning }) {
   }, [reload, planning]);
   const status = data && planStatus(data.lessons, data.plan, data.today);
   const remaining = data?.lessons.filter((l) => !l.completedOn);
+  const freeReading = remaining?.filter((l) => l.track !== "guide");
+  const recommended = freeReading?.filter(
+    (l) => l.track === freeReading[0].track,
+  );
   const list = status?.queue.length
     ? status.queue
     : status?.unread.length
       ? status.unread.slice(0, 4)
-      : remaining?.slice(0, 4);
+      : recommended?.slice(0, 4);
   return (
     <div className="page study-home">
       {error && (
@@ -277,7 +285,7 @@ export default function StudyHome({ planning }) {
               <span>{calendarDate(data.today, true)}</span>
             </div>
             <div className="study-columns">
-              <Today data={data} status={status} remaining={remaining} />
+              <Today data={data} status={status} remaining={recommended} />
               <Summary
                 data={data}
                 done={data.lessons.length - remaining.length}

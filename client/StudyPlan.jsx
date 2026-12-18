@@ -2,6 +2,7 @@ import { useState } from "react";
 import { navigate, useWorkspace } from "./context.jsx";
 import { Button, Field, ErrorNotice, Icon, Modal } from "./ui.jsx";
 import { candidates, dailyGoal, shiftDay, forecast } from "../shared/study.mjs";
+import { planModes, trackLabels } from "../shared/reading-tracks.mjs";
 import { calendarDate } from "./StudyLog.jsx";
 
 export function learn(id) {
@@ -10,25 +11,29 @@ export function learn(id) {
 
 function Planner({ data, status, save, close, busy }) {
   const { subjects, lessons, plan, today } = data;
+  const [mode, setMode] = useState(
+    (status?.unread.length && plan.mode) || "mixed",
+  );
+  const hasTracks = lessons.some((l) => l.track);
   const available = subjects
-    .map((s) => ({ ...s, count: candidates(lessons, [s.id]).length }))
+    .map((s) => ({ ...s, count: candidates(lessons, [s.id], mode).length }))
     .filter((s) => s.count);
   const all = available.map((s) => s.id);
   const [ids, setIds] = useState(() =>
-    status?.unread.length
-      ? plan.subjectIds.filter((id) => all.includes(id))
-      : all,
+    status?.unread.length ? plan.subjectIds : all,
   );
-  const pool = candidates(lessons, ids);
+  const selected = all.filter((id) => ids.includes(id));
+  const pool = candidates(lessons, selected, mode);
   const [count, setCount] = useState(() =>
     Math.min(status?.unread.length || 30, pool.length),
   );
   const [days, setDays] = useState(() =>
     status?.unread.length ? Math.max(1, plan.days - status.elapsed + 1) : 14,
   );
-  function choose(next) {
+  function choose(next, nextMode = mode) {
+    setMode(nextMode);
     setIds(next);
-    const max = candidates(lessons, next).length;
+    const max = candidates(lessons, next, nextMode).length;
     if (!count || count > max || count === pool.length) setCount(max || "");
   }
   const n = Number(count),
@@ -40,10 +45,13 @@ function Planner({ data, status, save, close, busy }) {
     Number.isInteger(duration) &&
     duration >= 1 &&
     duration <= 365;
-  if (!all.length)
+  const questionCount = pool
+    .slice(0, n)
+    .filter((l) => l.track === "questions").length;
+  if (!lessons.some((l) => !l.completedOn && l.track !== "guide"))
     return (
       <section className="panel study-block">
-        <h2>当前可读章节已全部完成</h2>
+        <h2>当前可安排的章节已全部完成</h2>
         <p>有新资料入库后可以创建新的阅读计划。</p>
         <Button onClick={() => navigate("library")}>回顾资料</Button>
       </section>
@@ -53,23 +61,53 @@ function Planner({ data, status, save, close, busy }) {
       className="panel study-block study-form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid && !busy) save({ subjectIds: ids, count: n, days: duration });
+        if (valid && !busy)
+          save({ subjectIds: selected, count: n, days: duration, mode });
       }}
     >
       <div className="study-row">
         <h2>{status?.unread.length ? "调整剩余计划" : "制定阅读计划"}</h2>
-        <button
-          type="button"
-          className="text-button"
-          onClick={() => choose(ids.length === all.length ? [] : all)}
-        >
-          {ids.length === all.length ? "清空选择" : "选择全部"}
-        </button>
       </div>
+      {hasTracks && (
+        <div
+          className="study-subjects study-modes"
+          role="radiogroup"
+          aria-label="学习内容"
+        >
+          {Object.entries(planModes).map(([value, title]) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="mode"
+                value={value}
+                checked={mode === value}
+                onChange={() => choose(ids, value)}
+              />
+              {title}
+            </label>
+          ))}
+        </div>
+      )}
       <p>
-        按资料库的学习顺序，从未读的基础课和原文章节中选取。每课或每章计 1 节。
+        {hasTracks && mode === "mixed"
+          ? "按领域和阶段搭配，先学基础知识，再练同阶段的面试题。"
+          : "按资料库的学习顺序选取未读内容。"}
+        每节计一次，跳过已读和未导入的资料。
       </p>
+      <div className="study-row">
+        <strong>学习领域</strong>
+        {all.length > 0 && (
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => choose(selected.length === all.length ? [] : all)}
+          >
+            {selected.length === all.length ? "清空选择" : "选择全部"}
+          </button>
+        )}
+      </div>
       <div className="study-subjects" role="group" aria-label="计划分类">
+        {!all.length && <p>本类暂无未读内容，可切换学习内容。</p>}
         {available.map((s) => (
           <label key={s.id}>
             <input
@@ -120,6 +158,11 @@ function Planner({ data, status, save, close, busy }) {
           <strong>
             {duration} 天读完 {n} 节 · 今天读 {dailyGoal(n, 0, duration, 1)} 节
           </strong>
+          {hasTracks && (
+            <p>
+              基础知识 {n - questionCount} 节 · 面试题 {questionCount} 节
+            </p>
+          )}
           <p>
             {calendarDate(today)} 至{" "}
             {calendarDate(shiftDay(today, duration - 1))}，
@@ -195,7 +238,9 @@ export function LessonList({ title, items, subjects }) {
           <span>
             <small>
               {names.get(item.subjectId)} ·{" "}
-              {item.foundation ? "基础课" : "原文章节"}
+              {item.foundation
+                ? "基础课"
+                : trackLabels[item.track] || "原文章节"}
             </small>
             <strong>{item.title}</strong>
           </span>
@@ -320,6 +365,7 @@ export default function StudyPlan({ data, status, onChange }) {
               value={status.done}
             />
             <p>
+              {data.plan.mode && planModes[data.plan.mode] + " · "}
               {data.subjects
                 .filter((s) => data.plan.subjectIds.includes(s.id))
                 .map((s) => s.title)

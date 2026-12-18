@@ -26,6 +26,9 @@
   font-weight: 600;
   margin-right: 4px;
 }
+.reading-stat-strip span {
+  white-space: nowrap;
+}
 .reading-view-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -38,6 +41,13 @@
   flex-wrap: wrap;
   gap: 10px;
   margin: 0 0 26px;
+}
+.reading-guide {
+  max-width: 940px;
+  margin-inline: auto;
+}
+.reading-stage-foundations:empty {
+  display: none;
 }
 .reading-prior-courses {
   margin: 0 0 18px;
@@ -126,6 +136,20 @@
   max-width: 100%;
 }
 @media (max-width: 600px) {
+  .reading-view-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 8px;
+    margin: 12px 0 20px;
+  }
+  .reading-series-shortcuts {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-bottom: 18px;
+  }
+  .reading-series-shortcuts > button {
+    flex: none;
+  }
   .reading-series-collection li {
     grid-template-columns: 28px minmax(0, 1fr);
     gap: 12px;

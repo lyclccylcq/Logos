@@ -453,8 +453,8 @@ export const foundationPlan = [
   ),
   course(
     "review-learning",
-    "review",
-    [1, 2],
+    "learning-guides",
+    [1],
     "按概念、例子、因果和反例学习，区分已读与真实掌握。",
     [
       ["已读", "记录阅读经历，不自动等于理解、记住或能独立表达。"],

@@ -1,3 +1,5 @@
+import { planModes, readingTrack } from "./reading-tracks.mjs";
+
 const DAY = 86400000;
 // Plans and activity use a single calendar, even when a device is travelling.
 export function studyDay(at = Date.now()) {
@@ -11,15 +13,19 @@ export function subjectPath(subject, foundations, sections) {
   return subject.stages.flatMap(({ id }) => {
     const inStage = (item) =>
       item.subjectId === subject.id && item.stage === id;
+    const parts = sections
+      .filter(inStage)
+      .sort((a, b) => a.sequence - b.sequence);
     return [
       ...foundations.filter(inStage),
-      ...sections.filter(inStage).sort((a, b) => a.sequence - b.sequence),
+      ...parts.filter((s) => readingTrack(s) !== "questions"),
+      ...parts.filter((s) => readingTrack(s) === "questions"),
     ];
   });
 }
 
-// The same stage order as the reader. Unavailable documents and repeated
-// prerequisite links must never turn into assignments.
+// Keep every available ID for frozen plans and logs. New assignments use
+// candidates() below, after pairing knowledge and questions within each stage.
 export function studyCatalog(catalog) {
   const available = new Set(
     catalog.sources.filter((s) => s.available).map((s) => s.id),
@@ -32,35 +38,51 @@ export function studyCatalog(catalog) {
   const sections = catalog.sections.filter((s) => available.has(s.sourceId));
   const lessons = catalog.subjects
     .flatMap((subject) => subjectPath(subject, catalog.foundations, sections))
-    .map(({ id, title, subjectId, kind }) => ({
-      id,
-      title,
-      subjectId,
-      foundation: kind === "foundation",
-      completedOn: read.get(id) || null,
+    .map((item) => ({
+      id: item.id,
+      title: item.title,
+      subjectId: item.subjectId,
+      stage: item.stage,
+      track: readingTrack(item),
+      foundation: item.kind === "foundation",
+      completedOn: read.get(item.id) || null,
     }));
   return {
-    subjects: catalog.subjects.map(({ id, title }) => ({ id, title })),
+    subjects: catalog.subjects.map(({ id, title, kind }) => ({
+      id,
+      title,
+      kind,
+    })),
     lessons,
   };
 }
 
-export function candidates(lessons, subjectIds) {
+export function candidates(lessons, subjectIds, mode = "mixed") {
   const selected = new Set(subjectIds);
-  return lessons.filter((l) => !l.completedOn && selected.has(l.subjectId));
+  return lessons.filter(
+    (l) =>
+      !l.completedOn &&
+      selected.has(l.subjectId) &&
+      l.track !== "guide" &&
+      (mode === "mixed" || l.track === mode),
+  );
 }
 
 export function createPlan(catalog, input, today = studyDay()) {
-  const { subjectIds, count, days } = input || {};
+  const { subjectIds, count, days, mode = "mixed" } = input || {};
   if (
+    typeof mode !== "string" ||
+    !Object.hasOwn(planModes, mode) ||
     !Array.isArray(subjectIds) ||
     !subjectIds.length ||
     subjectIds.length > catalog.subjects.length ||
     new Set(subjectIds).size !== subjectIds.length ||
-    subjectIds.some((id) => !catalog.subjects.some((s) => s.id === id))
+    subjectIds.some(
+      (id) => !catalog.subjects.some((s) => s.id === id && s.kind !== "guide"),
+    )
   )
     return null;
-  const eligible = candidates(catalog.lessons, subjectIds);
+  const eligible = candidates(catalog.lessons, subjectIds, mode);
   if (
     !Number.isSafeInteger(count) ||
     count < 1 ||
@@ -72,6 +94,7 @@ export function createPlan(catalog, input, today = studyDay()) {
     return null;
   return {
     subjectIds,
+    mode,
     start: today,
     days,
     ids: eligible.slice(0, count).map((l) => l.id),
@@ -101,6 +124,7 @@ export function planStatus(lessons, plan, today = studyDay()) {
   const goal = dailyGoal(total, done - todayDone, plan.days, elapsed);
   const queue = unread.slice(0, Math.max(0, goal - todayDone));
   return {
+    items,
     total,
     done,
     unread,

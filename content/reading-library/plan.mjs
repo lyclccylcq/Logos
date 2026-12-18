@@ -10,6 +10,22 @@ const define = (id, title, description, stages, prerequisites = []) => ({
     description,
   })),
 });
+// These two sources belong to the linked supplement. Keep the navigation
+// separate from the technical stages in the checksummed base catalog.
+export const learningGuides = {
+  ...define(
+    "learning-guides",
+    "学习路径与资源导航",
+    "按需查阅学习方法、Java 路线、常见问题和学习资源。原文中的版本与推荐仅供参考。",
+    [
+      ["学习方法与 Java 路线", "查阅学习建议，了解前置知识、后端框架与工程工具。"],
+      ["学习资源", "查找课程、技术社区、练习平台和辅助工具。"],
+    ],
+  ),
+  kind: "guide",
+  sourceIds: ["j-roadmap", "j-resources"],
+};
+
 export const subjects = [
   define(
     "java",

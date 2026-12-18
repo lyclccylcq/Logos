@@ -11,7 +11,7 @@ import {
   readingStore,
 } from "../server/reading-library.mjs";
 
-test("every learning stage has substantive concept teaching, examples and self-checks before interview material", () => {
+test("every technical stage has substantive concept teaching, examples and self-checks before interview material", () => {
   assert.equal(foundationMetadata.length, 57);
   const ids = new Set();
   for (const item of foundationMetadata) {
@@ -28,7 +28,15 @@ test("every learning stage has substantive concept teaching, examples and self-c
     assert.match(markdown, /## 延伸核对/);
     assert.ok(item.concepts.length >= 3);
   }
-  for (const subject of readingCatalog.subjects)
+  const subjects = readingCatalog.subjects.filter(
+    (s) => s.kind !== "guide" && s.id !== "review",
+  );
+  assert.equal(subjects.flatMap((s) => s.stages).length, 79);
+  assert.equal(
+    foundationDocument("read-foundation-review-learning").subjectId,
+    "learning-guides",
+  );
+  for (const subject of subjects)
     for (const stage of subject.stages) {
       assert.ok(
         foundationMetadata.some(
@@ -61,12 +69,15 @@ test("foundation reading, body search, notes and explicit progress coexist with 
     [],
     "reading/searching must not create completion",
   );
-  const original = catalog.sections.find((item) => item.previousId === id);
-  assert.ok(original && original.subjectId === "jvm");
-  assert.equal(
-    catalog.foundations.find((item) => item.id === id).nextId,
-    original.id,
+  // JVM originals are all questions. The next knowledge lesson is a
+  // foundation, while subjects with concept articles still link to them.
+  assert.equal(store.section(id).nextId, "read-foundation-jvm-loading");
+  assert.equal(store.section("read-foundation-jvm-loading").previousId, id);
+  const original = catalog.sections.find(
+    (item) => item.previousId === "read-foundation-java-resources",
   );
+  assert.equal(original.sourceId, "j-annotation");
+  assert.equal(store.section(original.previousId).nextId, original.id);
   store.saveNote(id, "my understanding of frames", 0);
   store.complete(id, true);
   initializeReadingLibrary(db, { bundlePath: "" });

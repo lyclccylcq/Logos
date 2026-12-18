@@ -1,4 +1,5 @@
 import { studyDay } from "../shared/study.mjs";
+import { readingTrack } from "../shared/reading-tracks.mjs";
 import { additionalSubjects, communityLibrary } from "./community-library.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
@@ -454,7 +455,10 @@ export function readingStore(database, { personal = () => database } = {}) {
         })),
       };
     },
-    search(query, subject) {
+    search(query, subject, track) {
+      const inScope = (item) =>
+        (!subject || item.subjectId === subject) &&
+        (!track || readingTrack(item) === track);
       const matches = new Set(
         database
           .prepare(
@@ -463,10 +467,10 @@ export function readingStore(database, { personal = () => database } = {}) {
           .all(query)
           .map((row) => row.id),
       );
-      const results = catalog.sections
+      const results = curriculum.sections
         .filter(
           (section) =>
-            (!subject || section.subjectId === subject) &&
+            inScope(section) &&
             (matches.has(section.id) ||
               section.notes?.some((note) =>
                 [note.text, note.code].some((value) =>
@@ -488,7 +492,7 @@ export function readingStore(database, { personal = () => database } = {}) {
       const foundations = foundationMetadata
         .filter(
           (item) =>
-            (!subject || item.subjectId === subject) &&
+            inScope(item) &&
             foundationDocument(item.id)
               .markdown.toLowerCase()
               .includes(query.toLowerCase()),

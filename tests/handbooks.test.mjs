@@ -21,6 +21,7 @@ import {
 } from "../server/reading-library.mjs";
 import { communityLibrary } from "../server/community-library.mjs";
 import { studyCatalog } from "../shared/study.mjs";
+import { readingShelf } from "../shared/reading-tracks.mjs";
 import { sectionMarkdown } from "../shared/reading-markdown.mjs";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
@@ -185,9 +186,23 @@ test(
       assert.ok(catalog.progress.some((p) => p.id === id && p.completed));
     }
     const lessons = studyCatalog(catalog).lessons;
+    const bookLessons = lessons.filter((l) => l.id.startsWith("read-hb-"));
+    assert.equal(bookLessons.length, sections);
+    assert.equal(bookLessons.filter((l) => l.track === "knowledge").length, 70);
     assert.equal(
-      lessons.filter((s) => s.id.startsWith("read-hb-")).length,
-      sections,
+      bookLessons.filter((l) => l.track === "questions").length,
+      348,
+    );
+    const group = catalog.series.filter((s) => s.groupId === handbookId);
+    assert.deepEqual(
+      group.map((s) => s.sourceIds.length),
+      [6, 3],
+    );
+    assert.equal(new Set(group.flatMap((s) => s.sourceIds)).size, 9);
+    assert.equal(readingShelf(catalog, "spring").track, "questions");
+    assert.equal(
+      readingShelf(catalog, "java", "questions").sections.length,
+      76,
     );
     assert.ok(
       store

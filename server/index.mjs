@@ -874,7 +874,11 @@ const server = createServer((request, response) =>
           return respond(
             response,
             200,
-            library.search(query, url.searchParams.get("subject")),
+            library.search(
+              query,
+              url.searchParams.get("subject"),
+              url.searchParams.get("track"),
+            ),
           );
         }
         if (

@@ -25,8 +25,34 @@ export function verifyHandbooks(bundle, expected = handbookDigest) {
 export function withHandbooks(base, extra) {
   if (!extra) return base;
   const result = { ...base };
-  for (const key of ["subjects", "sources", "topics", "coverage", "series"])
+  for (const key of ["subjects", "sources", "topics", "coverage"])
     result[key] = [...base[key], ...extra[key]];
+  // Preserve the signed catalog and the old series URL. Each handbook is
+  // either a collection of questions or a set of concept chapters.
+  const questions = new Set(
+    extra.sections
+      .filter((s) => s.kind === "handbook-question")
+      .map((s) => s.sourceId),
+  );
+  result.series = [
+    ...base.series,
+    ...extra.series.flatMap((series) => [
+      {
+        id: series.id + "-knowledge",
+        groupId: series.id,
+        title: "AI 基础知识",
+        description: "从注意力机制到检索、智能体与框架，按册查阅基础概念。",
+        sourceIds: series.sourceIds.filter((id) => !questions.has(id)),
+      },
+      {
+        id: series.id + "-questions",
+        groupId: series.id,
+        title: "AI 与后端面试题",
+        description: "按原册查阅 Java 与后端、大模型和 AI 应用开发面试题。",
+        sourceIds: series.sourceIds.filter((id) => questions.has(id)),
+      },
+    ]),
+  ];
   // Preserve existing topic order within each stage, then append the reviewed
   // material in plan order. communityLibrary rebuilds links on copies.
   result.sections = [
