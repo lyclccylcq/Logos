@@ -115,7 +115,7 @@ export default function Settings({ ai = false }) {
                 <div className="setting-row">
                   <div>
                     <strong>讲解深度</strong>
-                    <p>学习助手的默认答复层次；课程和原文始终完整保留。</p>
+                    <p>AI 老师回答问题时使用的默认深度。</p>
                   </div>
                   <select
                     aria-label="默认讲解深度"
@@ -165,7 +165,10 @@ export default function Settings({ ai = false }) {
                 <div className="setting-row">
                   <div>
                     <strong>导出学习记录</strong>
-                    <p>将知识内容、笔记、练习、面试和设置下载为 JSON。</p>
+                    <p>
+                      将知识内容、个人笔记、AI
+                      问答与总结、练习、面试和设置下载为 JSON。
+                    </p>
                   </div>
                   <button
                     className="button"

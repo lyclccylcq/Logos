@@ -26,14 +26,18 @@ import Interview from "./Interview.jsx";
 import Analytics from "./Analytics.jsx";
 import Settings from "./Settings.jsx";
 import StudyHome from "./StudyHome.jsx";
+import Teacher from "./Teacher.jsx";
+import TeacherNotes, { useTeacherReview } from "./TeacherNotes.jsx";
 import "./styles.css";
 import "./study.css";
 import "./admin.css";
+import "./teacher.css";
 
 const studyMenu = [
   ["home", "学习首页", "home"],
   ["plan", "学习计划", "calendar"],
   ["library", "八股资料库", "book"],
+  ["teacher", "AI 笔记", "notebook"],
   ["contributions", "共建资料库", "plus"],
   ["overview", "练习总览", "grid"],
   ["practice", "主动回忆", "practice"],
@@ -201,6 +205,15 @@ function App({ onLogout, onSwitch }) {
   const flushDraft = useRef(null);
   const [assessment, setAssessment] = useState(null);
   const [mobileNav, setMobileNav] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("logos:collapse-nav") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [teacherOpen, setTeacherOpen] = useState(false);
+  const [reading, setReading] = useState(null);
   const [isMobile, setIsMobile] = useState(
     () => window.matchMedia("(max-width: 480px)").matches,
   );
@@ -232,6 +245,7 @@ function App({ onLogout, onSwitch }) {
     [],
   );
   const notify = useCallback((message) => setToast(message), []);
+  const review = useTeacherReview(notify);
   const refresh = useCallback(async () => {
     setError("");
     try {
@@ -334,6 +348,14 @@ function App({ onLogout, onSwitch }) {
     state.sessions.some(
       (item) => item.id === route.id && item.status === "active",
     );
+  const showTeacher =
+    !admin &&
+    !activeInterview &&
+    !["teacher", "settings", "ai", "contributions"].includes(route.page);
+  const docked =
+    teacherOpen &&
+    showTeacher &&
+    (isDetail || (route.page === "practice" && route.id));
   const value = {
     state,
     stats,
@@ -346,6 +368,7 @@ function App({ onLogout, onSwitch }) {
     openAccountDialog,
     flushDraft,
     showAssessment: setAssessment,
+    setReading,
   };
   let page;
   if (admin) {
@@ -358,6 +381,9 @@ function App({ onLogout, onSwitch }) {
         break;
       case "contributions":
         page = <Contributions />;
+        break;
+      case "teacher":
+        page = <TeacherNotes review={review} />;
         break;
       case "overview":
         page = <Dashboard />;
@@ -421,7 +447,12 @@ function App({ onLogout, onSwitch }) {
         <div className="nav-backdrop" onClick={() => setMobileNav(false)} />
       )}
       <aside
-        className={"sidebar " + (mobileNav ? "is-open" : "")}
+        id="main-nav"
+        className={
+          "sidebar " +
+          (mobileNav ? "is-open " : "") +
+          (collapsed ? "is-collapsed" : "")
+        }
         inert={isMobile && !mobileNav ? true : undefined}
       >
         <a
@@ -518,8 +549,26 @@ function App({ onLogout, onSwitch }) {
           </div>
         </div>
       </aside>
-      <div className="app-main">
+      <div className={"app-main" + (docked ? " teacher-open" : "")}>
         <header className="topbar">
+          <button
+            className="icon-button nav-toggle"
+            aria-controls="main-nav"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "展开左侧菜单" : "收起左侧菜单"}
+            title={collapsed ? "展开左侧菜单" : "收起左侧菜单"}
+            onClick={() => {
+              setCollapsed(!collapsed);
+              try {
+                localStorage.setItem(
+                  "logos:collapse-nav",
+                  collapsed ? "0" : "1",
+                );
+              } catch {}
+            }}
+          >
+            <Icon name="sidebar" size={19} />
+          </button>
           <button
             className="toolbar-button mobile-menu"
             aria-label="打开导航菜单"
@@ -598,6 +647,17 @@ function App({ onLogout, onSwitch }) {
           </footer>
         )}
       </div>
+      {!admin && (
+        <Teacher
+          route={route}
+          reading={reading}
+          available={showTeacher}
+          open={teacherOpen}
+          setOpen={setTeacherOpen}
+          docked={docked}
+          review={review}
+        />
+      )}
       {toast && (
         <div className="toast" role="status">
           <Icon name="check" size={17} />

@@ -151,6 +151,7 @@ export function Reader({
   study = false,
   plan,
   notify,
+  onReading,
 }) {
   const [dirty, setDirty] = useState(false);
   const daily = useMemo(
@@ -187,6 +188,14 @@ export function Reader({
     };
   }, [id]);
   const parts = data ? (fullSource ? data.sections : [data]) : [];
+  useEffect(() => {
+    if (!onReading || !data || preview) return;
+    onReading({
+      id,
+      sections: parts.map(({ id, title }) => ({ id, title })),
+    });
+    return () => onReading(null);
+  }, [id, data, onReading, preview]);
   const source = data && (fullSource ? data : data.source);
   const interview = source?.kind === "interview";
   const handbook = source?.kind === "handbook";
@@ -819,7 +828,7 @@ export default function Library({ pointId, query }) {
     [search, setSearch] = useState(""),
     [results, setResults] = useState(null),
     [searching, setSearching] = useState(false);
-  const { state, notify } = useWorkspace();
+  const { state, notify, setReading } = useWorkspace();
   const load = useCallback(() => {
     setError("");
     return api("library")
@@ -972,6 +981,7 @@ export default function Library({ pointId, query }) {
         study={query.get("study") === "1"}
         plan={state.studyPlan}
         notify={notify}
+        onReading={setReading}
         catalog={catalog}
         onProgress={(id, completed) =>
           setCatalog((value) => ({

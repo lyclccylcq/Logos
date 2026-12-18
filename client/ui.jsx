@@ -2,6 +2,15 @@ import { useEffect, useRef } from "react";
 import { STAGES } from "../shared/learning.mjs";
 
 const paths = {
+  sidebar: [
+    "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16",
+  ],
+  notebook: [
+    "M5 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zM3 8h4M3 12h4M3 16h4M10 8h6M10 12h4",
+  ],
+  spark: [
+    "M10 3c.7 6 2 7.4 8 8-6 .8-7.3 2.3-8 9-.8-6.7-2-8.2-8-9 6-.6 7.2-2 8-8ZM19 2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5",
+  ],
   members: [
     "M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 3.5a4 4 0 0 1 0 7M17 13a5 5 0 0 1 4 5v2",
   ],

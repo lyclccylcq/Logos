@@ -13,6 +13,7 @@ import { userDatabases } from "./user-databases.mjs";
 import { accountStore } from "./accounts.mjs";
 import { secretStorage } from "./secret-storage.mjs";
 import { publicUrl } from "./public-network.mjs";
+import { teacherNotes } from "./teacher-notes.mjs";
 
 const path = process.env.LOGOS_DB_PATH || resolve("data/logos.sqlite");
 mkdirSync(dirname(path), { recursive: true });
@@ -67,6 +68,7 @@ const secrets = multiUser
     )
   : null;
 export const library = readingStore(database, { personal: personalDatabase });
+export const teacher = teacherNotes(personalDatabase);
 export const accessSessions = accessSessionStore(database);
 export const accounts = multiUser
   ? accountStore(database, accessSessions)
