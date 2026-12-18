@@ -4,6 +4,12 @@ import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  handbookId,
+  storedHandbooks,
+  verifyHandbooks,
+  withHandbooks,
+} from "./handbooks.mjs";
+import {
   androidReadingBundle,
   androidReadingCatalog,
 } from "./android-library.mjs";
@@ -161,9 +167,24 @@ export function importReadingBundle(
     updateMetadata = true,
   } = {},
 ) {
+  if (bundle?.id === handbookId) {
+    verifyHandbooks(bundle);
+    sourceCatalog = bundle.catalog;
+    partial = false;
+    updateMetadata = false;
+  }
   validateReadingBundle(bundle, { partial, sourceCatalog });
   database.exec("BEGIN IMMEDIATE");
   try {
+    if (bundle.id === handbookId) {
+      database
+        .prepare(
+          `INSERT INTO reading_handbooks(id,content) VALUES(1,?)
+         ON CONFLICT(id) DO UPDATE SET content=excluded.content
+         WHERE content<>excluded.content`,
+        )
+        .run(JSON.stringify(sourceCatalog));
+    }
     const sourceStatement = database.prepare(
       "INSERT INTO reading_documents (id,content,version) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET content=excluded.content,version=excluded.version",
     );
@@ -239,9 +260,11 @@ export function initializeReadingLibrary(
     bundlePath = process.env.LOGOS_READING_BUNDLE ||
       resolve("data/library/repository-library.json"),
     androidImagesPath = process.env.LOGOS_ANDROID_IMAGES,
+    handbookPath = process.env.LOGOS_HANDBOOK_BUNDLE,
   } = {},
 ) {
   database.exec(`CREATE TABLE IF NOT EXISTS reading_meta (id INTEGER PRIMARY KEY CHECK(id=1),content TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS reading_handbooks (id INTEGER PRIMARY KEY CHECK(id=1),content TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS reading_documents (id TEXT PRIMARY KEY,content TEXT NOT NULL,version TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS reading_sections (id TEXT PRIMARY KEY,document_id TEXT NOT NULL,markdown TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS reading_notes (id TEXT PRIMARY KEY,content TEXT NOT NULL,version INTEGER NOT NULL,updated_at INTEGER NOT NULL);
@@ -282,6 +305,15 @@ export function initializeReadingLibrary(
       },
     );
   }
+  const siblingBook =
+    bundlePath && resolve(bundlePath, "../interview-handbooks.json");
+  const book =
+    handbookPath ?? (siblingBook && existsSync(siblingBook) ? siblingBook : "");
+  if (book) {
+    const bundle = JSON.parse(readFileSync(book, "utf8"));
+    check(bundle?.id === handbookId, "handbook identifier");
+    importReadingBundle(database, bundle);
+  }
 }
 export class ReadingConflict extends Error {
   constructor(note) {
@@ -306,7 +338,8 @@ function readingLog(db) {
   return db;
 }
 export function readingStore(database, { personal = () => database } = {}) {
-  const community = communityLibrary(database, readingCatalog);
+  const base = withHandbooks(readingCatalog, storedHandbooks(database));
+  const community = communityLibrary(database, base);
   let previous, compiled;
   const snapshot = () => {
     const active = community.current();
@@ -316,10 +349,10 @@ export function readingStore(database, { personal = () => database } = {}) {
     }
     return compiled;
   };
-  const catalog = new Proxy(readingCatalog, {
+  const catalog = new Proxy(base, {
     get: (_, key) => community.current()[key],
   });
-  const curriculum = new Proxy(curriculumWithFoundations(readingCatalog), {
+  const curriculum = new Proxy(curriculumWithFoundations(base), {
     get: (_, key) => snapshot()[key],
   });
   const sections = {

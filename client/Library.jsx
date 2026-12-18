@@ -12,6 +12,12 @@ import "./reading.css";
 import { studyCatalog, planStatus } from "../shared/study.mjs";
 import { relatedReading } from "../shared/reading-entry.mjs";
 
+function originalLink(source, section) {
+  if (!section) return source.url;
+  if (source.kind === "handbook")
+    return section.anchor ? source.url + "#" + section.anchor : source.url;
+  return source.url + `#L${section.startLine}-L${section.endLine}`;
+}
 const subjectPath = (id) => "library?subject=" + id;
 const characters = (count) =>
   count >= 10000
@@ -183,6 +189,7 @@ export function Reader({
   const parts = data ? (fullSource ? data.sections : [data]) : [];
   const source = data && (fullSource ? data : data.source);
   const interview = source?.kind === "interview";
+  const handbook = source?.kind === "handbook";
   const android = source?.subjectId === "android";
   const FoundationContext = android ? "details" : "aside";
   const introductions = foundation
@@ -308,7 +315,9 @@ export function Reader({
               ? "Logos 原创面试问答"
               : `第 ${meta.sequence} 节 · 面试问答`
             : fullSource
-              ? "按原文章阅读"
+              ? handbook
+                ? "手册选读"
+                : "按原文章阅读"
               : foundation
                 ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
                 : `第 ${meta.sequence} 节 · ${stage.title}`}
@@ -317,14 +326,24 @@ export function Reader({
         <p>
           {interview
             ? "先独立作答，再对照推演与追问。每题末尾附有核对依据。"
-            : fullSource
-              ? `${parts.length} 个原文章节 · 技术正文完整保留`
-              : foundation
-                ? meta.summary
-                : "沿着学习顺序阅读，正文保留原作者的问答、代码、表格和上下文。"}
+            : handbook
+              ? fullSource
+                ? `共 ${parts.length} 节，按来源顺序保留基础知识和技术面试问答。`
+                : "选自私有学习资料，核对原文可能需要分享密码。"
+              : fullSource
+                ? `${parts.length} 个原文章节 · 技术正文完整保留`
+                : foundation
+                  ? meta.summary
+                  : "沿着学习顺序阅读，正文保留原作者的问答、代码、表格和上下文。"}
         </p>
         <div className="reading-source-meta">
           <span>{source.repository}</span>
+          {handbook && meta?.startPage && (
+            <span>
+              原文第 {meta.startPage}
+              {meta.endPage !== meta.startPage && "–" + meta.endPage} 页
+            </span>
+          )}
           {source.classification && (
             <span>
               分类已由 @{source.classification.by} 核对 ·{" "}
@@ -336,10 +355,7 @@ export function Reader({
           </span>
           {!foundation && !interview && !source.manual && (
             <a
-              href={
-                source.url +
-                (fullSource ? "" : `#L${meta.startLine}-L${meta.endLine}`)
-              }
+              href={originalLink(source, meta)}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -357,7 +373,7 @@ export function Reader({
           )}
           {!fullSource && !foundation && (
             <button onClick={() => navigate("library/source-" + source.id)}>
-              阅读整篇资料
+              {handbook ? "阅读本册选文" : "阅读整篇资料"}
             </button>
           )}
         </div>
@@ -367,13 +383,15 @@ export function Reader({
           <strong>
             {foundation ? "本课学习目标" : "学习主题"}：{meta.topicTitle}
           </strong>
-          <p>
-            {foundation
-              ? preview
-                ? meta.summary
-                : "先理解概念，跟着例子推演，再用自检确认；已读只记录阅读进度，不自动代表已掌握。"
-              : stage.description}
-          </p>
+          {(foundation || stage.description !== meta.topicTitle) && (
+            <p>
+              {foundation
+                ? preview
+                  ? meta.summary
+                  : "先理解概念，跟着例子推演，再用自检确认；已读只记录阅读进度，不自动代表已掌握。"
+                : stage.description}
+            </p>
+          )}
           {foundation && meta.prerequisites?.length > 0 && (
             <div>
               本课前置：
@@ -454,7 +472,11 @@ export function Reader({
             >
               {fullSource && (
                 <div className="reading-source-section-label">
-                  <span>{interview ? "面试问答" : "原文章节"}</span>
+                  <span>
+                    {interview || part.kind === "handbook-question"
+                      ? "面试问答"
+                      : "原文章节"}
+                  </span>
                   <button onClick={() => navigate("library/" + part.id)}>
                     按学习顺序读本节 ↗
                   </button>
@@ -578,13 +600,15 @@ export function Reader({
               <>
                 {source.rights}
                 <br />
-                {interview
-                  ? "题目、示例和推演独立编写。"
-                  : source.manual
-                    ? "成员投稿 · " + source.submittedBy
-                    : source.commit
-                      ? "原文提交：" + source.commit.slice(0, 8)
-                      : "公开备份快照，原始链接与版本说明见文前旁注。"}
+                {handbook
+                  ? "保留选中章节的原文，跳过实战与项目。"
+                  : interview
+                    ? "题目、示例和推演独立编写。"
+                    : source.manual
+                      ? "成员投稿 · " + source.submittedBy
+                      : source.commit
+                        ? "原文提交：" + source.commit.slice(0, 8)
+                        : "公开备份快照，原始链接与版本说明见文前旁注。"}
                 <br />
                 {!source.submittedBy &&
                   "核对日期 · " + (source.reviewedAt || catalog.reviewedAt)}
@@ -627,7 +651,13 @@ function SourceCollection({ catalog }) {
                     {characters(source.retainedCharacters)}
                   </small>
                 </div>
-                <span>{source.available ? "阅读整篇 ↗" : "正文待导入"}</span>
+                <span>
+                  {source.available
+                    ? source.kind === "handbook"
+                      ? "阅读选文 ↗"
+                      : "阅读整篇 ↗"
+                    : "正文待导入"}
+                </span>
               </button>
             ))}
         </section>
@@ -677,7 +707,11 @@ function SeriesCollection({ catalog, selected }) {
                       disabled={!source.available}
                       onClick={() => navigate("library/source-" + id)}
                     >
-                      {source.available ? "阅读全文" : "全文待恢复"}
+                      {source.available
+                        ? source.kind === "handbook"
+                          ? "阅读选文"
+                          : "阅读全文"
+                        : "全文待恢复"}
                     </Button>
                   </li>
                 );
@@ -691,26 +725,30 @@ function SeriesCollection({ catalog, selected }) {
 function SourceCoverage({ catalog }) {
   const entries = catalog.coverage || [];
   const [filter, setFilter] = useState("all");
-  const status = (row) =>
-    !row.sourceId
-      ? row.status === "reference"
-        ? "参考入口"
-        : "非技术内容排除"
-      : catalog.sources.find((s) => s.id === row.sourceId)?.available
-        ? "全文可读"
-        : catalog.sources.find((s) => s.id === row.sourceId)?.sectionIds.length
-          ? "正文待导入"
-          : "原文待恢复";
+  const sources = new Map(catalog.sources.map((s) => [s.id, s]));
+  const readable = (row) => sources.get(row.sourceId)?.available;
+  const status = (row) => {
+    if (!row.sourceId)
+      return row.status === "reference" ? "参考入口" : "非技术内容排除";
+    if (readable(row))
+      return row.status === "handbook" ? "选文可读" : "全文可读";
+    return sources.get(row.sourceId)?.sectionIds.length
+      ? "正文待导入"
+      : "原文待恢复";
+  };
   return (
     <section className="reading-coverage">
       <h2>逐条核对来源覆盖</h2>
       <p>
-        逐项列出仓库目录与技术文章外链。验证码、失效或尚未导入的文章单列，不能把链接存在当作全文已经入库。
+        核对各来源的收录范围。手册选文只包含基础知识和面试题，未导入或待恢复的正文单独标记。
       </p>
       <div className="reading-coverage-counts">
         <Button onClick={() => setFilter("all")}>全部 {entries.length}</Button>
         {[
           "全文可读",
+          ...(entries.some((row) => row.status === "handbook")
+            ? ["选文可读"]
+            : []),
           "正文待导入",
           "原文待恢复",
           "参考入口",
@@ -746,24 +784,26 @@ function SourceCoverage({ catalog }) {
                   </a>
                 ) : (
                   <a href={row.url} target="_blank" rel="noopener noreferrer">
-                    核对仓库入口 ↗
+                    {row.status === "handbook"
+                      ? "核对手册 ↗"
+                      : "核对仓库入口 ↗"}
                   </a>
                 )}
               </div>
               <span
                 className={
-                  row.sourceId && status(row) !== "全文可读"
+                  row.sourceId && !readable(row)
                     ? "reading-coverage-missing"
                     : ""
                 }
               >
                 {status(row)}
               </span>
-              {row.sourceId && status(row) === "全文可读" && (
+              {readable(row) && (
                 <Button
                   onClick={() => navigate("library/source-" + row.sourceId)}
                 >
-                  阅读全文
+                  {row.status === "handbook" ? "阅读选文" : "阅读全文"}
                 </Button>
               )}
             </article>
@@ -976,7 +1016,7 @@ export default function Library({ pointId, query }) {
             {catalog.sources.filter((source) => source.available).length} /{" "}
             {catalog.sources.length}
           </strong>{" "}
-          篇全文就绪
+          篇资料就绪
         </span>
         <span>
           <strong>{catalog.topics.length}</strong> 个学习主题
@@ -1272,7 +1312,8 @@ export default function Library({ pointId, query }) {
                               </div>
                               <span className="reading-lesson-label">
                                 {available.has(row.sourceId)
-                                  ? row.kind === "interview"
+                                  ? row.kind === "interview" ||
+                                    row.kind === "handbook-question"
                                     ? "面试问答"
                                     : "原文"
                                   : "正文待导入"}

@@ -37,10 +37,21 @@ export function communityLibrary(database, base) {
       .prepare("SELECT metadata FROM community_sections ORDER BY rowid")
       .all()
       .map((r) => JSON.parse(r.metadata));
-    const subjectIds = new Set(extra.map((r) => r.subjectId));
+    const subjectIds = new Set(
+      [...base.sections, ...extra].map((r) => r.subjectId),
+    );
     const subjects = [
       ...base.subjects,
-      ...additionalSubjects.filter((s) => subjectIds.has(s.id)),
+      ...additionalSubjects
+        .filter((s) => subjectIds.has(s.id))
+        .map((s) =>
+          base.sections.some((part) => part.subjectId === s.id)
+            ? {
+                ...s,
+                description: "按前置知识和学习阶段整理的基础概念与面试问答。",
+              }
+            : s,
+        ),
     ];
     const sections = [...base.sections.map((s) => ({ ...s })), ...extra];
     for (const subject of subjects) {
