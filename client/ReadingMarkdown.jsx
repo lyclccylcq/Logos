@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -66,13 +66,19 @@ function SourceImage({ src, alt, source }) {
     </span>
   );
 }
-export default function ReadingMarkdown({
+export default function ReadingMarkdown(props) {
+  const { notify } = useWorkspace();
+  return <MarkdownBody {...props} notify={notify} />;
+}
+
+// Opening the teacher or receiving a note should not reparse the entire article.
+const MarkdownBody = memo(function MarkdownBody({
   markdown,
   source,
   prefix = "reading",
   catalog,
+  notify,
 }) {
-  const { notify } = useWorkspace();
   const text = useMemo(
     () => readingMarkdown(markdown, source),
     [markdown, source],
@@ -224,4 +230,4 @@ export default function ReadingMarkdown({
       </Markdown>
     </div>
   );
-}
+});

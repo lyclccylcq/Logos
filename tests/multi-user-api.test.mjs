@@ -23,6 +23,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     String.fromCharCode(96).repeat(3) +
     "\n";
   const calls = [];
+  let invalidEvidence = false;
   const provider = createServer(async (req, res) => {
     if (req.url === "/article.md") {
       res.writeHead(200, { "content-type": "text/markdown" });
@@ -39,8 +40,21 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     let body = "";
     for await (const part of req) body += part;
     const value = JSON.parse(body);
-    calls.push({ key: req.headers.authorization, model: value.model });
+    calls.push({
+      key: req.headers.authorization,
+      model: value.model,
+      messages: value.messages,
+    });
     let output = value.model + " response";
+    if (value.messages[0].content.includes("阶段的真实提问")) {
+      const { entries } = JSON.parse(value.messages.at(-1).content);
+      const link = { questionId: invalidEvidence ? -1 : entries[0].id };
+      output = JSON.stringify({
+        gaps: [{ ...link, text: "知识缺口" }],
+        pitfalls: [{ ...link, text: "易错条件" }],
+        checks: [{ ...link, text: "如何验证？" }],
+      });
+    }
     if (value.messages[0].content.includes("分类员")) {
       const input = JSON.parse(value.messages.at(-1).content);
       output = JSON.stringify({
@@ -55,6 +69,13 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       });
     }
     res.writeHead(200, { "content-type": "text/event-stream" });
+    if (value.messages[0].content.includes("随课答疑")) {
+      res.write('data: {"choices":[{"delta":{"content":"开头"}}]}\n\n');
+      if (value.messages.at(-1).content.includes("interrupt-stream")) {
+        res.end();
+        return;
+      }
+    }
     setTimeout(
       () =>
         res.end(
@@ -272,6 +293,8 @@ test("invited accounts isolate all personal data and AI calls while submitted or
           "export",
           "draft?kind=practice&targetId=q-hashmap",
           "library/note?id=" + id,
+          "teacher/notes",
+          "teacher/thread?kind=section&target=" + id,
         ])
           assert.equal((await admin(path)).status, 403, path);
         for (const path of [
@@ -283,6 +306,8 @@ test("invited accounts isolate all personal data and AI calls while submitted or
           "interview/respond",
           "interview/end",
           "tutor",
+          "teacher/ask",
+          "teacher/summary",
         ])
           assert.equal(
             (
@@ -436,6 +461,114 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       calls.some(
         (c) => c.key === "Bearer bobby-fake-key" && c.model === "bobby",
       ),
+    );
+    await t.test(
+      "teacher streams by lesson and summarizes each member's new questions once",
+      async () => {
+        const request = (path, body) => api("teacher/" + path, a.token, body);
+        const ask = (question, other) =>
+          request("ask", {
+            kind: "section",
+            target: section,
+            depth: "simple",
+            question,
+            ...other,
+          });
+        const notes = () => request("notes").then((r) => r.value);
+        assert.equal((await ask("missing", { target: "missing" })).status, 404);
+        assert.equal((await ask("  ")).status, 400);
+        assert.equal(
+          (await ask("long", { quote: "x".repeat(1601) })).status,
+          400,
+        );
+        assert.match((await ask("interrupt-stream")).value, /event: error/);
+        assert.deepEqual((await notes()).items, []);
+        const first = await ask("alice-private-question", {
+          quote: "某段选文",
+          userId: b.user.id,
+        });
+        assert.match(
+          first.value,
+          /event: status[\s\S]*event: delta\ndata: {"text":"开头"}[\s\S]*event: delta[\s\S]*event: result/,
+        );
+        assert.equal(calls.at(-1).key, "Bearer alice-fake-key");
+        const context = JSON.stringify(calls.at(-1).messages);
+        assert.match(context, /某段选文/);
+        assert.ok(
+          JSON.parse(calls.at(-1).messages.at(-1).content).lesson.title,
+        );
+        assert.doesNotMatch(
+          context,
+          /private-reading-note|private-draft|fake-key/,
+        );
+        await ask("follow-up");
+        assert.match(
+          JSON.stringify(calls.at(-1).messages),
+          /alice-private-question/,
+        );
+        const thread = "teacher/thread?kind=section&target=" + section;
+        assert.equal((await api(thread, a.token)).value.length, 2);
+        assert.deepEqual((await api(thread, b.token)).value, []);
+        assert.deepEqual((await api("teacher/notes", b.token)).value.items, []);
+        assert.equal((await request("notes?q=private")).value.items.length, 1);
+        const count = calls.length;
+        assert.equal(
+          (await request("summary", { auto: true })).value.skipped,
+          true,
+        );
+        assert.equal(calls.length, count);
+        await ask("foundation", { target: "read-foundation-java-values" });
+        assert.doesNotMatch(
+          JSON.stringify(calls.at(-1).messages),
+          /alice-private-question/,
+        );
+        await ask("card", { kind: "point", target: "hashmap" });
+        await ask("practice", { kind: "practice", target: "q-hashmap" });
+        assert.doesNotMatch(
+          JSON.stringify(calls.at(-1).messages),
+          /private-draft/,
+        );
+        assert.equal((await notes()).pending, 5);
+        const autoMode = (autoSummary) =>
+          api("action", a.token, {
+            type: "preferences",
+            value: { autoSummary },
+          });
+        await autoMode(false);
+        assert.equal(
+          (await request("summary", { auto: true })).value.skipped,
+          true,
+        );
+        await autoMode(true);
+        invalidEvidence = true;
+        assert.equal((await request("summary", {})).status, 502);
+        invalidEvidence = false;
+        assert.equal((await notes()).pending, 5);
+        const summaries = await Promise.all([
+          request("summary", { auto: true }),
+          request("summary", {}),
+        ]);
+        assert.deepEqual(summaries.map((r) => r.status).sort(), [200, 409]);
+        assert.equal((await notes()).pending, 0);
+        const stage = (await request("notes?view=summaries")).value.items[0];
+        assert.equal(stage.entries.length, 5);
+        assert.equal(stage.entries[0].answer, "开头alice response");
+        assert.equal(stage.entries[0].id, stage.content.gaps[0].questionId);
+        assert.deepEqual(
+          (await api("teacher/notes?view=summaries", b.token)).value.items,
+          [],
+        );
+        await ask("new stage", { kind: "general", target: "" });
+        assert.equal((await request("summary", {})).status, 200);
+        assert.equal(
+          (await request("notes?view=summaries")).value.items[0].entries.length,
+          1,
+        );
+        assert.equal(
+          (await api("export", a.token)).value.teacherNotes.questions.length,
+          6,
+        );
+      },
     );
     const submission = await api("submissions", a.token, {
       url: upstream + "/article.md",
@@ -741,6 +874,11 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       })
     ).value;
     assert.equal((await api("config", resumed.token)).value.configured, true);
+    assert.equal(
+      (await api("teacher/notes?view=summaries", resumed.token)).value.items
+        .length,
+      2,
+    );
     assert.equal(
       (await api("library/note?id=" + section, resumed.token)).value.content,
       "alice-private-reading-note",

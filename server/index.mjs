@@ -13,6 +13,7 @@ import {
 } from "../shared/study.mjs";
 import { submissionStore } from "./submissions.mjs";
 import { readingCatalog } from "./reading-library.mjs";
+import { questionLimit, quoteLimit, stageSize } from "../shared/teacher.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
@@ -30,6 +31,7 @@ import {
   databaseReady,
   closeDatabase,
   library,
+  teacher,
   accessSessions,
   accounts,
   sharedDatabase,
@@ -40,6 +42,8 @@ import {
   AIError,
   evaluateAnswer,
   tutorReply,
+  answerTeacher,
+  summarizeTeacher,
   nextInterviewQuestion,
   analyzeSource,
 } from "./ai.mjs";
@@ -295,7 +299,11 @@ function applyAction(state, body) {
         32,
         true,
       ).trim();
-    const { theme, depth, reviewSize } = body.value || {};
+    const { theme, depth, reviewSize, autoSummary } = body.value || {};
+    if (autoSummary !== undefined) {
+      requireValue(typeof autoSummary === "boolean", "自动总结设置无效。");
+      state.preferences.autoSummary = autoSummary;
+    }
     if (theme !== undefined) {
       requireValue(["light", "dark", "system"].includes(theme), "主题无效。");
       state.preferences.theme = theme;
@@ -520,6 +528,97 @@ function streamResponse(response, work) {
       clearInterval(heartbeat);
       response.end();
     });
+}
+
+// Use server-owned titles and explicit lesson fields. Never send a full article,
+// private notes, practice drafts or the hidden answers from an interview.
+function teacherLesson(kind, target) {
+  if (kind === "general" && target === "") return { title: "自由提问" };
+  textValue(target, "学习内容", 300);
+  if (kind === "section") {
+    const section = library.section(target);
+    requireValue(section, "资料章节不存在。", 404);
+    return {
+      title: section.title,
+      topic: section.topicTitle,
+      overview: section.summary?.slice(0, 800),
+    };
+  }
+  requireValue(["point", "practice"].includes(kind), "学习内容类型无效。");
+  const state = readWorkspace();
+  const practice =
+    kind === "practice" && record(state.questions, target, "题目");
+  const point = record(
+    state.points,
+    practice ? practice.pointId : target,
+    "知识点",
+  );
+  return {
+    title: practice ? practice.text : point.title,
+    topic: point.title,
+    overview: point.explanation.slice(0, 1500),
+  };
+}
+
+async function askTeacher(body, response) {
+  const { kind, target, depth } = body;
+  const question = textValue(body.question, "问题", questionLimit).trim();
+  const quote = textValue(body.quote ?? "", "引用", quoteLimit, true).trim();
+  requireValue(
+    ["simple", "standard", "deep"].includes(depth),
+    "讲解层次无效。",
+  );
+  const lesson = teacherLesson(kind, target);
+  requireValue(readConfig().configured, "请先完成 AI 配置。", 409);
+  requireValue(!busy.has("teacher"), "上一个问题还在回答中。", 409);
+  busy.add("teacher");
+  try {
+    await streamResponse(response, async (emit, signal) => {
+      emit("status", { text: "正在思考…" });
+      const history = teacher.thread(kind, target, 4);
+      const answer = await answerTeacher(
+        { lesson, depth, history, question, quote },
+        emit,
+        signal,
+      );
+      signal.throwIfAborted();
+      emit(
+        "result",
+        teacher.save(
+          { kind, target, title: lesson.title, question, quote },
+          answer,
+        ),
+      );
+    });
+  } finally {
+    busy.delete("teacher");
+  }
+}
+
+async function reviewTeacher(body, response) {
+  requireValue(readConfig().configured, "请先完成 AI 配置。", 409);
+  requireValue(!busy.has("summary"), "正在生成总结，请稍后查看。", 409);
+  const entries = teacher.stage();
+  if (
+    body.auto &&
+    (entries.length < stageSize ||
+      readWorkspace().preferences.autoSummary === false)
+  )
+    return respond(response, 200, { skipped: true });
+  requireValue(entries.length, "暂无待总结的提问。", 409);
+  busy.add("summary");
+  const controller = new AbortController();
+  response.on("close", () => controller.abort());
+  try {
+    const content = await summarizeTeacher(entries, controller.signal);
+    if (!controller.signal.aborted)
+      respond(response, 200, { id: teacher.summarize(entries, content) });
+  } catch (error) {
+    if (error instanceof AIError) throw new InputError(error.message, 502);
+    throw error;
+  } finally {
+    busy.delete("summary");
+  }
 }
 
 async function submitAnswer(body, response) {
@@ -925,6 +1024,37 @@ const server = createServer((request, response) =>
           requireValue(library.hasSection(id), "资料章节不存在。", 404);
           return respond(response, 200, library.note(id));
         }
+        if (
+          request.method === "GET" &&
+          url.pathname === "/api/teacher/thread"
+        ) {
+          const { kind, target } = Object.fromEntries(url.searchParams);
+          teacherLesson(kind, target);
+          return respond(response, 200, teacher.thread(kind, target));
+        }
+        if (request.method === "GET" && url.pathname === "/api/teacher/notes") {
+          const before = Number(
+            url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER,
+          );
+          requireValue(
+            Number.isSafeInteger(before) && before > 0,
+            "无效的分页位置。",
+          );
+          return respond(
+            response,
+            200,
+            teacher.page({
+              summaries: url.searchParams.get("view") === "summaries",
+              before,
+              search: textValue(
+                url.searchParams.get("q") ?? "",
+                "搜索",
+                100,
+                true,
+              ).trim(),
+            }),
+          );
+        }
         if (request.method === "GET" && url.pathname === "/api/export") {
           response.setHeader(
             "Content-Disposition",
@@ -934,6 +1064,7 @@ const server = createServer((request, response) =>
             exportedAt: Date.now(),
             workspace: readWorkspace(),
             readingLibrary: library.export(),
+            teacherNotes: teacher.export(),
           });
         }
         requireValue(request.method === "POST", "不支持的请求方法。", 405);
@@ -1107,6 +1238,10 @@ const server = createServer((request, response) =>
             ),
           );
         }
+        if (url.pathname === "/api/teacher/ask")
+          return await askTeacher(body, response);
+        if (url.pathname === "/api/teacher/summary")
+          return await reviewTeacher(body, response);
         if (url.pathname === "/api/tutor") {
           if (body.depth !== undefined)
             requireValue(

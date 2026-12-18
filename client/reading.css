@@ -1,6 +1,7 @@
 .reading-page {
   max-width: 1500px;
   margin-inline: auto;
+  container: reading / inline-size;
 }
 .reading-eyebrow {
   font-size: 10px;
@@ -116,14 +117,6 @@
 }
 .reading-coverage-missing {
   color: var(--amber);
-}
-.coach-message .reading-markdown {
-  font-size: 13px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.coach-message .reading-code {
-  max-width: 100%;
 }
 @media (max-width: 600px) {
   .reading-series-collection li {
@@ -882,7 +875,7 @@
     margin-inline: auto;
   }
 }
-@media (max-width: 1180px) {
+@container reading (max-width: 920px) {
   .reading-reader-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -910,6 +903,8 @@
     padding: 7px 0;
     color: var(--accent);
   }
+}
+@media (max-width: 1180px) {
   .reading-library-layout {
     grid-template-columns: 180px minmax(0, 1fr);
     gap: 25px;

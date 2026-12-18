@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { build } from "esbuild";
+import { parseHTML } from "linkedom";
+import { stageSize } from "../shared/teacher.mjs";
+
+test("teacher shows the first delta, finishes when collapsed and links summaries back to the saved question", async (t) => {
+  const { window } = parseHTML(
+    "<!doctype html><html><body><div id='root'></div></body></html>",
+  );
+  Object.defineProperty(window.document, "compatMode", { value: "CSS1Compat" });
+  const previous = {
+    window: globalThis.window,
+    document: globalThis.document,
+    fetch: globalThis.fetch,
+  };
+  const entry = {
+    id: 7,
+    createdAt: Date.now(),
+    kind: "section",
+    target: "read-example",
+    title: "变量",
+    question: "用白话解释一下",
+    answer: "第一段和第二段",
+  };
+  const summary = {
+    id: 2,
+    createdAt: Date.now(),
+    entries: [entry],
+    content: {
+      gaps: [],
+      pitfalls: [],
+      checks: [{ questionId: entry.id, text: "如何自测？" }],
+    },
+  };
+  let feed;
+  let reviewed = false;
+  const requests = [];
+  async function fetch(path, options) {
+    const url = new URL(path, "http://localhost");
+    requests.push({
+      path: url.pathname,
+      body: options.body && JSON.parse(options.body),
+    });
+    switch (url.pathname) {
+      case "/api/teacher/thread":
+        return Response.json([]);
+      case "/api/teacher/ask":
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              feed = controller;
+            },
+          }),
+          { headers: { "Content-Type": "text/event-stream" } },
+        );
+      case "/api/teacher/summary":
+        reviewed = true;
+        return Response.json({ id: summary.id });
+      case "/api/teacher/notes":
+        return Response.json({
+          items:
+            url.searchParams.get("view") === "summaries" ? [summary] : [entry],
+          pending: 0,
+          more: false,
+        });
+      default:
+        throw new Error("Unexpected request " + path);
+    }
+  }
+  Object.assign(globalThis, { window, document: window.document, fetch });
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  });
+  window.matchMedia = () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  });
+  const proto = Object.getPrototypeOf(document.createElement("dialog"));
+  proto.show = function () {
+    this.open = true;
+  };
+  proto.close = function () {
+    this.open = false;
+  };
+  const result = await build({
+    stdin: {
+      resolveDir: process.cwd(),
+      loader: "jsx",
+      contents: `
+        import { createRoot } from "react-dom/client";
+        import { flushSync } from "react-dom";
+        import { WorkspaceContext } from "./client/context.jsx";
+        import Teacher from "./client/Teacher.jsx";
+        import TeacherNotes, { useTeacherReview } from "./client/TeacherNotes.jsx";
+        const root = createRoot(document.getElementById("root"));
+        const context = {
+          config: {configured:true}, state: {preferences: {depth:"standard"}},
+          stats: { index:{points:new Map()} }, notify() {}
+        };
+        const reading = {id:"read-example", sections:[{id:"read-example",title:"变量"}]};
+        function App({notes, open}) {
+          const review = useTeacherReview(context.notify);
+          return <WorkspaceContext.Provider value={context}>
+            {notes ? <TeacherNotes review={review}/> :
+              <Teacher available open={open} reading={reading}
+                route={{page:"library",id:reading.id}} review={review} />}
+          </WorkspaceContext.Provider>;
+        }
+        export const render = props => flushSync(()=>root.render(<App {...props}/>));
+        export const unmount = () => root.unmount();
+      `,
+    },
+    bundle: true,
+    write: false,
+    format: "cjs",
+    platform: "node",
+    jsx: "automatic",
+    loader: { ".css": "empty" },
+    define: { "process.env.NODE_ENV": '"production"' },
+  });
+  const compiled = { exports: {} };
+  new Function("require", "module", "exports", result.outputFiles[0].text)(
+    createRequire(import.meta.url),
+    compiled,
+    compiled.exports,
+  );
+  const ui = compiled.exports;
+  const find = (selector) => document.querySelector(selector);
+  async function until(get) {
+    for (let n = 0; n < 200; n++) {
+      if (get()) return get();
+      await delay(5);
+    }
+    assert.fail("UI timeout " + document.body.textContent);
+  }
+  function emit(event, data) {
+    feed.enqueue(
+      new TextEncoder().encode(
+        "event: " + event + "\ndata: " + JSON.stringify(data) + "\n\n",
+      ),
+    );
+  }
+  try {
+    ui.render({ open: true });
+    (await until(() => find(".teacher-start button"))).click();
+    await until(() => feed);
+    assert.equal(requests.at(-1).body.target, entry.target);
+    emit("delta", { text: "第一段" });
+    await until(() => find(".teacher-stream")?.textContent === "第一段");
+    ui.render({ open: false });
+    emit("delta", { text: "和第二段" });
+    emit("result", { entry, pending: stageSize });
+    feed.close();
+    await until(() => reviewed);
+    assert.deepEqual(requests.at(-1).body, { auto: true });
+    ui.render({ notes: true });
+    await until(() => find(".teacher-record"));
+    find(".tabs button:last-child").click();
+    (await until(() => find(".teacher-summary p button"))).click();
+    await until(() => find(".teacher-answer"));
+    assert.match(find(".teacher-answer").textContent, /第一段和第二段/);
+    assert.equal(
+      find(".teacher-answer a").getAttribute("href"),
+      "#/library/read-example",
+    );
+    find(".tabs button:first-child").click();
+    await until(() => find(".teacher-record:not(.linked)"));
+    assert.equal(find(".teacher-summary"), null);
+  } finally {
+    ui.unmount();
+  }
+});
