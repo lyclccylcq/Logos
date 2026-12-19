@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api.js";
 import { navigate, useWorkspace } from "./context.jsx";
 import { Button, ErrorNotice } from "./ui.jsx";
-import PracticeLibrary from "./PracticeLibrary.jsx";
+import CardLibrary from "./cards/CardLibrary.jsx";
 import { relatedReading, readingSubject } from "../shared/reading-entry.mjs";
 import { subjectPath } from "./reading/format.js";
 import Catalog from "./reading/Catalog.jsx";
@@ -57,7 +57,7 @@ export default function Library({ pointId, query }) {
           </span>
           <Button onClick={load}>重新读取</Button>
         </div>
-        <PracticeLibrary pointId={cardId} query={query} />
+        <CardLibrary pointId={cardId} query={query} />
       </>
     );
   if (cardId || view === "cards") {
@@ -92,7 +92,7 @@ export default function Library({ pointId, query }) {
             学习基础与完整资料
           </Button>
         </div>
-        <PracticeLibrary pointId={pointId} query={query} />
+        <CardLibrary pointId={pointId} query={query} />
       </>
     );
   }

@@ -11,11 +11,8 @@ import {
   Field,
 } from "./ui.jsx";
 import { Reader } from "./reading/Reader.jsx";
-import {
-  CreationForm,
-  PointEditor,
-  LegacySharing,
-} from "./PracticeLibrary.jsx";
+import { CreationForm, PointEditor } from "./cards/CardForms.jsx";
+import { LegacySharing } from "./cards/LegacySharing.jsx";
 import {
   indexWorkspace,
   searchWorkspace,

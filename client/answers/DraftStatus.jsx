@@ -1,4 +1,4 @@
-import { Button, Icon } from "./ui.jsx";
+import { Button, Icon } from "../ui.jsx";
 
 const labels = {
   loading: "正在加载服务器草稿…",
@@ -19,6 +19,13 @@ export default function DraftStatus({ draft }) {
       {draft.error && (
         <div className="draft-problem" role="alert">
           <p>{draft.error}</p>
+          {draft.conflict && (
+            <textarea
+              aria-label="服务器上的草稿"
+              readOnly
+              value={draft.conflict.content}
+            />
+          )}
           <div>
             {draft.conflict ? (
               <>

@@ -3,7 +3,7 @@ import { WorkspaceContext, useWorkspace } from "../context.jsx";
 import { AccountDialog } from "../AccountMenu.jsx";
 import { learningStats } from "../../shared/learning.mjs";
 import { Icon, ErrorNotice, Modal } from "../ui.jsx";
-import { Feedback } from "../Practice.jsx";
+import { Feedback } from "../answers/Feedback.jsx";
 import Teacher from "../Teacher.jsx";
 import { useTeacherReview } from "../TeacherNotes.jsx";
 import Shell from "./Shell.jsx";
