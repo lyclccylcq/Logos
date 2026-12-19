@@ -958,10 +958,7 @@ add({
 export function initialWorkspace() {
   return {
     revision: 0,
-    domains,
-    topics,
-    points,
-    questions,
+    ...structuredClone({ domains, topics, points, questions }),
     attempts: [],
     sessions: [],
     mastery: {},
