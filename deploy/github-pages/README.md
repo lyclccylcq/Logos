@@ -4,11 +4,11 @@
 
 Pages 托管构建后的 HTML、CSS、JavaScript 和图标。后端仍在 Google Cloud 的共享 VM 上运行，API 地址为 `https://35.252.204.250`。SQLite 数据库、AI 密钥与备份均留在服务器上。
 
-用户名仍为 `logos`。访问密码保存在开发电脑 `data/deployment/evolve-access.json`，不进入 Git、构建参数或 Actions secrets。登录时由现有 Caddy Basic Authentication 验证密码，随后后端签发有效期 30 天的随机会话。浏览器仅保存此会话令牌，刷新或关闭浏览器后可恢复；密码不持久化。退出登录会删除浏览器令牌并撤销后端会话，过期或被撤销后需重新登录。暂时断网不清除仍有效的登录。
+成员使用受邀账号登录。后端签发有效期 30 天的随机会话，浏览器按 API 来源保存会话，刷新或重开页面后可以恢复。浏览器不保存密码。退出时会清除本机令牌并请求后端撤销会话。短时断网不会清除有效登录。旧版 Basic 验证的适用范围见下方的后端要求。
 
 ## 发布流程
 
-仓库 Settings → Pages 的发布方式为 GitHub Actions。开发分支先提交目标为 `main` 的 PR；`.github/workflows/pages.yml` 的 `Test and build` 在 PR 上运行全部测试，并分别构建同源前端和 Pages 前端。PR 不上传发布产物或部署。
+仓库 Settings → Pages 的发布方式为 GitHub Actions。开发分支先提交目标为 `main` 的 PR。`.github/workflows/pages.yml` 的 `Test and build` 会运行测试、构建同源前端、检查生产镜像并构建 Pages 前端。PR 不上传发布产物，不推送镜像，也不部署。
 
 PR 合并到 `main` 后重新检查并构建，成功后只上传 `dist/` 并发布。手动运行工作流时也只有 `main` 可以上传和部署，Pages 环境仅允许 `main` 分支；`codex/initial-logos` 不再用于发布。分支保护要求 PR、检查成功和解决讨论，详情见 [贡献说明](../../CONTRIBUTING.md)。
 
