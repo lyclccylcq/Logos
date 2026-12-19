@@ -16,7 +16,7 @@ SSH 隧道仍可作为备用入口。在项目目录运行 `sh scripts/connect-e
 
 ## 开发与 PR
 
-以 `main` 为集成分支，任务在 `codex/<任务名>` 分支开发并提交草稿 PR。通过 `Test and build` 和审查后合并，Pages 只从 `main` 发布。操作步骤见 [贡献说明](CONTRIBUTING.md)，代理开发规则见 [AGENTS.md](AGENTS.md)。
+以 `main` 为集成分支，任务在 `codex/<任务名>` 分支开发并提交草稿 PR。Codex 完成小版本并通过审查和 `Test and build` 后，默认合并、发布并核对线上结果。Pages 只从 `main` 发布，云端服务按改动范围单独更新。操作步骤见[贡献说明](CONTRIBUTING.md)，项目规则见 [AGENTS.md](AGENTS.md)。
 
 ## 本地开发启动
 
