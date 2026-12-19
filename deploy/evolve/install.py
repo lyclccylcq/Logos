@@ -19,6 +19,7 @@ import urllib.request
 from urllib.parse import urlsplit
 
 from public_ip import CERTIFICATE_DIR, build_caddy_site, build_proxy, pages_origin_from_environment
+from release import stage_release
 
 
 def run(*args, input=None):
@@ -140,13 +141,7 @@ def main():
     config_dir.chmod(0o750)
 
     runtime_version = node_runtime()
-    shutil.copytree(args.release, release)
-    # Uploaded files are public application code. Runtime secrets live elsewhere.
-    for directory, dirs, files in os.walk(release):
-        Path(directory).chmod(0o755)
-        for name in files:
-            (Path(directory) / name).chmod(0o644)
-    run(str(root / "node/bin/node"), "--check", str(release / "server/index.mjs"))
+    stage_release(args.release, release, root / "node/bin/node")
 
     database = state / "logos.sqlite"
     migrated = not database.exists()

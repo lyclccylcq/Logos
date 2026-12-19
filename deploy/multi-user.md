@@ -56,7 +56,7 @@ node --env-file-if-exists=.env scripts/bootstrap-user.mjs --password-stdin
 
 ## 现有服务器发布
 
-按照 PR 规则合并后发布。发布包除 `dist/`、`server/`、`shared/`、`content/`、备份脚本和部署脚本外，还需要 `package.json`、`package-lock.json` 和在干净目录执行 `npm ci --omit=dev --ignore-scripts` 得到的生产 `node_modules/`。这些运行时依赖用于正文提取，不进入 Pages 产物；Java 私有资料包继续单独传输，不进入 Git。
+合并后按[发布包清单](evolve/README.md#安装与更新)准备 `app/`，在其中执行 `npm ci --omit=dev --ignore-scripts` 和 `npm run check:runtime`。带上生产依赖、备份脚本和运行检查脚本。Java 私有资料包继续单独传输，不能放进 Git、镜像或 Pages 产物。
 
 ```sh
 sudo python3 /path/to/app/deploy/evolve/update_release.py \

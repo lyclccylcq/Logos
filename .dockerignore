@@ -1,7 +1,19 @@
-node_modules
-dist
-data
-.env
-.env.*
-.git
-.DS_Store
+# Only files used by the Dockerfile belong in the build context.
+*
+!package.json
+!package-lock.json
+!client/
+!shared/
+!server/
+!public/
+!content/
+!scripts/
+scripts/*
+!scripts/build.mjs
+!scripts/backup.mjs
+!scripts/check-runtime.mjs
+**/.DS_Store
+**/.env*
+**/*.sqlite*
+**/ai-secret.key
+**/node_modules/
