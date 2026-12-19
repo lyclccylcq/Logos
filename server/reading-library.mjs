@@ -1,5 +1,4 @@
 import { studyDay } from "../shared/study.mjs";
-import { contributionSubjects } from "../shared/contributions.mjs";
 import { communityLibrary } from "./community-library.mjs";
 import { storedHandbooks, withHandbooks } from "./handbooks.mjs";
 import { combinedReadingCatalog as readingCatalog } from "./reading-catalog.mjs";
@@ -35,6 +34,20 @@ function readingLog(db) {
   }
   return db;
 }
+
+function canonicalImage(value) {
+  try {
+    const url = new URL(value);
+    url.pathname = url.pathname
+      .split("/")
+      .map((part) => encodeURIComponent(decodeURIComponent(part)))
+      .join("/");
+    return url.href;
+  } catch {
+    return "";
+  }
+}
+
 export function readingStore(database, { personal = () => database } = {}) {
   const base = withHandbooks(readingCatalog, storedHandbooks(database));
   const community = communityLibrary(database, base);
@@ -52,6 +65,12 @@ export function readingStore(database, { personal = () => database } = {}) {
         sources: byId(catalog.sources),
         foundations: byId(catalog.foundations),
         subjectOrder: new Map(catalog.subjects.map((s, i) => [s.id, i])),
+        images: new Map(
+          database
+            .prepare("SELECT id,url FROM reading_assets")
+            .all()
+            .map((row) => [canonicalImage(row.url), row.id]),
+        ),
       };
       previous = active;
     }
@@ -62,25 +81,8 @@ export function readingStore(database, { personal = () => database } = {}) {
     return sections.has(id) || foundations.has(id);
   };
 
-  const canonicalImage = (value) => {
-    try {
-      const url = new URL(value);
-      url.pathname = url.pathname
-        .split("/")
-        .map((part) => encodeURIComponent(decodeURIComponent(part)))
-        .join("/");
-      return url.href;
-    } catch {
-      return "";
-    }
-  };
-  const images = new Map(
-    database
-      .prepare("SELECT id,url FROM reading_assets")
-      .all()
-      .map((row) => [canonicalImage(row.url), row.id]),
-  );
   return {
+    community,
     hasSection: exists,
     classify: community.classify,
     catalog({ preview = false, includeCategories = false } = {}) {
@@ -98,7 +100,7 @@ export function readingStore(database, { personal = () => database } = {}) {
           available: available.has(source.id),
         })),
         ...(preview || includeCategories
-          ? { categories: contributionSubjects(readingCatalog) }
+          ? { categories: community.categories }
           : {}),
         progress: preview
           ? []
@@ -204,14 +206,7 @@ export function readingStore(database, { personal = () => database } = {}) {
         : null;
     },
     image(url) {
-      let id = images.get(canonicalImage(url));
-      if (!id) {
-        for (const row of database
-          .prepare("SELECT id,url FROM reading_assets")
-          .all())
-          images.set(canonicalImage(row.url), row.id);
-        id = images.get(canonicalImage(url));
-      }
+      const id = snapshot().images.get(canonicalImage(url));
       return id
         ? database
             .prepare(

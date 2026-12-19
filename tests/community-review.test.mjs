@@ -4,7 +4,6 @@ import { DatabaseSync } from "node:sqlite";
 import {
   initializeReadingLibrary,
   readingStore,
-  readingCatalog,
 } from "../server/reading-library.mjs";
 import { submissionStore } from "../server/submissions.mjs";
 
@@ -19,6 +18,7 @@ test("excluded originals stay inspectable, can be manually restored, are dedupli
     "\n\n## Boundaries\n\nAll boundary conditions stay intact.\n";
   let fetched = 0,
     analyses = 0;
+  const imageUrl = "https://example.com/diagram%20with%20spaces.png";
   const dependencies = {
     accounts: { byId: () => user },
     configured: () => true,
@@ -33,11 +33,21 @@ test("excluded originals stay inspectable, can be manually restored, are dedupli
       analyses++;
       return { technical: false, reason: "Mock mistaken exclusion" };
     },
-    images: async () => ({ assets: [], missing: [] }),
+    images: async () => ({
+      assets: [
+        {
+          url: imageUrl,
+          mime: "image/png",
+          content: Buffer.from("mock image"),
+        },
+      ],
+      missing: [],
+    }),
   };
   const shared = readingStore(db);
   const original = shared.catalog();
-  let submissions = submissionStore(db, readingCatalog, dependencies);
+  assert.equal(shared.image(imageUrl), null);
+  let submissions = submissionStore(db, shared.community, dependencies);
   const job = submissions.create(user, {
     url: "https://example.com/source.md",
     rightsConfirmed: true,
@@ -64,6 +74,10 @@ test("excluded originals stay inspectable, can be manually restored, are dedupli
   assert.equal(fetched, 1);
   assert.equal(analyses, 1);
   const published = row.items[0].sourceId;
+  assert.equal(
+    Buffer.from(shared.image(imageUrl).content).toString(),
+    "mock image",
+  );
   assert.equal(shared.catalog().sources.length, original.sources.length + 1);
   const first = shared.document(published).sections[0];
   assert.equal(first.subjectId, "java");
@@ -95,7 +109,7 @@ test("excluded originals stay inspectable, can be manually restored, are dedupli
     source,
   );
   await submissions.close();
-  submissions = submissionStore(db, readingCatalog, dependencies);
+  submissions = submissionStore(db, shared.community, dependencies);
   const second = submissions.create(other, {
     url: "https://example.com/source.md",
     rightsConfirmed: true,
@@ -115,7 +129,8 @@ function submissionFixture(t, analyze) {
     "# Android\n\n## Input\n\n" +
     "Example with full context. ".repeat(15) +
     "\n\n## Output\n\nEnd.\n";
-  const submissions = submissionStore(database, readingCatalog, {
+  const library = readingStore(database);
+  const submissions = submissionStore(database, library.community, {
     accounts: { byId: () => actor },
     configured: () => true,
     discover: async (url) => [{ url, fetchUrl: url }],
@@ -135,7 +150,7 @@ function submissionFixture(t, analyze) {
     actor,
     submissions,
     text,
-    library: readingStore(database),
+    library,
     detail: () => submissions.detail(actor, job.id),
   };
 }

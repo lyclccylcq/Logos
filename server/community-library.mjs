@@ -88,6 +88,7 @@ export function communityLibrary(database, base) {
     return cached;
   }
   return {
+    categories,
     current,
     // A classification is an editorial change to a published contribution.
     // Keep the original bytes, authorship, section IDs and personal links intact.

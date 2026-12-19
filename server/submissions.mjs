@@ -1,14 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { fail } from "./input.mjs";
 import { transaction } from "./storage/transaction.mjs";
-import { communityLibrary } from "./community-library.mjs";
 import { publicUrl } from "./public-network.mjs";
 import { articlePublisher } from "./contributions/publication.mjs";
 import { submissionWorker } from "./contributions/worker.mjs";
 
 const terminal = ["completed", "partial", "needs_attention", "needs_ai"];
-export function submissionStore(database, base, dependencies) {
-  const shared = communityLibrary(database, base);
+export function submissionStore(database, shared, dependencies) {
   database.exec(`CREATE TABLE IF NOT EXISTS content_submissions(
     id TEXT PRIMARY KEY,user_id TEXT NOT NULL,url TEXT NOT NULL,status TEXT NOT NULL,
     error TEXT NOT NULL DEFAULT '',created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
@@ -60,7 +58,7 @@ export function submissionStore(database, base, dependencies) {
       )
       .run(status, error.slice(0, 800), Date.now(), id);
 
-  const publisher = articlePublisher(shared, base);
+  const publisher = articlePublisher(shared);
   const { start, close, runOnce } = submissionWorker(
     database,
     { shared, publisher, update, detail },

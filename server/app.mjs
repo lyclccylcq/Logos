@@ -8,7 +8,6 @@ import { libraryRoutes, submissionRoutes } from "./routes/library.mjs";
 import { teacherRoutes } from "./routes/teacher.mjs";
 import { workspaceRoutes } from "./routes/workspace.mjs";
 import { analyzeSource } from "./ai/classification.mjs";
-import { readingCatalog } from "./reading-library.mjs";
 import { submissionStore } from "./submissions.mjs";
 
 export function createApplication(store, options = {}) {
@@ -22,7 +21,7 @@ export function createApplication(store, options = {}) {
 
   const server = createServer(requestHandler(router.dispatch, options));
   const submissions = store.accounts
-    ? submissionStore(store.sharedDatabase, readingCatalog, {
+    ? submissionStore(store.sharedDatabase, store.library.community, {
         accounts: store.accounts,
         configured: () => store.readConfig().configured,
         analyze: (input, signal) =>

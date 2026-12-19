@@ -1,12 +1,11 @@
-import { contributionSubjects } from "../../shared/contributions.mjs";
 import { splitArticle } from "../article-import.mjs";
 import { hash } from "../community-library.mjs";
 import { fail } from "../input.mjs";
 
 // Model suggestions, reviewed links and handwritten articles resolve the
 // same stage IDs. A subject may have more or fewer than five stages.
-export function articlePublisher(shared, base) {
-  const subjects = contributionSubjects(base).map(({ id, title, stages }) => ({
+export function articlePublisher(shared) {
+  const subjects = shared.categories.map(({ id, title, stages }) => ({
     id,
     title,
     stages: stages.map(({ id, title }) => ({ id, title })),
