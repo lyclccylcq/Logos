@@ -3,7 +3,7 @@ import { navigate } from "../context.jsx";
 import { Button, Empty } from "../ui.jsx";
 import { characters } from "./format.js";
 
-export function SourceCollection({ catalog }) {
+export function SourceCollection({ catalog, bank }) {
   const repositories = [
     ...new Set(catalog.sources.map((source) => source.repository)),
   ];
@@ -24,19 +24,25 @@ export function SourceCollection({ catalog }) {
             .map((source) => (
               <button
                 key={source.id}
-                onClick={() => navigate("library/source-" + source.id)}
+                onClick={() =>
+                  navigate(
+                    (bank ? "bank/" : "library/") + "source-" + source.id,
+                  )
+                }
                 disabled={!source.available}
               >
                 <div>
                   <strong>{source.title}</strong>
                   <small>
                     {source.sectionIds.length} 节 ·{" "}
-                    {characters(source.retainedCharacters)}
+                    {source.partial
+                      ? "分区选读"
+                      : characters(source.retainedCharacters)}
                   </small>
                 </div>
                 <span>
                   {source.available
-                    ? source.kind === "handbook"
+                    ? source.kind === "handbook" || source.partial
                       ? "阅读选文 ↗"
                       : "阅读整篇 ↗"
                     : "正文待导入"}
@@ -48,7 +54,7 @@ export function SourceCollection({ catalog }) {
     </div>
   );
 }
-export function SeriesCollection({ catalog, selected }) {
+export function SeriesCollection({ catalog, selected, bank }) {
   if (!catalog.series?.length) return <Empty title="专题目录尚未同步" />;
   return (
     <div className="reading-series-collection">
@@ -71,7 +77,9 @@ export function SeriesCollection({ catalog, selected }) {
                       <strong>{source.title}</strong>
                       <p>
                         {source.sectionIds.length} 节 ·{" "}
-                        {characters(source.retainedCharacters)}
+                        {source.partial
+                          ? "分区选读"
+                          : characters(source.retainedCharacters)}
                         {source.resolution === "historical"
                           ? " · 已从历史提交恢复"
                           : ""}
@@ -80,10 +88,12 @@ export function SeriesCollection({ catalog, selected }) {
                     </div>
                     <Button
                       disabled={!source.available}
-                      onClick={() => navigate("library/source-" + id)}
+                      onClick={() =>
+                        navigate((bank ? "bank/" : "library/") + "source-" + id)
+                      }
                     >
                       {source.available
-                        ? source.kind === "handbook"
+                        ? source.kind === "handbook" || source.partial
                           ? "阅读选文"
                           : "阅读全文"
                         : "全文待恢复"}
@@ -154,7 +164,7 @@ export function SourceCoverage({ catalog }) {
                 </small>
                 <p>{row.reason}</p>
                 {row.manual ? (
-                  <a href={"#/library/source-" + row.sourceId}>
+                  <a href={"#/library/source-" + row.sourceId + "?archive=1"}>
                     阅读补充资料 ↗
                   </a>
                 ) : (
@@ -176,7 +186,9 @@ export function SourceCoverage({ catalog }) {
               </span>
               {readable(row) && (
                 <Button
-                  onClick={() => navigate("library/source-" + row.sourceId)}
+                  onClick={() =>
+                    navigate("library/source-" + row.sourceId + "?archive=1")
+                  }
                 >
                   {row.status === "handbook" ? "阅读选文" : "阅读全文"}
                 </Button>

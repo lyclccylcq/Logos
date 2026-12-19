@@ -1,8 +1,15 @@
+import { usePanelSize } from "./usePanelSize.js";
 import { useEffect, useRef } from "react";
 import { Icon } from "../ui.jsx";
 
 export default function Panel({ children, onClose, docked }) {
   const panel = useRef(null);
+  const size = usePanelSize(panel, docked);
+  const resizeLabel = size?.largest
+    ? "恢复默认宽度"
+    : docked
+      ? "阅读与老师各占一半"
+      : "放大到一半宽度";
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -38,6 +45,7 @@ export default function Panel({ children, onClose, docked }) {
   return (
     <dialog
       ref={panel}
+      id="teacher-panel"
       aria-label="AI 老师"
       className={"teacher-panel" + (docked ? " docked" : "")}
       onCancel={onClose}
@@ -49,6 +57,7 @@ export default function Panel({ children, onClose, docked }) {
           onClose();
       }}
     >
+      {size && <div className="teacher-handle" {...size.handle} />}
       <header>
         <span className="teacher-symbol">
           <Icon name="spark" size={19} />
@@ -57,6 +66,17 @@ export default function Panel({ children, onClose, docked }) {
         <a href="#/teacher">
           <Icon name="notebook" size={15} /> AI 笔记
         </a>
+        {size && !size.vertical && (
+          <button
+            type="button"
+            className="icon-button"
+            title={resizeLabel}
+            aria-label={resizeLabel}
+            onClick={size.toggle}
+          >
+            <Icon name={size.largest ? "restore" : "split"} size={17} />
+          </button>
+        )}
         <button
           className="icon-button"
           aria-label="收起 AI 老师"

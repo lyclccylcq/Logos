@@ -4,19 +4,22 @@ import { navigate, useWorkspace } from "../context.jsx";
 import { Button, ErrorNotice } from "../ui.jsx";
 import CardLibrary from "../cards/CardLibrary.jsx";
 import { relatedReading, readingSubject } from "../../shared/reading-entry.mjs";
-import { subjectUrl } from "./format.js";
+import { isQuestion } from "../../shared/reading-tracks.mjs";
+import { subjectUrl, readingUrl } from "./format.js";
 import Catalog from "./Catalog.jsx";
 import { Reader } from "./Reader.jsx";
 
-function ReadingRedirect({ id }) {
-  useEffect(() => navigate("library/" + id), [id]);
+function ReadingRedirect({ item }) {
+  useEffect(() => {
+    window.location.replace("#/" + readingUrl(item));
+  }, [item]);
   return (
     <div className="page reading-page" role="status">
       正在打开完整学习资料…
     </div>
   );
 }
-export default function Library({ pointId, query }) {
+export default function Library({ pointId, query, bank = false }) {
   const [legacyBackend, setLegacyBackend] = useState(false);
   const [catalog, setCatalog] = useState(null),
     [error, setError] = useState(""),
@@ -43,7 +46,7 @@ export default function Library({ pointId, query }) {
   }, [attempt]);
   const view = query.get("view") || "path";
   const subjectId = query.get("subject") || "java";
-  useEffect(() => setSearch(""), [subjectId, view]);
+  useEffect(() => setSearch(""), [subjectId, view, bank]);
   const cardId =
     pointId && !pointId.startsWith("read-") && !pointId.startsWith("source-")
       ? pointId
@@ -72,7 +75,7 @@ export default function Library({ pointId, query }) {
             (source) => source.id === item.sourceId && source.available,
           ),
         ) || reading.foundations[0];
-      if (target) return <ReadingRedirect id={target.id} />;
+      if (target) return <ReadingRedirect item={target} />;
     }
     return (
       <>
@@ -109,12 +112,21 @@ export default function Library({ pointId, query }) {
         正在读取八股资料库…
       </div>
     );
+  if (pointId && pointId.startsWith("read-")) {
+    const section =
+      catalog.sections.find((item) => item.id === pointId) ||
+      catalog.foundations?.find((item) => item.id === pointId);
+    if (section && bank !== isQuestion(section))
+      return <ReadingRedirect item={section} />;
+  }
   if (pointId)
     return (
       <Reader
         key={pointId}
         id={pointId}
-        study={query.get("study") === "1"}
+        bank={bank}
+        archive={query.get("archive") === "1"}
+        study={!bank && query.get("study") === "1"}
         plan={state.studyPlan}
         notify={notify}
         onReading={setReading}
@@ -132,6 +144,7 @@ export default function Library({ pointId, query }) {
     );
   return (
     <Catalog
+      bank={bank}
       catalog={catalog}
       subjectId={subjectId}
       view={view}

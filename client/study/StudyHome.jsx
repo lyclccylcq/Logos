@@ -4,6 +4,7 @@ import { navigate, useWorkspace } from "../context.jsx";
 import { Button, ErrorNotice, Icon } from "../ui.jsx";
 import { planStatus, studyDay } from "../../shared/study.mjs";
 import StudyPlan, { learn, LessonList } from "./StudyPlan.jsx";
+import Landscape from "./Landscape.jsx";
 import StudyLog from "./StudyLog.jsx";
 import { calendarDate } from "./calendarDate.js";
 
@@ -12,7 +13,9 @@ function Today({ data, status, remaining }) {
   const subject = data.subjects.find((s) => s.id === next?.subjectId);
   const finished = status && !status.unread.length;
   const rest = status && !finished && !status.queue.length;
-  const todayRead = data.activity[data.today]?.ids.length || 0;
+  const todayRead = data.lessons.filter(
+    (l) => l.completedOn === data.today,
+  ).length;
   const label = finished
     ? "本期已读完"
     : rest
@@ -23,6 +26,7 @@ function Today({ data, status, remaining }) {
   const progress = status ? status.todayDone : todayRead;
   return (
     <section className="panel study-today">
+      <Landscape />
       <div className="study-row">
         <span className="today-label">
           <Icon name={rest || finished ? "check" : "calendar"} size={17} />
@@ -119,12 +123,12 @@ function Summary({ data, done, status }) {
         </button>
       </div>
       <div className="study-row">
-        <span>全库阅读</span>
+        <span>课程阅读</span>
         <span>
           <b>{done}</b> / {total} 节
         </span>
       </div>
-      <progress aria-label="全库已读" value={done} max={total || 1} />
+      <progress aria-label="课程已读" value={done} max={total || 1} />
       {status && (
         <>
           <div className="study-row">
@@ -239,7 +243,9 @@ export default function StudyHome({ planning }) {
       window.removeEventListener("focus", refresh);
     };
   }, [reload, planning]);
-  const status = data && planStatus(data.lessons, data.plan, data.today);
+  const status =
+    data && planStatus(data.lessons, data.plan, data.today, data.questions);
+  const active = status?.total ? status : null;
   const remaining = data?.lessons.filter((l) => !l.completedOn);
   const list = status?.queue.length
     ? status.queue
@@ -277,12 +283,20 @@ export default function StudyHome({ planning }) {
               <h1>学习首页</h1>
               <span>{calendarDate(data.today, true)}</span>
             </div>
+            {status?.total === 0 && (
+              <a className="study-link-bank" href="#/plan">
+                {status.moved
+                  ? "原计划里的面试问答已移至题库。"
+                  : "本期暂无可读课程。"}
+                重新安排课程 ↗
+              </a>
+            )}
             <div className="study-columns">
-              <Today data={data} status={status} remaining={remaining} />
+              <Today data={data} status={active} remaining={remaining} />
               <Summary
                 data={data}
                 done={data.lessons.length - remaining.length}
-                status={status}
+                status={active}
               />
             </div>
             <StudyLog data={data} key={data.today} />

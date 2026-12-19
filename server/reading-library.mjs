@@ -1,3 +1,4 @@
+import { handbookExample } from "../content/foundations/handbook-examples.mjs";
 import { studyDay } from "../shared/study.mjs";
 import { communityLibrary } from "./community-library.mjs";
 import { storedHandbooks, withHandbooks } from "./handbooks.mjs";
@@ -57,7 +58,13 @@ export function readingStore(database, { personal = () => database } = {}) {
   const snapshot = () => {
     const active = community.current();
     if (active !== previous) {
-      const catalog = curriculumWithFoundations(active);
+      const available = new Set(
+        database
+          .prepare("SELECT id FROM reading_documents")
+          .all()
+          .map((row) => row.id),
+      );
+      const catalog = curriculumWithFoundations(active, available);
       const byId = (items) => new Map(items.map((item) => [item.id, item]));
       compiled = {
         catalog,
@@ -131,6 +138,7 @@ export function readingStore(database, { personal = () => database } = {}) {
             ...meta,
             markdown: row.markdown,
             source: sources.get(meta.sourceId),
+            example: handbookExample(meta, sources.get(meta.sourceId)),
           }
         : null;
     },
@@ -149,7 +157,7 @@ export function readingStore(database, { personal = () => database } = {}) {
         })),
       };
     },
-    search(query, subject) {
+    search(query, subject, track) {
       const { catalog, sources, subjectOrder } = snapshot();
       const normalized = query.toLowerCase();
       const matches = new Set(
@@ -163,6 +171,7 @@ export function readingStore(database, { personal = () => database } = {}) {
       const results = catalog.sections
         .filter(
           (section) =>
+            (!track || section.track === track) &&
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
               section.notes?.some((note) =>
@@ -184,6 +193,7 @@ export function readingStore(database, { personal = () => database } = {}) {
       const foundations = catalog.foundations
         .filter(
           (item) =>
+            track !== "bank" &&
             (!subject || item.subjectId === subject) &&
             foundationDocument(item.id)
               .markdown.toLowerCase()

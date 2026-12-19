@@ -20,12 +20,18 @@ export function libraryRoutes(
       includeCategories: Boolean(accounts),
     }),
   );
-  get("library/search", "shared", ({ query }) =>
-    library.search(
+  get("library/search", "shared", ({ query }) => {
+    const track = query.get("track");
+    requireValue(
+      track === null || track === "bank" || track === "lesson",
+      "资料分区无效。",
+    );
+    return library.search(
       textValue(query.get("q"), "搜索词", 200),
       query.get("subject"),
-    ),
-  );
+      track,
+    );
+  });
   get("library/section/:id", "shared", ({ id }) => {
     const section = library.section(id);
     requireValue(section, "这节正文尚未导入，请先查看其他资料。", 404);

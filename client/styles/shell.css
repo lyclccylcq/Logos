@@ -5,7 +5,18 @@
   height: 100dvh;
   inset: 0 auto 0 0;
   background: var(--sidebar);
-  border-right: 1px solid var(--border);
+  --text: #fff;
+  --muted: #a9b1d1;
+  --secondary: #d3d9f2;
+  --border: #ffffff15;
+  --strong-border: #ffffff23;
+  --surface: #ffffff0e;
+  --subtle: #ffffff14;
+  --hover: #ffffff12;
+  --accent-bg: #6359cd;
+  --accent: #fff;
+  --green: #66deb2;
+  color: var(--text);
   padding: 27px 15px 0;
   display: flex;
   flex-direction: column;
@@ -27,7 +38,7 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
-  border: 1px solid var(--strong-border);
+  border: 0;
   border-radius: 4px;
   padding: 0 4px;
   margin-left: auto;
@@ -39,8 +50,8 @@
   align-items: center;
   padding: 10px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 13px;
   gap: 9px;
   margin-bottom: 27px;
 }
@@ -60,11 +71,11 @@
   display: block;
 }
 .workspace-avatar {
-  border: 1px solid var(--strong-border);
+  border: 0;
   color: var(--secondary);
   background: var(--subtle);
   font-size: 13px;
-  border-radius: 5px;
+  border-radius: 10px;
   width: 28px;
   height: 28px;
   display: flex;
@@ -80,7 +91,7 @@
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 .nav-item {
   display: flex;
@@ -90,7 +101,10 @@
   gap: 11px;
   color: var(--secondary);
   font-size: 14px;
-  border-radius: 5px;
+  border-radius: 10px;
+}
+.nav-item[href="#/overview"] {
+  margin-top: 12px;
 }
 .nav-item:hover {
   background: var(--hover);
@@ -132,9 +146,9 @@
   display: flex;
   align-items: center;
   padding: 18px 6px;
-  border-top: 1px solid var(--border);
+
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 6px;
 }
 .profile-avatar {
   display: grid;
@@ -170,7 +184,6 @@
 }
 .topbar {
   min-height: 68px;
-  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -218,9 +231,9 @@
   padding: 0 12px;
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--strong-border);
-  border-radius: 8px;
-  box-shadow: 0 1px 2px #17171f0c;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -315,7 +328,7 @@
 .page {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 34px 36px 40px;
+  padding: 20px 36px 40px;
 }
 .page-heading {
   display: flex;

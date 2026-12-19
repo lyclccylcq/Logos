@@ -184,11 +184,22 @@ test(
       assert.equal(store.note(id).content, note);
       assert.ok(catalog.progress.some((p) => p.id === id && p.completed));
     }
-    const lessons = studyCatalog(catalog).lessons;
-    assert.equal(
-      lessons.filter((s) => s.id.startsWith("read-hb-")).length,
-      sections,
-    );
+    const { lessons, questions } = studyCatalog(catalog);
+    const isHandbook = (s) => s.id.startsWith("read-hb-");
+    const courses = lessons.filter(isHandbook);
+    const bank = questions.filter(isHandbook);
+    assert.equal(courses.length, 70);
+    assert.equal(bank.length, 348);
+    assert.equal(courses.length + bank.length, sections);
+    const examples = courses.map((s) => store.section(s.id).example);
+    assert.equal(new Set(examples.map((e) => e[0])).size, 70);
+    for (const pair of examples)
+      assert.ok(
+        pair.length === 2 &&
+          pair.every((x) => x.trim().length > 3 && x.length < 150),
+      );
+    for (const item of bank)
+      assert.equal(store.section(item.id).example, undefined);
     assert.ok(
       store
         .search("Harness", "agents")

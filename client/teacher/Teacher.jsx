@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from "react";
+import { memo, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { useWorkspace } from "../context.jsx";
 import { Button, ErrorNotice, Icon } from "../ui.jsx";
 import { TeacherAnswer } from "./TeacherAnswer.jsx";
@@ -7,20 +7,62 @@ import Panel from "./Panel.jsx";
 import { useLesson } from "./useLesson.js";
 import { useConversation } from "./useConversation.js";
 
-const depths = {
+const offlineDepths = {
   simple: "概念入门",
   standard: "原理与机制",
   deep: "实现与边界",
 };
 
-const Exchange = memo(function Exchange({ entry }) {
+const depths = { simple: "白话", standard: "简答", deep: "深入" };
+
+const Exchange = memo(function Exchange({ entry, streaming }) {
+  const [expanded, expand] = useState(false);
+  const [lengthy, setLengthy] = useState(false);
+  const body = useRef(null);
+  useLayoutEffect(() => {
+    const node = body.current;
+    if (typeof ResizeObserver === "undefined") return;
+    const limit = parseFloat(getComputedStyle(node).fontSize) * 12;
+    const measure = () => setLengthy(node.offsetHeight > limit);
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+  const collapsed = lengthy && !expanded;
   return (
     <article className="teacher-turn">
       <div className="teacher-question">
         {entry.quote && <blockquote>{entry.quote}</blockquote>}
         {entry.question}
       </div>
-      <TeacherAnswer prefix="teacher-" entry={entry} />
+      <div className="teacher-reply">
+        <div
+          className={collapsed ? "teacher-preview" : undefined}
+          inert={collapsed || undefined}
+        >
+          <div ref={body} className="teacher-reply-body">
+            {streaming ? (
+              <div className="teacher-stream" aria-live="off">
+                {entry.answer || <span role="status">正在思考…</span>}
+              </div>
+            ) : (
+              <TeacherAnswer prefix="teacher-" entry={entry} />
+            )}
+          </div>
+        </div>
+        {lengthy && (
+          <button
+            type="button"
+            className="teacher-more"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? "收起" : streaming ? "展开回答" : "展开全文"}
+            <Icon name="down" size={13} />
+          </button>
+        )}
+      </div>
     </article>
   );
 });
@@ -97,6 +139,9 @@ export default function Teacher({
       </button>
     );
   const offlineCard = !config.configured && kind === "point";
+  const turns = [...(entries || [])];
+  if (active) turns.push(pending);
+  else if (offlineCard && draft.material) turns.push(draft.material);
   return (
     <Panel
       docked={docked}
@@ -131,7 +176,7 @@ export default function Teacher({
               <h3>哪里还没想明白？</h3>
               <p>
                 {kind === "general"
-                  ? "直接输入概念，或打开课程结合原文提问。"
+                  ? "可以问一个概念，也可以把你的理解发来核对。"
                   : draft.quote
                     ? "已引用选文。输入你的疑问，或选一种讲法。"
                     : "直接问，或选中正文里的词句再点「引用选文」。"}
@@ -139,8 +184,8 @@ export default function Teacher({
               {kind !== "general" &&
                 [
                   ["用白话解释一下", "simple"],
-                  ["用一个具体例子推演", "standard"],
-                  ["哪些条件最容易被忽略？", "deep"],
+                  ["举个最简单的例子", "standard"],
+                  ["这一步为什么成立？", "deep"],
                 ].map(([prompt, level]) => (
                   <button
                     key={level}
@@ -154,23 +199,13 @@ export default function Teacher({
             </div>
           )
         )}
-        {entries?.map((entry) => (
-          <Exchange entry={entry} key={entry.id} />
+        {turns.map((entry) => (
+          <Exchange
+            key={entry.viewId || entry.id}
+            entry={entry}
+            streaming={entry === pending}
+          />
         ))}
-        {offlineCard && draft.material && !active && (
-          <Exchange entry={draft.material} />
-        )}
-        {active && (
-          <div className="teacher-turn">
-            <div className="teacher-question">
-              {pending.quote && <blockquote>{pending.quote}</blockquote>}
-              {pending.question}
-            </div>
-            <div className="teacher-stream" aria-live="off">
-              {pending.answer || <span role="status">正在思考…</span>}
-            </div>
-          </div>
-        )}
         {pending && !active && (
           <p role="status">正在回答上一页的问题，完成后会存入 AI 笔记。</p>
         )}
@@ -185,7 +220,7 @@ export default function Teacher({
             {offlineCard && (
               <>
                 <p>也可以直接阅读已有资料，不调用模型。</p>
-                {Object.entries(depths).map(([level, label]) => (
+                {Object.entries(offlineDepths).map(([level, label]) => (
                   <button
                     key={level}
                     disabled={!!pending}
@@ -234,9 +269,7 @@ export default function Teacher({
             ref={input}
             aria-label="向 AI 老师提问"
             placeholder={
-              draft.quote
-                ? "这段话哪里不清楚？"
-                : "输入问题，Shift + Enter 换行"
+              draft.quote ? "这段话哪里不清楚？" : "问个概念，或说说你的理解…"
             }
             rows={3}
             maxLength={questionLimit}

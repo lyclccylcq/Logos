@@ -33,6 +33,11 @@ const sourceParser = unified().use(remarkParse).use(remarkMath);
 // The single-question reader already shows the question as its page title.
 // Keep the document heading and numbered questions in full-article mode.
 export function sectionMarkdown(part, fullSource = false) {
+  if (!fullSource && part.kind === "foundation") {
+    const first = part.markdown.match(/^# (.+)\r?\n\s*/);
+    if (first && first[1] === part.title)
+      return part.markdown.slice(first[0].length);
+  }
   if (!fullSource && part.kind === "handbook-question")
     return part.markdown.replace(/^#{2,5} [^\n]+\r?\n\r?\n/, "");
   if (fullSource || part.kind !== "interview") return part.markdown;

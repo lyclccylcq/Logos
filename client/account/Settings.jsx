@@ -115,7 +115,7 @@ export default function Settings({ ai = false }) {
                 <div className="setting-row">
                   <div>
                     <strong>讲解深度</strong>
-                    <p>AI 老师回答问题时使用的默认深度。</p>
+                    <p>简单问题会优先简答。想看推导或代码，直接告诉老师。</p>
                   </div>
                   <select
                     aria-label="默认讲解深度"
@@ -127,9 +127,9 @@ export default function Settings({ ai = false }) {
                       }).catch(() => {})
                     }
                   >
-                    <option value="simple">入门解释</option>
-                    <option value="standard">标准深度</option>
-                    <option value="deep">深入实现</option>
+                    <option value="simple">白话</option>
+                    <option value="standard">简答</option>
+                    <option value="deep">深入</option>
                   </select>
                 </div>
               </>

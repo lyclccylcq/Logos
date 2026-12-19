@@ -226,7 +226,7 @@
     display: none;
   }
   .sidebar nav {
-    gap: 13px;
+    gap: 5px;
     width: 100%;
   }
   .nav-item {
@@ -1018,7 +1018,9 @@
 
 /* A two-week chart also gets narrow beside the sidebar on tablets. */
 @container (max-width: 500px) {
-  .bar-chart[data-days="14"] .bar-chart-column:nth-child(even):not(:last-child) small,
+  .bar-chart[data-days="14"]
+    .bar-chart-column:nth-child(even):not(:last-child)
+    small,
   .bar-chart[data-days="14"] .bar-chart-column:nth-last-child(2) small {
     visibility: hidden;
   }

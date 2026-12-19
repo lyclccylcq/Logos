@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { navigate, useWorkspace } from "../context.jsx";
 import { Button, Field, ErrorNotice, Icon, Modal } from "../ui.jsx";
-import { candidates, dailyGoal, shiftDay, forecast } from "../../shared/study.mjs";
+import {
+  candidates,
+  dailyGoal,
+  shiftDay,
+  forecast,
+} from "../../shared/study.mjs";
 import { calendarDate } from "./calendarDate.js";
 
 export function learn(id) {
@@ -67,7 +72,7 @@ function Planner({ data, status, save, close, busy }) {
         </button>
       </div>
       <p>
-        按资料库的学习顺序，从未读的基础课和原文章节中选取。每课或每章计 1 节。
+        按资料库的学习顺序，从未读的基础课和原文章节中选取。面试题单独放在题库中，不占每日阅读量。
       </p>
       <div className="study-subjects" role="group" aria-label="计划分类">
         {available.map((s) => (
@@ -297,34 +302,49 @@ export default function StudyPlan({ data, status, onChange }) {
           <section className="panel study-block">
             <div className="study-row">
               <h2>
-                {finished
-                  ? "本期阅读已结束"
-                  : status.overdue
-                    ? "已超过计划期限"
-                    : "第 " +
-                      status.elapsed +
-                      " 天，共 " +
-                      data.plan.days +
-                      " 天"}
+                {!status.total
+                  ? "本期暂无可读课程"
+                  : finished
+                    ? "本期阅读已结束"
+                    : status.overdue
+                      ? "已超过计划期限"
+                      : "第 " +
+                        status.elapsed +
+                        " 天，共 " +
+                        data.plan.days +
+                        " 天"}
               </h2>
               <span>
                 {data.plan.start} 至 {status.end}
               </span>
             </div>
-            <div className="plan-count">
-              <b>{status.done}</b> / {status.total} 节已读
-            </div>
-            <progress
-              aria-label="阅读计划完成进度"
-              max={status.total || 1}
-              value={status.done}
-            />
+            {status.total > 0 && (
+              <>
+                <div className="plan-count">
+                  <b>{status.done}</b> / {status.total} 节已读
+                </div>
+                <progress
+                  aria-label="阅读计划完成进度"
+                  max={status.total || 1}
+                  value={status.done}
+                />
+              </>
+            )}
             <p>
               {data.subjects
                 .filter((s) => data.plan.subjectIds.includes(s.id))
                 .map((s) => s.title)
                 .join(" · ")}
             </p>
+            {status.moved > 0 && (
+              <p>
+                原计划中的 {status.moved} 节面试问答已移至{" "}
+                <a className="study-link-bank" href="#/bank">
+                  面试题库
+                </a>
+                ，已读状态和笔记都保留。
+              </p>
+            )}
             {status.missing > 0 && (
               <p>
                 其中 {status.missing} 节暂时无法阅读，已从当前统计和安排中跳过。

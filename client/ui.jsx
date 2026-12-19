@@ -2,6 +2,12 @@ import { useEffect, useRef } from "react";
 import { STAGES } from "../shared/learning.mjs";
 
 const paths = {
+  questions: [
+    "M3 7h15v14H3zM7 3h15v14M8 12a2.4 2.4 0 1 1 3.3 2.2q-.8.3-.8 1.3M10.5 18h.01",
+  ],
+  split: ["M3 4h18v16H3zM12 4v16"],
+  restore: ["M3 4h18v16H3zM15.5 4v16"],
+
   sidebar: [
     "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16",
   ],

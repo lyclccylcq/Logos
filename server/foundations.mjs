@@ -1,3 +1,5 @@
+import { lessonExamples } from "../content/foundations/examples.mjs";
+import { readingTrack } from "../shared/reading-tracks.mjs";
 import { subjectPath } from "../shared/study.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -26,6 +28,7 @@ const documents = new Map(
       {
         ...meta,
         markdown,
+        example: lessonExamples[item.file],
         source: {
           id: item.id,
           kind: "foundation",
@@ -41,29 +44,40 @@ const documents = new Map(
 );
 
 export const foundationMetadata = [...documents.values()].map(
-  ({ markdown, source, ...meta }) => meta,
+  ({ markdown, source, example, ...meta }) => meta,
 );
 export const foundationDocument = (id) => documents.get(id) || null;
 
-export function curriculumWithFoundations(catalog) {
+export function curriculumWithFoundations(catalog, available) {
+  const sources = new Map(catalog.sources.map((source) => [source.id, source]));
+  const sections = catalog.sections.map((item) => ({
+    ...item,
+    track: readingTrack(item, sources.get(item.sourceId)),
+    previousId: null,
+    nextId: null,
+  }));
+  const readable = available
+    ? sections.filter((item) => available.has(item.sourceId))
+    : sections;
   const links = new Map();
   for (const subject of catalog.subjects) {
-    const path = subjectPath(subject, foundationMetadata, catalog.sections);
-    path.forEach((item, index) =>
-      links.set(item.id, {
-        previousId: path[index - 1]?.id || null,
-        nextId: path[index + 1]?.id || null,
-      }),
-    );
+    for (const bank of [false, true]) {
+      const path = subjectPath(subject, foundationMetadata, readable, bank);
+      path.forEach((item, index) =>
+        links.set(item.id, {
+          previousId: path[index - 1]?.id || null,
+          nextId: path[index + 1]?.id || null,
+          position: index + 1,
+        }),
+      );
+    }
   }
   return {
     ...catalog,
-    sections: catalog.sections.map((item) => ({
-      ...item,
-      ...links.get(item.id),
-    })),
+    sections: sections.map((item) => ({ ...item, ...links.get(item.id) })),
     foundations: foundationMetadata.map((item, index) => ({
       ...item,
+      track: "lesson",
       sequence: index + 1,
       ...links.get(item.id),
     })),

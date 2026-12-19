@@ -21,6 +21,12 @@ const studyMenu = [
     ({ id, query }) => <Library pointId={id} query={query} />,
   ],
   [
+    "bank",
+    "面试题库",
+    "questions",
+    ({ id, query }) => <Library bank pointId={id} query={query} />,
+  ],
+  [
     "teacher",
     "AI 笔记",
     "notebook",
