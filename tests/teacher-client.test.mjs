@@ -1,21 +1,9 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
-import { setTimeout as delay } from "node:timers/promises";
-import { build } from "esbuild";
-import { parseHTML } from "linkedom";
+import { mountClient } from "./helpers/client.mjs";
 import { stageSize } from "../shared/teacher.mjs";
 
 test("teacher shows the first delta, finishes when collapsed and links summaries back to the saved question", async (t) => {
-  const { window } = parseHTML(
-    "<!doctype html><html><body><div id='root'></div></body></html>",
-  );
-  Object.defineProperty(window.document, "compatMode", { value: "CSS1Compat" });
-  const previous = {
-    window: globalThis.window,
-    document: globalThis.document,
-    fetch: globalThis.fetch,
-  };
   const entry = {
     id: 7,
     createdAt: Date.now(),
@@ -70,36 +58,11 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
         throw new Error("Unexpected request " + path);
     }
   }
-  Object.assign(globalThis, { window, document: window.document, fetch });
-  t.after(() => {
-    for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete globalThis[key];
-      else globalThis[key] = value;
-    }
-  });
-  window.matchMedia = () => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
-  });
-  const proto = Object.getPrototypeOf(document.createElement("dialog"));
-  proto.show = function () {
-    this.open = true;
-  };
-  proto.close = function () {
-    this.open = false;
-  };
-  const result = await build({
-    stdin: {
-      resolveDir: process.cwd(),
-      loader: "jsx",
-      contents: `
-        import { createRoot } from "react-dom/client";
-        import { flushSync } from "react-dom";
-        import { WorkspaceContext } from "./client/context.jsx";
+  const { ui, window, find, until } = await mountClient(
+    t,
+    `
         import Teacher from "./client/Teacher.jsx";
         import TeacherNotes, { useTeacherReview } from "./client/TeacherNotes.jsx";
-        const root = createRoot(document.getElementById("root"));
         const context = {
           config: {configured:true}, state: {preferences: {depth:"standard"}},
           stats: { index:{points:new Map()} }, notify() {}
@@ -114,32 +77,21 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
           </WorkspaceContext.Provider>;
         }
         export const render = props => flushSync(()=>root.render(<App {...props}/>));
-        export const unmount = () => root.unmount();
-      `,
-    },
-    bundle: true,
-    write: false,
-    format: "cjs",
-    platform: "node",
-    jsx: "automatic",
-    loader: { ".css": "empty" },
-    define: { "process.env.NODE_ENV": '"production"' },
-  });
-  const compiled = { exports: {} };
-  new Function("require", "module", "exports", result.outputFiles[0].text)(
-    createRequire(import.meta.url),
-    compiled,
-    compiled.exports,
+  `,
+    fetch,
   );
-  const ui = compiled.exports;
-  const find = (selector) => document.querySelector(selector);
-  async function until(get) {
-    for (let n = 0; n < 200; n++) {
-      if (get()) return get();
-      await delay(5);
-    }
-    assert.fail("UI timeout " + document.body.textContent);
-  }
+  window.matchMedia = () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  });
+  const proto = Object.getPrototypeOf(document.createElement("dialog"));
+  proto.show = function () {
+    this.open = true;
+  };
+  proto.close = function () {
+    this.open = false;
+  };
   function emit(event, data) {
     feed.enqueue(
       new TextEncoder().encode(
@@ -147,33 +99,29 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
       ),
     );
   }
-  try {
-    ui.render({ open: true });
-    (await until(() => find(".teacher-start button"))).click();
-    await until(() => feed);
-    assert.equal(requests.at(-1).body.target, entry.target);
-    emit("delta", { text: "第一段" });
-    await until(() => find(".teacher-stream")?.textContent === "第一段");
-    ui.render({ open: false });
-    emit("delta", { text: "和第二段" });
-    emit("result", { entry, pending: stageSize });
-    feed.close();
-    await until(() => reviewed);
-    assert.deepEqual(requests.at(-1).body, { auto: true });
-    ui.render({ notes: true });
-    await until(() => find(".teacher-record"));
-    find(".tabs button:last-child").click();
-    (await until(() => find(".teacher-summary p button"))).click();
-    await until(() => find(".teacher-answer"));
-    assert.match(find(".teacher-answer").textContent, /第一段和第二段/);
-    assert.equal(
-      find(".teacher-answer a").getAttribute("href"),
-      "#/library/read-example",
-    );
-    find(".tabs button:first-child").click();
-    await until(() => find(".teacher-record:not(.linked)"));
-    assert.equal(find(".teacher-summary"), null);
-  } finally {
-    ui.unmount();
-  }
+  ui.render({ open: true });
+  (await until(() => find(".teacher-start button"))).click();
+  await until(() => feed);
+  assert.equal(requests.at(-1).body.target, entry.target);
+  emit("delta", { text: "第一段" });
+  await until(() => find(".teacher-stream")?.textContent === "第一段");
+  ui.render({ open: false });
+  emit("delta", { text: "和第二段" });
+  emit("result", { entry, pending: stageSize });
+  feed.close();
+  await until(() => reviewed);
+  assert.deepEqual(requests.at(-1).body, { auto: true });
+  ui.render({ notes: true });
+  await until(() => find(".teacher-record"));
+  find(".tabs button:last-child").click();
+  (await until(() => find(".teacher-summary p button"))).click();
+  await until(() => find(".teacher-answer"));
+  assert.match(find(".teacher-answer").textContent, /第一段和第二段/);
+  assert.equal(
+    find(".teacher-answer a").getAttribute("href"),
+    "#/library/read-example",
+  );
+  find(".tabs button:first-child").click();
+  await until(() => find(".teacher-record:not(.linked)"));
+  assert.equal(find(".teacher-summary"), null);
 });

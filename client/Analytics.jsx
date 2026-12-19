@@ -101,7 +101,11 @@ export default function Analytics() {
               </select>
             }
           />
-          <div className="bar-chart" aria-label={"近 " + range + " 天作答次数"}>
+          <div
+            className="bar-chart"
+            data-days={range}
+            aria-label={"近 " + range + " 天作答次数"}
+          >
             {days.map(({ date, count }, index) => (
               <div
                 className="bar-chart-column"

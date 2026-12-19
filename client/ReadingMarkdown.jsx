@@ -10,7 +10,6 @@ import {
   readingMarkdown,
   headingSlug,
 } from "../shared/reading-markdown.mjs";
-import "katex/dist/katex.min.css";
 
 const nodeText = (node) =>
   node.value || (node.children || []).map(nodeText).join("");

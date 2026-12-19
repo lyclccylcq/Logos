@@ -10,7 +10,7 @@ import {
   Modal,
   Field,
 } from "./ui.jsx";
-import { Reader } from "./Library.jsx";
+import { Reader } from "./reading/Reader.jsx";
 import {
   CreationForm,
   PointEditor,

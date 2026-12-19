@@ -1,0 +1,50 @@
+.draft-status {
+  color: var(--muted);
+  font-size: 12px;
+}
+.draft-status > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.draft-status.error,
+.draft-status.conflict {
+  color: var(--amber);
+}
+.draft-problem {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  margin-top: 8px;
+  max-width: 500px;
+}
+.draft-problem > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.draft-problem .button {
+  font-size: 12px;
+  min-height: 30px;
+}
+.answer-meta {
+  align-items: flex-start;
+  gap: 12px;
+}
+.draft-shortcut {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.ended-draft {
+  padding: 23px;
+  margin-bottom: 25px;
+}
+.ended-draft .answer-text {
+  font-size: 14px;
+  color: var(--secondary);
+  margin-top: 12px;
+}

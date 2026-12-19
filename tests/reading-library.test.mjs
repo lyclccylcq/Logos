@@ -263,7 +263,7 @@ test("presentation retains fenced source code and correctly parses HTML images w
 test("reader renders tables and mathematics while excluding active HTML and unsafe links", async () => {
   const result = await build({
     stdin: {
-      contents: `import React from 'react';import{renderToStaticMarkup}from'react-dom/server';import ReadingMarkdown from './client/ReadingMarkdown.jsx';import{Reader}from'./client/Library.jsx';import{WorkspaceContext}from'./client/context.jsx';export function render(markdown){return renderToStaticMarkup(<WorkspaceContext.Provider value={{notify:()=>{}}}><ReadingMarkdown markdown={markdown} source={{repository:'owner/repo',commit:'a'.repeat(40),path:'readme.md',url:'https://github.com/owner/repo/blob/main/readme.md'}}/></WorkspaceContext.Provider>);}export function initialRoute(id,catalog){return renderToStaticMarkup(<Reader id={id} catalog={catalog} onProgress={()=>{}}/>);}`,
+      contents: `import React from 'react';import{renderToStaticMarkup}from'react-dom/server';import ReadingMarkdown from './client/ReadingMarkdown.jsx';import{Reader}from'./client/reading/Reader.jsx';import{WorkspaceContext}from'./client/context.jsx';export function render(markdown){return renderToStaticMarkup(<WorkspaceContext.Provider value={{notify:()=>{}}}><ReadingMarkdown markdown={markdown} source={{repository:'owner/repo',commit:'a'.repeat(40),path:'readme.md',url:'https://github.com/owner/repo/blob/main/readme.md'}}/></WorkspaceContext.Provider>);}export function initialRoute(id,catalog){return renderToStaticMarkup(<Reader id={id} catalog={catalog} onProgress={()=>{}}/>);}`,
       resolveDir: process.cwd(),
       loader: "jsx",
     },
