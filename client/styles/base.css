@@ -2,25 +2,25 @@
   font-family:
     -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "PingFang SC",
     "Microsoft YaHei", sans-serif;
-  color: #28282e;
-  background: #fafaf8;
+  color: #20243b;
+  background: #f3f5fb;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --bg: #fafaf8;
+  --bg: #f3f5fb;
   --surface: #fff;
-  --sidebar: #f2f2ef;
-  --subtle: #f7f7f5;
-  --hover: #f0f0ed;
-  --text: #28282e;
-  --muted: #73737c;
-  --secondary: #64646d;
-  --border: #e7e7e3;
-  --strong-border: #d8d8d4;
-  --accent: #6554c0;
-  --accent-hover: #5747ac;
-  --accent-bg: #eeebf9;
-  --indigo-bg: #eeebf9;
+  --sidebar: #222544;
+  --subtle: #f5f6fb;
+  --hover: #e9ecf6;
+  --text: #20243b;
+  --muted: #68738a;
+  --secondary: #535d77;
+  --border: #e4e7f1;
+  --strong-border: #d2d7e6;
+  --accent: #5d51c9;
+  --accent-hover: #4b40ad;
+  --accent-bg: #eceafd;
+  --indigo-bg: #eceafd;
   --indigo: #6e5bc4;
   --green-bg: #edf5ef;
   --green: #3f7556;
@@ -32,20 +32,20 @@
   --cyan: #467977;
   --violet-bg: #f2edf7;
   --violet: #816196;
-  --shadow: 0 6px 24px #22221c0b;
+  --shadow: 0 6px 24px #313a710c;
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1b1b1e;
-  --surface: #222225;
-  --sidebar: #161619;
-  --subtle: #27272b;
-  --hover: #2e2e33;
+  --bg: #151728;
+  --surface: #202439;
+  --sidebar: #121529;
+  --subtle: #282d45;
+  --hover: #343854;
   --text: #e6e5e9;
-  --muted: #8d8c96;
-  --secondary: #b0aeb8;
-  --border: #333237;
-  --strong-border: #46444c;
+  --muted: #a0abc3;
+  --secondary: #c2c8da;
+  --border: #353b57;
+  --strong-border: #484f71;
   --accent: #a696ef;
   --accent-hover: #b6a7f6;
   --accent-bg: #322c48;
@@ -267,13 +267,13 @@ pre {
 }
 .button.primary {
   color: #fff;
-  background: #6554c0;
-  border-color: #6554c0;
+  background: #5d51c9;
+  border-color: #5d51c9;
   box-shadow: 0 1px 2px #3628761f;
 }
 .button.primary:hover:not(:disabled) {
-  background: #5747ac;
-  border-color: #5747ac;
+  background: #4b40ad;
+  border-color: #4b40ad;
   color: #fff;
 }
 .button.ghost {
@@ -355,8 +355,8 @@ pre {
 }
 .panel {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  box-shadow: var(--shadow);
+  border-radius: 16px;
 }
 .panel-heading {
   display: flex;
@@ -498,14 +498,47 @@ pre {
   border-radius: 16px;
   box-shadow: var(--shadow);
 }
-.access-card > img { display: block; margin-bottom: 24px; }
-.access-eyebrow { color: var(--accent); font-size: 12px; font-weight: 600; }
-.access-card h1 { font-size: 25px; letter-spacing: -.7px; margin: 6px 0; }
-.access-card > p { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
-.access-card form { display: grid; gap: 18px; }
-.access-card .button { justify-content: center; width: 100%; min-height: 42px; }
-.access-error { color: #af3c46; margin: 0; font-size: 13px; }
-.access-footnote { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; margin-top: 24px; }
+.access-card > img {
+  display: block;
+  margin-bottom: 24px;
+}
+.access-eyebrow {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.access-card h1 {
+  font-size: 25px;
+  letter-spacing: -0.7px;
+  margin: 6px 0;
+}
+.access-card > p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 28px;
+}
+.access-card form {
+  display: grid;
+  gap: 18px;
+}
+.access-card .button {
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+}
+.access-error {
+  color: #af3c46;
+  margin: 0;
+  font-size: 13px;
+}
+.access-footnote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 24px;
+}
 .boot-screen {
   min-height: 100vh;
   display: flex;

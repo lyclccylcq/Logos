@@ -73,7 +73,7 @@
 .teacher-panel[open] {
   display: flex;
 }
-@media (min-width: 1181px) {
+@media (min-width: 701px) {
   .app-main.teacher-open {
     margin-right: var(--teacher-width);
   }
@@ -406,7 +406,7 @@
   .teacher-panel {
     inset: auto 0 0;
     width: 100%;
-    height: min(740px, 88dvh);
+    height: var(--teacher-height, min(740px, 88dvh));
     border-width: 1px 0 0;
     border-radius: 18px 18px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
@@ -440,7 +440,7 @@
 }
 @media (max-height: 510px) {
   .teacher-panel {
-    height: 100dvh;
+    height: var(--teacher-height, 100dvh);
     bottom: 0;
     overflow: auto;
   }
@@ -453,5 +453,145 @@
   .teacher-compose textarea {
     min-height: 0;
     height: 36px;
+  }
+}
+
+.teacher-handle {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 13px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+.teacher-handle::after {
+  content: "";
+  width: 4px;
+  height: 46px;
+  background: var(--strong-border);
+  border-radius: 8px;
+}
+.teacher-handle:is(:hover, :focus-visible, :active)::after {
+  background: var(--accent);
+}
+.teacher-panel:has(.teacher-handle:active) {
+  user-select: none;
+}
+.teacher-panel > header {
+  flex-shrink: 0;
+  gap: 5px;
+}
+.teacher-panel > header h2 {
+  white-space: nowrap;
+}
+.teacher-panel > header a {
+  white-space: nowrap;
+}
+.teacher-reply {
+  font-size: 15px;
+}
+.teacher-reply-body {
+  display: flow-root;
+}
+.teacher-preview {
+  max-height: 12em;
+  overflow: clip;
+  mask-image: linear-gradient(black 83%, transparent);
+}
+.teacher-more {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent);
+  font-size: 13px;
+  padding: 5px 0 9px;
+}
+.teacher-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.teacher-log .reading-markdown {
+  font-size: 15px;
+}
+.teacher-log .teacher-start > button {
+  background: var(--subtle);
+  border: 0;
+  border-radius: 12px;
+}
+.teacher-log .teacher-start > button:hover {
+  background: var(--accent-bg);
+}
+.teacher-panel .teacher-compose {
+  background: var(--subtle);
+  border-color: transparent;
+  box-shadow: none;
+  padding: 14px 15px 10px;
+}
+.teacher-panel .teacher-compose:focus-within {
+  border-color: var(--accent);
+}
+.teacher-panel .teacher-compose select {
+  background: var(--surface);
+  border: 0;
+  padding-inline: 10px;
+}
+@media (min-width: 701px) {
+  .teacher-panel.docked {
+    border: 0;
+    box-shadow: -6px 0 26px #1a27430c;
+  }
+  .teacher-open .topbar {
+    padding-inline: 16px;
+    gap: 9px;
+  }
+  .teacher-open .topbar-home,
+  .teacher-open .topbar-breadcrumb > svg,
+  .teacher-open .detail-crumb {
+    display: none;
+  }
+  .teacher-open .page {
+    padding-inline: clamp(16px, 3%, 40px);
+  }
+  .teacher-open .reading-page .reading-title h1 {
+    font-size: clamp(22px, 4.4cqw, 32px);
+  }
+  .teacher-open .topbar-actions {
+    gap: 5px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1150px) {
+  .teacher-open .topbar-actions .toolbar-button > span {
+    display: none;
+  }
+  .teacher-open .toolbar-button {
+    padding: 7px;
+    min-width: 35px;
+    justify-content: center;
+  }
+  .teacher-open .topbar-breadcrumb {
+    white-space: nowrap;
+    overflow: hidden;
+  }
+}
+@media (max-width: 700px) {
+  .teacher-panel[open] {
+    padding-top: 13px;
+  }
+  .teacher-handle {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 22px;
+    cursor: ns-resize;
+  }
+  .teacher-handle::after {
+    width: 46px;
+    height: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .teacher-panel > header {
+    padding-inline: 12px;
   }
 }

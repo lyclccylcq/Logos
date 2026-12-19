@@ -1,12 +1,96 @@
+import { subjectGroups } from "../../shared/study.mjs";
+import { useMemo, useState } from "react";
 import { navigate } from "../context.jsx";
 import { Icon, Button, Empty, ErrorNotice } from "../ui.jsx";
-import { characters, subjectUrl } from "./format.js";
+import { characters, subjectUrl, readingUrl } from "./format.js";
 import {
   SourceCollection,
   SeriesCollection,
   SourceCoverage,
 } from "./Collections.jsx";
 import { useReadingSearch } from "./useReadingSearch.js";
+import { isQuestion } from "../../shared/reading-tracks.mjs";
+
+// Collections keep their original order. The audit view always has access to
+// the complete source, including documents that contain both tracks.
+export function selectTrack(catalog, bank) {
+  const sections = catalog.sections.filter((row) => isQuestion(row) === bank);
+  const ids = new Set(sections.map((row) => row.id));
+  const foundations = bank ? [] : catalog.foundations || [];
+  const rows = [...foundations, ...sections];
+  const subjects = catalog.subjects.filter((s) =>
+    rows.some((row) => row.subjectId === s.id),
+  );
+  const sources = catalog.sources.flatMap((source) => {
+    const sectionIds = source.sectionIds.filter((id) => ids.has(id));
+    return sectionIds.length
+      ? [
+          {
+            ...source,
+            sectionIds,
+            partial: sectionIds.length !== source.sectionIds.length,
+          },
+        ]
+      : [];
+  });
+  const sourceIds = new Set(sources.map((s) => s.id));
+  const series = (catalog.series || []).flatMap((s) => {
+    const filtered = s.sourceIds.filter((id) => sourceIds.has(id));
+    if (!filtered.length) return [];
+    if (s.id === "interview-handbooks")
+      return [
+        {
+          ...s,
+          sourceIds: filtered,
+          title: bank ? "AI 与后端面试题" : "AI 与后端基础知识",
+          description: bank
+            ? "按手册顺序查阅面试问答。"
+            : "按手册顺序阅读基础知识和随课例题。",
+        },
+      ];
+    return [{ ...s, sourceIds: filtered }];
+  });
+  return { subjects, sections, foundations, sources, series };
+}
+
+function Lesson({ row, source, read, bank }) {
+  const course = row.kind === "foundation";
+  const basics = course || row.kind === "handbook";
+  const ready = course || source?.available;
+  return (
+    <button
+      className={"reading-lesson" + (basics ? " is-course" : "")}
+      disabled={!ready}
+      onClick={() => navigate(readingUrl(row))}
+    >
+      <span className={"reading-order" + (read ? " is-read" : "")}>
+        {read ? (
+          <Icon name="check" size={16} />
+        ) : basics ? (
+          <Icon name="book" size={17} />
+        ) : (
+          String(row.position ?? row.sequence).padStart(2, "0")
+        )}
+      </span>
+      <div>
+        <strong>{row.title}</strong>
+        <small>{course ? row.summary : source?.title || row.sourceTitle}</small>
+      </div>
+      <span className="reading-lesson-label">
+        {!ready
+          ? "正文待导入"
+          : course
+            ? "基础课 · " + row.readingMinutes + " 分钟"
+            : bank
+              ? characters(row.characters)
+              : basics
+                ? "基础知识"
+                : "原文"}
+      </span>
+      <Icon name="chevron" size={14} />
+    </button>
+  );
+}
 
 export default function Catalog({
   catalog,
@@ -15,113 +99,137 @@ export default function Catalog({
   series,
   search,
   setSearch,
+  bank = false,
 }) {
+  const current = useMemo(() => selectTrack(catalog, bank), [catalog, bank]);
+  const [unread, onlyUnread] = useState(false);
   const subject =
-    catalog.subjects.find((s) => s.id === subjectId) || catalog.subjects[0];
-  const { results, searching, error } = useReadingSearch(search, subject.id);
-  const rows = catalog.sections
-    .filter((s) => s.subjectId === subject.id)
-    .sort((a, b) => a.sequence - b.sequence);
-  const available = new Set(
-    catalog.sources.filter((s) => s.available).map((s) => s.id),
+    current.subjects.find((s) => s.id === subjectId) || current.subjects[0];
+  const { results, searching, error } = useReadingSearch(
+    search,
+    subject?.id,
+    250,
+    bank ? "bank" : "lesson",
   );
+  const sources = new Map(current.sources.map((s) => [s.id, s]));
+  const available = (row) =>
+    row.kind === "foundation" || sources.get(row.sourceId)?.available;
   const read = new Set(
     catalog.progress.filter((p) => p.completed).map((p) => p.id),
   );
-  const open = (section) => navigate("library/" + section.id);
+  const rows = [...current.foundations, ...current.sections];
+  const forSubject = (id) => rows.filter((row) => row.subjectId === id);
+  const local = forSubject(subject?.id);
+  const readable = local.filter(available);
+  const completed = readable.filter((row) => read.has(row.id)).length;
+  const visible = (row) =>
+    isQuestion(row) === bank && (!unread || !read.has(row.id));
+  const filtered = (results || local).filter(visible);
+  const groups =
+    subject && !results
+      ? subjectGroups(subject, current.foundations, current.sections, bank)
+      : [];
+  const path = bank ? "bank" : "library";
+  const openSubject = (id) => navigate(subjectUrl(id, bank));
+  const lesson = (row) => (
+    <Lesson
+      key={row.id}
+      row={row}
+      source={sources.get(row.sourceId)}
+      read={read.has(row.id)}
+      bank={bank}
+    />
+  );
+  const tabs = [
+    ["path", bank ? "按知识点" : "学习路径"],
+    ["sources", "来源文章"],
+    ["series", "专题系列"],
+    ...(bank ? [] : [["coverage", "来源核对"]]),
+  ];
+  const count = rows.filter(available).length;
+  const otherHasSubject =
+    catalog.sections.some(
+      (s) => isQuestion(s) !== bank && s.subjectId === subject?.id,
+    ) ||
+    (bank && catalog.foundations?.some((s) => s.subjectId === subject?.id));
+  const otherPath = bank ? "library" : "bank";
+  const movedSeries =
+    series &&
+    !current.series.some((s) => s.id === series) &&
+    catalog.series?.find((s) => s.id === series);
+  const prerequisites =
+    subject?.prerequisites.filter((id) =>
+      current.subjects.some((s) => s.id === id),
+    ) || [];
   return (
-    <div className="page reading-page">
+    <div
+      className={"page reading-page catalog-page" + (bank ? " bank-page" : "")}
+    >
       <header className="page-heading">
         <div>
-          <div className="reading-eyebrow">
-            YOUR INTERVIEW KNOWLEDGE LIBRARY
-          </div>
-          <h1>八股资料库</h1>
-          <p>先理解基础概念，跟着示例推演，再按学习顺序阅读完整原文。</p>
+          <h1>{bank ? "面试题库" : "八股资料库"}</h1>
+          <p>
+            {bank
+              ? count + " 节面试问答与题组，单独记录进度，不计入每日课程。"
+              : current.foundations.length +
+                " 节基础课 · " +
+                (count - current.foundations.length) +
+                " 节可读原文"}
+          </p>
         </div>
-        <Button onClick={() => navigate("library?view=cards")}>
-          练习卡片 <Icon name="chevron" size={13} />
-        </Button>
+        <div className="reading-destinations">
+          <Button
+            icon={bank ? "book" : "questions"}
+            onClick={() =>
+              navigate(
+                otherHasSubject ? subjectUrl(subject.id, !bank) : otherPath,
+              )
+            }
+          >
+            {bank ? "回到课程" : "面试题库"}
+          </Button>
+          <Button onClick={() => navigate("library?view=cards")}>
+            练习卡片
+          </Button>
+        </div>
       </header>
-      <div className="reading-stat-strip">
-        <span>
-          <strong>
-            {catalog.sources.filter((source) => source.available).length} /{" "}
-            {catalog.sources.length}
-          </strong>{" "}
-          篇资料就绪
-        </span>
-        <span>
-          <strong>{catalog.topics.length}</strong> 个学习主题
-        </span>
-        <span>
-          <strong>{catalog.sections.length}</strong> 节正文与问答
-        </span>
-        <span>
-          <strong>{catalog.foundations?.length || 0}</strong> 节基础课程
-        </span>
-        <span>
-          <strong>
-            {characters(
-              catalog.sources.reduce((n, s) => n + s.retainedCharacters, 0),
-            )}
-          </strong>{" "}
-          技术正文
-        </span>
-        <span>{read.size} 节已读</span>
-      </div>
       <div className="reading-view-tabs">
-        <button
-          className={view === "path" ? "active" : ""}
-          onClick={() => navigate(subjectUrl(subject.id))}
-        >
-          按学习路径
-        </button>
-        <button
-          className={view === "sources" ? "active" : ""}
-          onClick={() => navigate("library?view=sources")}
-        >
-          按来源文章
-        </button>
-        <button
-          className={view === "series" ? "active" : ""}
-          onClick={() => navigate("library?view=series")}
-        >
-          专题系列
-        </button>
-        <button
-          className={view === "coverage" ? "active" : ""}
-          onClick={() => navigate("library?view=coverage")}
-        >
-          来源覆盖清单
-        </button>
+        {tabs.map(([id, title]) => (
+          <button
+            className={id === view ? "active" : ""}
+            key={id}
+            aria-pressed={id === view}
+            onClick={() =>
+              navigate(
+                id === "path"
+                  ? subjectUrl(subject?.id || "java", bank)
+                  : path + "?view=" + id,
+              )
+            }
+          >
+            {title}
+          </button>
+        ))}
       </div>
-      {view === "path" && (
-        <div className="reading-series-shortcuts" aria-label="专题直达">
-          {catalog.subjects.some((s) => s.id === "android") && (
-            <Button onClick={() => navigate(subjectUrl("android"))}>
-              Android · 从基础开始
-            </Button>
-          )}
-          {(catalog.series || []).map((series) => (
-            <Button
-              key={series.id}
-              onClick={() =>
-                navigate("library?view=series&series=" + series.id)
-              }
-            >
-              {series.title} · {series.sourceIds.length} 篇
-            </Button>
-          ))}
-        </div>
-      )}
       {error && <ErrorNotice message={error} />}
-      {view === "coverage" ? (
+      {view === "coverage" && !bank ? (
         <SourceCoverage catalog={catalog} />
+      ) : view === "series" && movedSeries ? (
+        <Button
+          onClick={() =>
+            navigate(
+              otherPath + "?view=series&series=" + encodeURIComponent(series),
+            )
+          }
+        >
+          前往{bank ? "课程" : "面试题库"}查看《{movedSeries.title}》 ↗
+        </Button>
       ) : view === "series" ? (
-        <SeriesCollection catalog={catalog} selected={series} />
+        <SeriesCollection catalog={current} selected={series} bank={bank} />
       ) : view === "sources" ? (
-        <SourceCollection catalog={catalog} />
+        <SourceCollection catalog={current} bank={bank} />
+      ) : !subject ? (
+        <Empty title={bank ? "还没有面试题" : "还没有课程"} />
       ) : (
         <div className="reading-library-layout">
           <aside className="reading-subjects" aria-label="知识领域">
@@ -130,234 +238,145 @@ export default function Catalog({
               <select
                 aria-label="选择知识领域"
                 value={subject.id}
-                onChange={(e) => navigate(subjectUrl(e.target.value))}
+                onChange={(e) => openSubject(e.target.value)}
               >
-                {catalog.subjects.map((s) => (
-                  <option value={s.id} key={s.id}>
+                {current.subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
                     {s.title}
                   </option>
                 ))}
               </select>
             </label>
             <nav>
-              {catalog.subjects.map((s) => (
+              {current.subjects.map((s) => (
                 <button
                   key={s.id}
-                  className={s.id === subject.id ? "active" : ""}
-                  onClick={() => navigate(subjectUrl(s.id))}
+                  className={subject.id === s.id ? "active" : ""}
+                  onClick={() => openSubject(s.id)}
                 >
                   <span>{s.title}</span>
-                  <small>
-                    {
-                      catalog.sections.filter((row) => row.subjectId === s.id)
-                        .length
-                    }
-                  </small>
+                  <small>{forSubject(s.id).length}</small>
                 </button>
               ))}
             </nav>
           </aside>
           <section className="reading-curriculum">
             <header className="reading-subject-heading">
-              <h2>{subject.title}</h2>
-              <p>{subject.description}</p>
-              {subject.prerequisites.length > 0 && (
+              <div className="subject-headline">
+                <h2>{subject.title}</h2>
+                <span>
+                  已读 {completed} / {readable.length}
+                </span>
+              </div>
+              {!bank && prerequisites.length > 0 && (
                 <div className="reading-prerequisites">
                   <span>建议先读</span>
-                  {subject.prerequisites.map((id) => (
-                    <button key={id} onClick={() => navigate(subjectUrl(id))}>
-                      {catalog.subjects.find((s) => s.id === id).title} ↗
+                  {prerequisites.map((id) => (
+                    <button key={id} onClick={() => openSubject(id)}>
+                      {catalog.subjects.find((s) => s.id === id)?.title} ↗
                     </button>
                   ))}
                 </div>
               )}
-              <div className="reading-search">
-                <Icon name="search" size={18} />
-                <input
-                  aria-label="搜索当前领域完整正文"
-                  placeholder="搜索本领域的问答、正文和代码…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                {search && (
-                  <button
-                    onClick={() => setSearch("")}
-                    aria-label="清除正文搜索"
-                  >
-                    ×
-                  </button>
-                )}
+              <div className="catalog-tools">
+                <div className="reading-search">
+                  <Icon name="search" size={18} />
+                  <input
+                    aria-label={
+                      bank ? "搜索当前领域面试题" : "搜索当前领域完整正文"
+                    }
+                    placeholder={
+                      bank
+                        ? "搜本领域的题目和解答…"
+                        : "搜本领域的课程、正文和代码…"
+                    }
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                  {search && (
+                    <button
+                      onClick={() => setSearch("")}
+                      aria-label="清除正文搜索"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+                <button
+                  aria-pressed={unread}
+                  onClick={() => onlyUnread(!unread)}
+                >
+                  只看未读
+                </button>
               </div>
             </header>
-            {results !== null || searching ? (
+            {searching ? (
+              <p role="status">正在搜索…</p>
+            ) : !filtered.length ? (
+              <Empty title={search ? "没有匹配的内容" : "这个领域已读完"} />
+            ) : results ? (
               <section className="reading-search-results">
                 <h3>
-                  {searching
-                    ? "正在检索完整正文…"
-                    : `${results.length} 个匹配章节${results.length === 100 ? "（显示前 100 个）" : ""}`}
+                  {filtered.length} 个匹配
+                  {results.length === 100 ? "（仅显示前 100 个结果）" : ""}
                 </h3>
-                {!searching && results.length === 0 && (
-                  <Empty title="未找到匹配的正文" />
-                )}
-                {results?.map((row) => (
-                  <button
-                    className="reading-lesson"
-                    key={row.id}
-                    onClick={() => open(row)}
-                  >
-                    <span className="reading-order">
-                      {String(row.sequence).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <strong>{row.title}</strong>
-                      <small>{row.sourceTitle}</small>
-                    </div>
-                    <Icon name="chevron" size={14} />
-                  </button>
-                ))}
+                {filtered.map(lesson)}
               </section>
             ) : (
-              subject.stages.map((stage) => {
-                const items = rows.filter((s) => s.stage === stage.id);
+              groups.map((stage) => {
+                const items = stage.items.filter(visible);
+                if (!items.length) return null;
+                const prior = current.foundations.filter(
+                  (f) =>
+                    f.subjectId === subject.id &&
+                    f.stage < stage.id &&
+                    f.stages.includes(stage.id),
+                );
                 return (
-                  items.length > 0 && (
-                    <section className="reading-stage" key={stage.id}>
-                      <header>
-                        <span className="reading-stage-number">
-                          {String(stage.id).padStart(2, "0")}
-                        </span>
-                        <div>
-                          <h3>{stage.title}</h3>
+                  <section key={stage.id} className="reading-stage">
+                    <header>
+                      <span className="reading-stage-number">
+                        {stage.id === "extra"
+                          ? "＋"
+                          : String(stage.id).padStart(2, "0")}
+                      </span>
+                      <div>
+                        <h3>{stage.title}</h3>
+                        {!bank && stage.description && (
                           <p>{stage.description}</p>
-                        </div>
-                        <small>
-                          章节进度 {items.filter((s) => read.has(s.id)).length}{" "}
-                          / {items.length}
-                        </small>
-                      </header>
-                      <div
-                        className="reading-stage-foundations"
-                        aria-label={stage.title + "的基础课程"}
-                      >
-                        {(catalog.foundations || [])
-                          .filter(
-                            (course) =>
-                              course.subjectId === subject.id &&
-                              course.stage === stage.id,
-                          )
-                          .map((course) => (
-                            <button
-                              key={course.id}
-                              onClick={() => open(course)}
-                              className={read.has(course.id) ? "is-read" : ""}
-                            >
-                              <span className="reading-foundation-label">
-                                {read.has(course.id)
-                                  ? "基础课 · 已读"
-                                  : "先学概念"}
-                              </span>
-                              <strong>{course.title}</strong>
-                              <p>{course.summary}</p>
-                              <small>
-                                概念讲解 · 示例推演 · 自检 · 约{" "}
-                                {course.readingMinutes} 分钟{" "}
-                                <Icon name="chevron" size={12} />
-                              </small>
-                            </button>
-                          ))}
+                        )}
                       </div>
-                      {(catalog.foundations || []).some(
-                        (course) =>
-                          course.subjectId === subject.id &&
-                          course.stage < stage.id &&
-                          course.stages.includes(stage.id),
-                      ) && (
-                        <details className="reading-prior-courses">
-                          <summary>复习前置课程</summary>
-                          {(catalog.foundations || [])
-                            .filter(
-                              (course) =>
-                                course.subjectId === subject.id &&
-                                course.stage < stage.id &&
-                                course.stages.includes(stage.id),
-                            )
-                            .map((course) => (
-                              <button
-                                key={course.id}
-                                onClick={() => open(course)}
-                              >
-                                {course.title}
-                                <small>已在第 {course.stage} 阶段引入</small>
-                              </button>
-                            ))}
-                        </details>
-                      )}
-                      <ol>
-                        {items.map((row, index) => (
-                          <li key={row.id}>
-                            {items.filter(
-                              (item) => item.topicId === row.topicId,
-                            ).length > 1 &&
-                            (index === 0 ||
-                              items[index - 1].topicId !== row.topicId) ? (
+                      <small>{items.length} 节</small>
+                    </header>
+                    {prior.length > 0 && (
+                      <details className="reading-prior-courses">
+                        <summary>复习前置课程</summary>
+                        {prior.map((course) => (
+                          <button
+                            key={course.id}
+                            onClick={() => navigate(readingUrl(course))}
+                          >
+                            {course.title}
+                            <small>第 {course.stage} 阶段</small>
+                          </button>
+                        ))}
+                      </details>
+                    )}
+                    <ol>
+                      {items.map((row, i) => (
+                        <li key={row.id}>
+                          {row.topicId &&
+                            items[i - 1]?.topicId !== row.topicId &&
+                            items[i + 1]?.topicId === row.topicId && (
                               <div className="reading-topic-heading">
                                 <h4>{row.topicTitle}</h4>
-                                <small>
-                                  {
-                                    items.filter(
-                                      (item) => item.topicId === row.topicId,
-                                    ).length
-                                  }{" "}
-                                  个章节
-                                </small>
                               </div>
-                            ) : null}
-                            <button
-                              className="reading-lesson"
-                              disabled={!available.has(row.sourceId)}
-                              onClick={() => open(row)}
-                            >
-                              <span
-                                className={
-                                  "reading-order " +
-                                  (read.has(row.id) ? "is-read" : "")
-                                }
-                              >
-                                {read.has(row.id) ? (
-                                  <Icon name="check" size={16} />
-                                ) : (
-                                  String(row.sequence).padStart(2, "0")
-                                )}
-                              </span>
-                              <div>
-                                <strong>{row.title}</strong>
-                                <small>
-                                  {
-                                    catalog.sources.find(
-                                      (source) => source.id === row.sourceId,
-                                    ).title
-                                  }{" "}
-                                  · {characters(row.characters)}
-                                  {row.codeBlocks > 0
-                                    ? ` · ${row.codeBlocks} 段代码`
-                                    : ""}
-                                </small>
-                              </div>
-                              <span className="reading-lesson-label">
-                                {available.has(row.sourceId)
-                                  ? row.kind === "interview" ||
-                                    row.kind === "handbook-question"
-                                    ? "面试问答"
-                                    : "原文"
-                                  : "正文待导入"}
-                              </span>
-                              <Icon name="chevron" size={14} />
-                            </button>
-                          </li>
-                        ))}
-                      </ol>
-                    </section>
-                  )
+                            )}
+                          {lesson(row)}
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
                 );
               })
             )}

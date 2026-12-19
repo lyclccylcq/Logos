@@ -66,7 +66,7 @@ export default function Shell({
   const title =
     navigation.find((item) => item[0] === route.page)?.[1] ||
     (route.page === "settings" ? "设置" : "AI 配置");
-  const isDetail = route.page === "library" && route.id;
+  const isDetail = ["library", "bank"].includes(route.page) && route.id;
 
   return (
     <>

@@ -3,7 +3,8 @@ import { quoteLimit } from "../../shared/teacher.mjs";
 
 const general = { kind: "general", target: "", title: "自由提问" };
 export function useLesson(route, reading, stats) {
-  const { page, id } = route;
+  const { id } = route;
+  const page = route.page === "bank" ? "library" : route.page;
   const sections =
     page === "library" && id && reading?.id === id ? reading.sections : null;
   const [current, setCurrent] = useState(null);

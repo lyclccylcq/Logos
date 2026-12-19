@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mountClient } from "./helpers/client.mjs";
+import { panelRange } from "../client/teacher/usePanelSize.js";
 import { stageSize } from "../shared/teacher.mjs";
 
 test("teacher shows the first delta, finishes when collapsed and links summaries back to the saved question", async (t) => {
@@ -174,4 +175,90 @@ test("a slow lesson history cannot displace new answers or carry them to another
   ui.render("second");
   await until(() => ui.read().entries);
   assert.deepEqual(ui.read().entries, []);
+});
+
+test("the teacher cannot take more than half of the space left after the sidebar", () => {
+  for (const space of [400, 600, 633, 933, 1203, 1710, 2600]) {
+    const { min, max, initial } = panelRange(space, false);
+    assert.ok(min <= initial && initial <= max);
+    assert.equal(max, Math.floor(space / 2));
+    assert.ok(initial <= 420);
+  }
+  const sheet = panelRange(844, true);
+  assert.ok(
+    sheet.max < 844 && sheet.initial > sheet.min && sheet.initial < sheet.max,
+  );
+});
+
+test("the divider uses the actual navigation width and remembers the split on reopen", async (t) => {
+  const { ui, window, find, until } = await mountClient(
+    t,
+    `
+    import {useRef} from "react";
+    import {usePanelSize} from "./client/teacher/usePanelSize.js";
+    let size;
+    function App(){
+      const ref=useRef(null);
+      size=usePanelSize(ref,true);
+      return <><aside id="main-nav"/><div ref={ref}/></>;
+    }
+    export const render=show=>flushSync(()=>root.render(show?<App/>:null));
+    export const current=()=>size;
+  `,
+  );
+  const prev = globalThis.localStorage;
+  const saved = new Map();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (k) => saved.get(k),
+      setItem: (k, v) => saved.set(k, v),
+      removeItem: (k) => saved.delete(k),
+    },
+  });
+  t.after(() => {
+    if (prev === undefined) delete globalThis.localStorage;
+    else
+      Object.defineProperty(globalThis, "localStorage", {
+        configurable: true,
+        value: prev,
+      });
+  });
+  window.matchMedia = () => ({ matches: false });
+  Object.defineProperty(document.documentElement, "clientWidth", {
+    value: 1425,
+  });
+  const el = Object.getPrototypeOf(document.createElement("aside"));
+  const before = el.getBoundingClientRect;
+  el.getBoundingClientRect = () => ({ right: 222 });
+  t.after(() => {
+    el.getBoundingClientRect = before;
+  });
+  ui.render(true);
+  const width = () => ui.current()?.handle["aria-valuenow"];
+  assert.equal(width(), 397);
+  const pointer = (x) => ({
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+    clientX: x,
+    currentTarget: { setPointerCapture() {} },
+  });
+  ui.current().handle.onPointerDown(pointer(800));
+  ui.current().handle.onPointerMove(pointer(680));
+  await until(() => width() === 517);
+  ui.current().handle.onPointerUp(pointer(280));
+  await until(() => width() === 601);
+  ui.render(false);
+  assert.equal(
+    find("#root").style.getPropertyValue("--teacher-width") || "",
+    "",
+  );
+  ui.render(true);
+  assert.equal(width(), 601);
+  ui.current().handle.onKeyDown({ key: "ArrowRight", preventDefault() {} });
+  await until(() => width() === 591);
+  ui.current().handle.onDoubleClick();
+  await until(() => width() === 397);
+  assert.equal(saved.size, 0);
 });

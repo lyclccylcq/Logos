@@ -22,7 +22,10 @@ test("every learning stage has substantive concept teaching, examples and self-c
         ids.has(prerequisite),
         "prerequisite must already exist: " + prerequisite,
       );
-    const { markdown } = foundationDocument(item.id);
+    const { markdown, example } = foundationDocument(item.id);
+    assert.equal(example.length, 2, item.id);
+    for (const sentence of example)
+      assert.ok(sentence.trim().length > 3 && sentence.length < 150, item.id);
     assert.ok(markdown.length > 800, item.id);
     assert.match(markdown, /## 自检与推演/);
     assert.match(markdown, /## 延伸核对/);
@@ -61,11 +64,16 @@ test("foundation reading, body search, notes and explicit progress coexist with 
     [],
     "reading/searching must not create completion",
   );
-  const original = catalog.sections.find((item) => item.previousId === id);
-  assert.ok(original && original.subjectId === "jvm");
+  const following = catalog.foundations.find((item) => item.previousId === id);
+  assert.equal(following.id, "read-foundation-jvm-loading");
+  assert.ok(
+    !catalog.sections.some(
+      (item) => item.track === "bank" && item.previousId === id,
+    ),
+  );
   assert.equal(
     catalog.foundations.find((item) => item.id === id).nextId,
-    original.id,
+    following.id,
   );
   store.saveNote(id, "my understanding of frames", 0);
   store.complete(id, true);

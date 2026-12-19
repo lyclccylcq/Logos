@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { isQuestion } from "../../shared/reading-tracks.mjs";
+import { readingUrl } from "../reading/format.js";
+import { Fragment, useState } from "react";
 import { navigate } from "../context.jsx";
 import { indexWorkspace, searchWorkspace } from "../../shared/learning.mjs";
 import { Icon, Empty, ErrorNotice, Modal, Stage } from "../ui.jsx";
@@ -8,7 +10,7 @@ export default function Search({ state, stats, admin, onClose }) {
   const index = stats?.index || indexWorkspace(state);
   const [query, setQuery] = useState("");
   const { results, searching, error } = useReadingSearch(query, undefined, 200);
-  const reading = results?.slice(0, 8) || [];
+  const reading = results || [];
   const found = searchWorkspace(state, query);
   function open(path) {
     onClose();
@@ -32,24 +34,34 @@ export default function Search({ state, stats, admin, onClose }) {
             正在查找正文…
           </div>
         )}
-        {reading.length > 0 && (
-          <>
-            <div className="search-group-label">八股资料正文</div>
-            {reading.map((section) => (
-              <button
-                key={section.id}
-                onClick={() => open("library/" + section.id)}
-              >
-                <Icon name="book" size={18} />
-                <div>
-                  <strong>{section.title}</strong>
-                  <small>{section.sourceTitle}</small>
-                </div>
-                <Icon name="chevron" size={13} />
-              </button>
-            ))}
-          </>
-        )}
+        {[false, true].map((bank) => {
+          const hits = reading
+            .filter((s) => isQuestion(s) === bank)
+            .slice(0, 5);
+          if (!hits.length) return null;
+          return (
+            <Fragment key={String(bank)}>
+              <div className="search-group-label">
+                {bank ? "面试题库" : "基础课与原文"}
+              </div>
+              {hits.map((section) => (
+                <button
+                  key={section.id}
+                  onClick={() =>
+                    open(admin ? "library/" + section.id : readingUrl(section))
+                  }
+                >
+                  <Icon name={bank ? "questions" : "book"} size={18} />
+                  <div>
+                    <strong>{section.title}</strong>
+                    <small>{section.sourceTitle}</small>
+                  </div>
+                  <Icon name="chevron" size={13} />
+                </button>
+              ))}
+            </Fragment>
+          );
+        })}
         <div className="search-group-label">
           {query ? "知识点" : "浏览知识点"}
         </div>

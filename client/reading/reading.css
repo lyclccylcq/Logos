@@ -4,7 +4,7 @@
   container: reading / inline-size;
 }
 .reading-eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.15em;
   color: var(--accent);
@@ -13,32 +13,15 @@
 .reading-page .page-heading h1 {
   margin-bottom: 8px;
 }
-.reading-stat-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  padding: 17px 0 23px;
-  border-bottom: 1px solid var(--border);
-  font-size: 12px;
-  color: var(--muted);
-}
-.reading-stat-strip strong {
-  color: var(--text);
-  font-weight: 600;
-  margin-right: 4px;
-}
 .reading-view-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
-  margin: 22px 0 28px;
-  border-bottom: 1px solid var(--border);
-}
-.reading-series-shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0 0 26px;
+  gap: 4px;
+  margin: 18px 0 24px;
+  background: var(--hover);
+  padding: 5px;
+  width: fit-content;
+  border-radius: 14px;
 }
 .reading-prior-courses {
   margin: 0 0 18px;
@@ -133,23 +116,30 @@
   }
 }
 .reading-view-tabs button {
-  padding: 10px 0 13px;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  font-size: 13px;
+  padding: 8px 16px;
+  color: var(--secondary);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.reading-view-tabs button:hover {
+  color: var(--accent);
 }
 .reading-view-tabs button.active {
-  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--accent);
   font-weight: 600;
 }
 .reading-library-layout {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr);
-  gap: 36px;
+  gap: 22px;
 }
 .reading-subjects nav {
+  background: var(--surface);
+  padding: 10px;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
   position: sticky;
   top: 30px;
   max-height: calc(100vh - 70px);
@@ -161,14 +151,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 13px;
+  padding: 10px 12px;
   text-align: left;
-  border-radius: 6px;
-  font-size: 13px;
+  border-radius: 10px;
+  font-size: 14px;
   color: var(--secondary);
 }
 .reading-subjects button small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .reading-subjects button.active {
@@ -182,7 +172,7 @@
 .reading-subject-heading h2 {
   font-size: 25px;
   letter-spacing: -0.03em;
-  margin: 0 0 10px;
+  margin: 0;
 }
 .reading-subject-heading > p {
   font-size: 13px;
@@ -195,7 +185,7 @@
   align-items: center;
   gap: 8px;
   margin: 17px 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .reading-prerequisites button {
@@ -203,7 +193,7 @@
   background: var(--subtle);
   border-radius: 4px;
   color: var(--accent);
-  font-size: 11px;
+  font-size: 12px;
 }
 .reading-search {
   display: flex;
@@ -213,7 +203,7 @@
   background: var(--surface);
   border-radius: 7px;
   padding: 12px 14px;
-  margin: 24px 0 30px;
+  margin: 0;
   color: var(--muted);
 }
 .reading-search input {
@@ -229,20 +219,24 @@
   font-size: 20px;
 }
 .reading-stage {
-  margin: 0 0 36px;
+  margin: 0 0 20px;
 }
 .reading-stage > header {
   display: flex;
   align-items: flex-start;
   gap: 13px;
-  padding: 3px 0 15px;
-  border-bottom: 1px solid var(--border);
+  padding: 0 0 14px;
 }
 .reading-stage-number {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--accent);
-  font-family: monospace;
-  padding-top: 4px;
+  background: var(--accent-bg);
+  font-weight: 600;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
 }
 .reading-stage h3 {
@@ -259,7 +253,7 @@
   margin-left: auto;
   white-space: nowrap;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   padding-top: 5px;
 }
 .reading-stage ol {
@@ -272,9 +266,9 @@
   gap: 13px;
   align-items: center;
   width: 100%;
-  padding: 18px 4px;
+  padding: 15px 12px;
   text-align: left;
-  border-bottom: 1px solid var(--border);
+  border-radius: 12px;
 }
 .reading-lesson:hover {
   background: var(--hover);
@@ -286,7 +280,7 @@
 .reading-order {
   font-family: monospace;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   width: 25px;
   flex-shrink: 0;
   text-align: center;
@@ -299,7 +293,7 @@
   min-width: 0;
 }
 .reading-lesson strong {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.8;
   font-weight: 500;
   display: block;
@@ -308,13 +302,13 @@
 .reading-lesson small {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   margin-top: 5px;
   overflow-wrap: anywhere;
 }
 .reading-lesson-label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -350,12 +344,12 @@
 }
 .reading-source-collection small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 5px;
 }
 .reading-source-collection button > span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--accent);
   white-space: nowrap;
 }
@@ -364,7 +358,7 @@
   flex-wrap: wrap;
   gap: 9px;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-bottom: 32px;
 }
@@ -389,7 +383,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.9;
 }
@@ -415,11 +409,11 @@
   margin: 8px 0;
 }
 .reading-learning-context > div {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .reading-learning-context button {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--accent);
   margin: 4px 8px 0 0;
 }
@@ -438,20 +432,21 @@
   align-self: start;
   max-height: calc(100vh - 60px);
   overflow: auto;
-  border-left: 1px solid var(--border);
-  padding-left: 19px;
+  background: var(--subtle);
+  border-radius: 14px;
+  padding: 18px;
 }
 .reading-toc > strong {
   display: block;
   color: var(--secondary);
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 16px;
 }
 .reading-toc > button {
   display: block;
   width: 100%;
   text-align: left;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   padding: 7px 0;
   color: var(--muted);
@@ -459,13 +454,13 @@
 }
 .reading-toc > button.is-child {
   padding-left: 10px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .reading-toc > button:hover {
   color: var(--accent);
 }
 .reading-origin-note {
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 2.1;
   margin-top: 25px;
@@ -485,13 +480,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin: 5px 0 25px;
 }
 .reading-source-section-label button {
   color: var(--accent);
-  font-size: 10px;
+  font-size: 12px;
 }
 .reading-annotations {
   border: 1px solid var(--border);
@@ -511,7 +506,7 @@
 }
 .reading-annotations details > summary {
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.8;
   color: var(--secondary);
@@ -531,7 +526,7 @@
   flex-wrap: wrap;
 }
 .reading-verification-links a {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -540,7 +535,7 @@
   margin-top: 12px;
 }
 .reading-corrected-code pre {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
   overflow-x: auto;
   white-space: pre;
@@ -628,7 +623,7 @@
   padding: 8px 13px;
   width: 100%;
   text-align: right;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   border-bottom: 1px solid var(--border);
 }
@@ -719,7 +714,7 @@
 }
 .reading-image-source {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted) !important;
   text-decoration: none !important;
   margin-top: 9px;
@@ -737,7 +732,7 @@
 .reading-image-placeholder small {
   display: block;
   margin-top: 8px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .reading-end {
   display: flex;
@@ -749,7 +744,7 @@
   border-top: 1px solid var(--border);
 }
 .reading-end > span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .reading-personal-notes {
@@ -764,7 +759,7 @@
   margin: 0 0 7px;
 }
 .reading-personal-notes > p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin: 0 0 15px;
 }
@@ -788,7 +783,7 @@
   margin-top: 13px;
 }
 .reading-personal-notes small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .reading-pagination {
@@ -812,7 +807,7 @@
 }
 .reading-pagination small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin-bottom: 6px;
 }
@@ -826,7 +821,7 @@
   margin: 0 0 8px;
 }
 .reading-related > p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .reading-related > button {
@@ -841,7 +836,7 @@
 .reading-related small {
   display: block;
   margin-top: 4px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .reading-mobile-toc {
@@ -887,9 +882,9 @@
     display: block;
     margin: 0 0 28px;
     padding: 13px 16px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    font-size: 12px;
+    background: var(--subtle);
+    border-radius: 12px;
+    font-size: 13px;
   }
   .reading-mobile-toc summary {
     cursor: pointer;
@@ -898,7 +893,7 @@
   .reading-mobile-toc button {
     display: block;
     text-align: left;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.9;
     padding: 7px 0;
     color: var(--accent);
@@ -925,7 +920,7 @@
   .reading-subjects > label {
     display: grid;
     gap: 9px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--muted);
   }
   .reading-subjects select {
@@ -941,10 +936,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 35px;
   }
-  .reading-stat-strip {
-    gap: 10px 17px;
-    font-size: 11px;
-  }
   .reading-title h1 {
     font-size: 25px;
   }
@@ -952,7 +943,7 @@
     font-size: 12px;
   }
   .reading-source-meta {
-    font-size: 10px;
+    font-size: 12px;
     gap: 7px 13px;
   }
   .reading-markdown {
@@ -965,7 +956,7 @@
     font-size: 15px;
   }
   .reading-markdown table {
-    font-size: 11px;
+    font-size: 12px;
   }
   .reading-annotations {
     padding: 14px;
@@ -984,7 +975,7 @@
     font-size: 15px;
   }
   .reading-stage header p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .reading-personal-notes {
     padding: 16px;
@@ -1016,7 +1007,7 @@
     padding: 12px 15px;
   }
   .reading-code pre {
-    font-size: 11px;
+    font-size: 12px;
     padding: 14px;
   }
   .reading-figure img {
@@ -1040,7 +1031,7 @@
   line-height: 1.8;
 }
 .reading-topic-heading > small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
   padding-top: 2px;
@@ -1062,7 +1053,7 @@
 }
 .reading-preview-banner {
   padding: 10px 28px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
   color: var(--accent);
   background: var(--accent-bg);
@@ -1071,41 +1062,6 @@
 .reading-source-collection h2,
 .reading-source-collection section > p {
   overflow-wrap: anywhere;
-}
-.reading-stage-foundations {
-  display: grid;
-  gap: 10px;
-  margin: 0 0 18px;
-}
-.reading-stage-foundations > button {
-  display: block;
-  text-align: left;
-  width: 100%;
-  padding: 18px 20px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-}
-.reading-stage-foundations > button:hover {
-  border-color: var(--accent);
-}
-.reading-stage-foundations strong {
-  display: block;
-  margin: 8px 0 4px;
-  font-size: 16px;
-}
-.reading-stage-foundations p {
-  color: var(--secondary);
-  margin: 0 0 10px;
-  line-height: 1.65;
-}
-.reading-stage-foundations small {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--secondary);
 }
 .reading-foundation-label {
   font-size: 12px;
@@ -1181,7 +1137,213 @@ details.reading-foundation-context:not([open]) {
   .reading-foundation-context {
     padding: 18px;
   }
-  .reading-stage-foundations > button {
+}
+
+.reading-destinations,
+.catalog-tools,
+.subject-headline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reading-destinations {
+  flex-wrap: wrap;
+}
+.reading-destinations .button,
+.catalog-tools > button {
+  color: var(--secondary);
+  border: 0;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 10px 16px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.reading-destinations .button:first-child,
+.catalog-tools > button[aria-pressed="true"] {
+  color: white;
+  background: #5d51c9;
+}
+.reading-destinations .button:hover,
+.catalog-tools > button:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.reading-subjects nav > button:hover {
+  background: var(--subtle);
+  color: var(--accent);
+}
+.reading-subjects nav {
+  scrollbar-width: thin;
+}
+.subject-headline {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.subject-headline span {
+  font-size: 13px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.catalog-tools {
+  margin: 16px 0 20px;
+}
+.catalog-tools .reading-search {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+}
+.catalog-tools .reading-search:focus-within {
+  outline: 2px solid var(--accent);
+}
+.catalog-tools .reading-search input {
+  font-size: 14px;
+}
+.catalog-page .reading-stage,
+.reading-search-results,
+.reading-series-collection > section,
+.reading-source-collection > section {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: clamp(16px, 2.4cqw, 30px);
+  box-shadow: var(--shadow);
+}
+.catalog-page .reading-stage h3 {
+  font-size: 18px;
+}
+.catalog-page .reading-stage header p {
+  font-size: 14px;
+}
+.reading-stage .reading-prior-courses {
+  margin: 0 0 8px 50px;
+  font-size: 13px;
+}
+.reading-lesson.is-course {
+  background: var(--subtle);
+  margin: 5px 0;
+}
+.reading-lesson.is-course .reading-order,
+.reading-lesson.is-course .reading-lesson-label {
+  color: var(--accent);
+}
+.reading-lesson:hover:not(:disabled) {
+  background: var(--accent-bg);
+}
+.bank-page .reading-stage-number {
+  background: var(--cyan-bg);
+  color: var(--cyan);
+}
+.reading-page:has(.reading-reader-layout) {
+  background: var(--surface);
+  border-radius: 22px;
+  margin-inline: clamp(10px, 2.4%, 36px);
+  padding-top: 30px;
+}
+.reading-source-meta {
+  font-size: 13px;
+}
+.reading-source-meta button {
+  font-weight: 550;
+}
+.reading-learning-context {
+  border: 0;
+  border-radius: 14px;
+}
+.lesson-example {
+  margin: 32px 0 0;
+  border-radius: 18px;
+  padding: 22px 24px;
+  background: var(--cyan-bg);
+  scroll-margin-top: 30px;
+  overflow-wrap: anywhere;
+}
+.lesson-example h3,
+.lesson-example summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--cyan);
+  font-size: 16px;
+}
+.lesson-example h3 small {
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: auto;
+}
+.lesson-example p {
+  line-height: 1.9;
+  margin: 12px 0 0;
+}
+.lesson-example summary {
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 14px;
+  width: fit-content;
+  font-weight: 600;
+}
+.lesson-example summary::-webkit-details-marker {
+  display: none;
+}
+.lesson-example details:not([open]) span:nth-child(2),
+.lesson-example details[open] span:first-child {
+  display: none;
+}
+.lesson-example details[open] svg {
+  transform: rotate(180deg);
+}
+@container reading (max-width:600px) {
+  .reading-view-tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .reading-view-tabs button {
+    flex: auto;
+    text-align: center;
+    padding: 8px 2px;
+    font-size: 13px;
+  }
+  .reading-lesson {
+    gap: 8px;
+    padding: 12px 6px;
+  }
+  .reading-lesson-label {
+    display: none;
+  }
+  .reading-page .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .catalog-tools .reading-search {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .catalog-tools .reading-search input {
+    font-size: 13px;
+  }
+  .reading-breadcrumb,
+  .reading-end,
+  .reading-pagination,
+  .reading-source-meta,
+  .reading-personal-notes > div:last-child {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .reading-pagination {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reading-pagination button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .reading-title h1 {
+    overflow-wrap: anywhere;
+  }
+  .lesson-example {
     padding: 16px;
   }
 }

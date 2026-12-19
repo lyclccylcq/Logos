@@ -3,8 +3,9 @@ import { api } from "../api.js";
 
 // Both the global dialog and the subject catalog search the original text.
 // Key the result to the query so clearing or changing it hides stale hits at once.
-export function useReadingSearch(text, subject, delay = 250) {
+export function useReadingSearch(text, subject, delay = 250, track) {
   const params = new URLSearchParams({ q: text.trim() });
+  if (track) params.set("track", track);
   if (subject) params.set("subject", subject);
   const query = text.trim() ? params.toString() : "";
   const [response, setResponse] = useState(null);

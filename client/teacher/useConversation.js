@@ -22,6 +22,7 @@ export function useConversation(lesson, visible, review) {
   const [retry, setRetry] = useState(0);
   const [pending, setPending] = useState(null);
   const controller = useRef(null);
+  const turnNumber = useRef(0);
   const active = pending?.key === key;
   const entries = history?.key === key ? history.entries : null;
   const depth = state.preferences.depth;
@@ -56,7 +57,9 @@ export function useConversation(lesson, visible, review) {
     const question = value.trim();
     if (!question || controller.current || !lesson) return;
     const quote = draft.quote || "";
-    const turn = { key, question, quote, answer: "" };
+    // Keep the same React key while the stream becomes a saved answer.
+    const viewId = "turn-" + ++turnNumber.current;
+    const turn = { key, question, quote, answer: "", viewId };
     const request = new AbortController();
     controller.current = request;
     setPending({ ...turn });
@@ -79,17 +82,21 @@ export function useConversation(lesson, visible, review) {
             setPending({ ...turn });
           }
           if (event === "result") {
+            setPending(null);
             if (offline) {
               edit({
                 text: "",
-                material: { question, answer: data.text, id: level },
+                material: { question, answer: data.text, id: level, viewId },
               });
               return;
             }
             const { entry } = data;
             setHistory((old) =>
               old?.key === key
-                ? { key, entries: mergeThread(old.entries, [entry]) }
+                ? {
+                    key,
+                    entries: mergeThread(old.entries, [{ ...entry, viewId }]),
+                  }
                 : old,
             );
             edit({ text: "", quote: "" });

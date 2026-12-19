@@ -143,8 +143,22 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
   assert.equal(foundations.flatMap((f) => f.concepts).length, 64);
   assert.equal(subject.stages.length, 12);
   assert.equal(catalog.topics.filter(forAndroid).length, 35);
-  assert.equal(path.length, 156);
-  assert.equal(new Set(path.map((s) => s.id)).size, path.length);
+  const bank = subjectPath(
+    subject,
+    catalog.foundations,
+    catalog.sections,
+    true,
+  );
+  assert.equal(path.length, 29);
+  assert.equal(bank.length, 127);
+  assert.equal(new Set([...path, ...bank].map((s) => s.id)).size, 156);
+  for (const [index, item] of bank.entries()) {
+    const answer = store.section(item.id);
+    assert.ok(answer.markdown.length, item.id);
+    assert.equal(answer.track, "bank");
+    assert.equal(answer.previousId, bank[index - 1]?.id ?? null);
+    assert.equal(answer.nextId, bank[index + 1]?.id ?? null);
+  }
   const seen = new Set();
   for (const [index, item] of path.entries()) {
     const lesson = store.section(item.id);
@@ -160,10 +174,12 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
   for (const stage of subject.stages) {
     const lessons = path.filter((s) => s.stage === stage.id);
     assert.equal(lessons[0].kind, "foundation");
-    assert.ok(lessons.some((s) => s.kind === "interview"));
+    assert.ok(lessons.every((s) => s.track === "lesson"));
+    assert.ok(bank.some((s) => s.stage === stage.id && s.kind === "interview"));
   }
   assert.equal(path[0].id, "read-foundation-android-app");
-  assert.equal(path.at(-1).id, "read-android-cases-6");
+  assert.equal(path.at(-1).id, "read-foundation-android-interview");
+  assert.equal(bank.at(-1).id, "read-android-cases-6");
   const study = studyCatalog(catalog);
   const plan = createPlan(study, {
     subjectIds: ["android"],
@@ -236,12 +252,11 @@ test("Android supports full-body and correction searches and repeat imports with
       .length,
     20,
   );
-  assert.equal(
-    studyCatalog(restarted.catalog()).lessons.filter(
-      (l) => forAndroid(l) && l.completedOn,
-    ).length,
-    2,
-  );
+  const { lessons, questions } = studyCatalog(restarted.catalog());
+  const done = (rows) =>
+    rows.filter((l) => forAndroid(l) && l.completedOn).map((l) => l.id);
+  assert.deepEqual(done(lessons), [ids[1]]);
+  assert.deepEqual(done(questions), [ids[2]]);
 });
 
 test("the four old Android cards route by stable ID to three distinct teaching depths, even after a personal title edit", (t) => {

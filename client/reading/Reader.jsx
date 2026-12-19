@@ -1,3 +1,4 @@
+import { isQuestion, isSupplement } from "../../shared/reading-tracks.mjs";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { navigate } from "../context.jsx";
@@ -8,7 +9,7 @@ import {
   sectionMarkdown,
 } from "../../shared/reading-markdown.mjs";
 import { studyCatalog, planStatus } from "../../shared/study.mjs";
-import { characters, subjectUrl } from "./format.js";
+import { characters, subjectUrl, readingUrl } from "./format.js";
 import NoteEditor from "./NoteEditor.jsx";
 
 function originalLink(source, section) {
@@ -66,11 +67,15 @@ export function Reader({
   catalog,
   onProgress,
   preview = false,
-  study = false,
+  study: fromPlan = false,
+  bank = false,
+  archive = false,
   plan,
   notify,
   onReading,
 }) {
+  const study =
+    fromPlan && !isQuestion(catalog.sections.find((item) => item.id === id));
   const [dirty, setDirty] = useState(false);
   const daily = useMemo(
     () =>
@@ -87,7 +92,10 @@ export function Reader({
   const subject = meta
     ? catalog.subjects.find((s) => s.id === meta.subjectId)
     : null;
-  const stage = subject?.stages.find((s) => s.id === meta.stage);
+  const stage =
+    meta && isSupplement(meta)
+      ? { title: "延伸阅读" }
+      : subject?.stages.find((s) => s.id === meta.stage);
   const completed = catalog.progress.some((p) => p.id === id && p.completed);
   useEffect(() => {
     const controller = new AbortController();
@@ -110,7 +118,21 @@ export function Reader({
       controller.abort();
     };
   }, [id, fullSource]);
-  const parts = data ? (fullSource ? data.sections : [data]) : [];
+  const raw = data ? (fullSource ? data.sections : [data]) : [];
+  const interview = fullSource
+    ? raw.every(isQuestion) || (bank && raw.some(isQuestion))
+    : isQuestion(meta);
+  const parts =
+    fullSource && !archive && !preview
+      ? raw.filter((part) => isQuestion(part) === interview)
+      : raw;
+  const path = !preview && interview ? "bank" : "library";
+  const go = (item) =>
+    navigate(preview ? "library/" + item.id : readingUrl(item));
+  const neighbor = (id) =>
+    lessons.find((s) => s.id === id && isQuestion(s) === interview);
+  const previous = neighbor(meta?.previousId),
+    next = neighbor(meta?.nextId);
   useEffect(() => {
     if (!onReading || !data || preview) return;
     onReading({
@@ -118,21 +140,19 @@ export function Reader({
       sections: parts.map(({ id, title }) => ({ id, title })),
     });
     return () => onReading(null);
-  }, [id, data, onReading, preview]);
+  }, [id, data, onReading, preview, archive, bank]);
   const source = data && (fullSource ? data : data.source);
-  const interview = source?.kind === "interview";
+
   const handbook = source?.kind === "handbook";
-  const android = source?.subjectId === "android";
-  const FoundationContext = android ? "details" : "aside";
-  const introductions = foundation
-    ? []
-    : (catalog.foundations || []).filter((course) =>
-        (fullSource ? parts : meta ? [meta] : []).some(
-          (part) =>
-            part.subjectId === course.subjectId &&
-            course.stages.includes(part.stage),
-        ),
-      );
+
+  const introductions =
+    !meta || foundation || interview || isSupplement(meta)
+      ? []
+      : (catalog.foundations || []).filter(
+          (course) =>
+            meta.subjectId === course.subjectId &&
+            course.stages.includes(meta.stage),
+        );
   const toc = useMemo(
     () =>
       fullSource
@@ -147,7 +167,7 @@ export function Reader({
               id: part.id + "-h" + h.line,
             })),
           ),
-    [data],
+    [data, archive, bank, preview],
   );
   async function toggle(advance = false) {
     if (preview) return;
@@ -196,11 +216,15 @@ export function Reader({
       </div>
     );
   }
-  const similar = !fullSource
-    ? catalog.sections.filter(
-        (s) => s.id !== meta.id && s.topicId === meta.topicId,
-      )
-    : [];
+  const similar =
+    !fullSource && meta.topicId
+      ? catalog.sections.filter(
+          (s) =>
+            s.id !== meta.id &&
+            s.topicId === meta.topicId &&
+            isQuestion(s) === interview,
+        )
+      : [];
   return (
     <div className="page reading-page">
       {preview && (
@@ -230,16 +254,26 @@ export function Reader({
         </div>
       )}
       <div className="reading-breadcrumb">
-        <button onClick={() => navigate("library")}>
-          {preview ? "资料管理" : "八股资料库"}
+        <button
+          onClick={() =>
+            navigate(
+              subject && !preview ? subjectUrl(subject.id, interview) : path,
+            )
+          }
+        >
+          {preview ? "资料管理" : interview ? "面试题库" : "八股资料库"}
         </button>
         <span>/</span>
         {subject ? (
-          <button onClick={() => navigate(subjectUrl(subject.id))}>
+          <button
+            onClick={() =>
+              navigate(subjectUrl(subject.id, interview && !preview))
+            }
+          >
             {subject.title}
           </button>
         ) : (
-          <button onClick={() => navigate("library?view=sources")}>
+          <button onClick={() => navigate(path + "?view=sources")}>
             来源文章
           </button>
         )}
@@ -254,31 +288,41 @@ export function Reader({
         <div className="reading-eyebrow">
           {interview
             ? fullSource
-              ? "Logos 原创面试问答"
-              : `第 ${meta.sequence} 节 · 面试问答`
+              ? "面试题库"
+              : `面试题库 · 第 ${meta.position || meta.sequence} 节`
             : fullSource
               ? handbook
                 ? "手册选读"
                 : "按原文章阅读"
               : foundation
                 ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
-                : `第 ${meta.sequence} 节 · ${stage.title}`}
+                : `第 ${meta.position || meta.sequence} 节 · ${stage.title}`}
         </div>
         <h1>{fullSource ? source.title : meta.title}</h1>
         <p>
           {interview
-            ? "先独立作答，再对照推演与追问。每题末尾附有核对依据。"
+            ? "先试着自己回答，再对照原文核对。"
             : handbook
               ? fullSource
-                ? `共 ${parts.length} 节，按来源顺序保留基础知识和技术面试问答。`
+                ? `共 ${parts.length} 节，按手册原有顺序阅读。`
                 : "选自私有学习资料，核对原文可能需要分享密码。"
               : fullSource
                 ? `${parts.length} 个原文章节 · 技术正文完整保留`
                 : foundation
                   ? meta.summary
-                  : "沿着学习顺序阅读，正文保留原作者的问答、代码、表格和上下文。"}
+                  : ""}
         </p>
         <div className="reading-source-meta">
+          {!fullSource && data.example && !interview && (
+            <button onClick={() => scrollTo("lesson-example")}>
+              随课例题 ↓
+            </button>
+          )}
+          {fullSource && parts.length !== raw.length && (
+            <button onClick={() => navigate("library/" + id + "?archive=1")}>
+              查看完整原文（含问答）
+            </button>
+          )}
           <span>{source.repository}</span>
           {handbook && meta?.startPage && (
             <span>
@@ -295,7 +339,7 @@ export function Reader({
           <span>
             {characters(parts.reduce((n, p) => n + p.markdown.length, 0))}
           </span>
-          {!foundation && !interview && !source.manual && (
+          {!foundation && source.kind !== "interview" && !source.manual && (
             <a
               href={originalLink(source, meta)}
               target="_blank"
@@ -314,61 +358,49 @@ export function Reader({
             </a>
           )}
           {!fullSource && !foundation && (
-            <button onClick={() => navigate("library/source-" + source.id)}>
-              {handbook ? "阅读本册选文" : "阅读整篇资料"}
+            <button onClick={() => navigate(path + "/source-" + source.id)}>
+              {interview
+                ? "阅读同源题组"
+                : handbook
+                  ? "阅读本册选文"
+                  : "按来源阅读"}
             </button>
           )}
         </div>
       </header>
-      {!fullSource && (
-        <div className="reading-learning-context">
-          <strong>
-            {foundation ? "本课学习目标" : "学习主题"}：{meta.topicTitle}
-          </strong>
-          {(foundation || stage.description !== meta.topicTitle) && (
-            <p>
-              {foundation
-                ? preview
-                  ? meta.summary
-                  : "先理解概念，跟着例子推演，再用自检确认；已读只记录阅读进度，不自动代表已掌握。"
-                : stage.description}
-            </p>
-          )}
-          {foundation && meta.prerequisites?.length > 0 && (
-            <div>
-              本课前置：
-              {meta.prerequisites.map((id) => (
-                <button key={id} onClick={() => navigate("library/" + id)}>
-                  {lessons.find((item) => item.id === id)?.title}
-                </button>
-              ))}
-            </div>
-          )}
-          {subject.prerequisites.length > 0 && (
-            <div>
-              前置领域：
-              {subject.prerequisites.map((id) => (
-                <button key={id} onClick={() => navigate(subjectUrl(id))}>
-                  {catalog.subjects.find((s) => s.id === id).title}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {!fullSource &&
+        !interview &&
+        ((foundation && meta.prerequisites?.length > 0) ||
+          subject.prerequisites.length > 0) && (
+          <div className="reading-learning-context">
+            {foundation && meta.prerequisites?.length > 0 && (
+              <div>
+                本课前置：
+                {meta.prerequisites.map((id) => (
+                  <button key={id} onClick={() => navigate("library/" + id)}>
+                    {lessons.find((item) => item.id === id)?.title}
+                  </button>
+                ))}
+              </div>
+            )}
+            {subject.prerequisites.length > 0 && (
+              <div>
+                前置领域：
+                {subject.prerequisites.map((id) => (
+                  <button key={id} onClick={() => navigate(subjectUrl(id))}>
+                    {catalog.subjects.find((s) => s.id === id).title}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       {introductions.length > 0 && (
-        <FoundationContext
+        <details
           className="reading-foundation-context"
           aria-label="本节前置概念"
         >
-          {android ? (
-            <summary>复习前置知识 · {introductions.length} 节基础课</summary>
-          ) : (
-            <h2>先理解概念，再读原文</h2>
-          )}
-          <p>
-            如果术语还不熟悉，从下面的基础课开始。讲解、示例和自检与原文分别保留。
-          </p>
+          <summary>复习前置知识 · {introductions.length} 节基础课</summary>
           <div className="reading-foundation-links">
             {introductions.map((course) => (
               <button
@@ -394,7 +426,7 @@ export function Reader({
                 ))}
             </dl>
           )}
-        </FoundationContext>
+        </details>
       )}
       <div className="reading-reader-layout">
         <article className="reading-body">
@@ -414,14 +446,8 @@ export function Reader({
             >
               {fullSource && (
                 <div className="reading-source-section-label">
-                  <span>
-                    {interview || part.kind === "handbook-question"
-                      ? "面试问答"
-                      : "原文章节"}
-                  </span>
-                  <button onClick={() => navigate("library/" + part.id)}>
-                    按学习顺序读本节 ↗
-                  </button>
+                  <span>{isQuestion(part) ? "面试问答" : "原文章节"}</span>
+                  <button onClick={() => go(part)}>单独打开本节 ↗</button>
                 </div>
               )}
               <Annotations notes={part.notes || []} />
@@ -431,6 +457,27 @@ export function Reader({
                 prefix={part.id}
                 catalog={catalog}
               />
+              {!fullSource && part.example && !interview && (
+                <aside
+                  id="lesson-example"
+                  className="lesson-example"
+                  aria-label="随课例题"
+                >
+                  <h3>
+                    <Icon name="practice" size={16} />
+                    随课例题 <small>Logos 原创</small>
+                  </h3>
+                  <p>{part.example[0]}</p>
+                  <details>
+                    <summary>
+                      <span>查看答案</span>
+                      <span>收起答案</span>
+                      <Icon name="down" size={14} />
+                    </summary>
+                    <p>{part.example[1]}</p>
+                  </details>
+                </aside>
+              )}
             </section>
           ))}
           {!fullSource && (
@@ -475,20 +522,18 @@ export function Reader({
                 </>
               )}
               <nav className="reading-pagination" aria-label="学习顺序">
-                {meta.previousId ? (
-                  <button
-                    onClick={() => navigate("library/" + meta.previousId)}
-                  >
-                    <small>上一节</small>
-                    {lessons.find((s) => s.id === meta.previousId)?.title}
+                {previous ? (
+                  <button onClick={() => go(previous)}>
+                    <small>{interview ? "上一题" : "上一节"}</small>
+                    {previous.title}
                   </button>
                 ) : (
                   <span />
                 )}
-                {meta.nextId && (
-                  <button onClick={() => navigate("library/" + meta.nextId)}>
-                    <small>下一节</small>
-                    {lessons.find((s) => s.id === meta.nextId)?.title}
+                {next && (
+                  <button onClick={() => go(next)}>
+                    <small>{interview ? "下一题" : "下一节"}</small>
+                    {next.title}
                   </button>
                 )}
               </nav>
@@ -497,14 +542,11 @@ export function Reader({
           {similar.length > 0 && (
             <section className="reading-related">
               <h2>同主题的其他章节</h2>
-              <p>保留不同问题与文章的完整视角，不把多份讲解压成一段摘要。</p>
+
               <details>
                 <summary>展开本主题的其他 {similar.length} 节资料</summary>
                 {similar.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => navigate("library/" + s.id)}
-                  >
+                  <button key={s.id} onClick={() => go(s)}>
                     <span>{s.title}</span>
                     <small>
                       {
@@ -545,7 +587,7 @@ export function Reader({
                 <br />
                 {handbook
                   ? "保留选中章节的原文，跳过实战与项目。"
-                  : interview
+                  : source.kind === "interview"
                     ? "题目、示例和推演独立编写。"
                     : source.manual
                       ? "成员投稿 · " + source.submittedBy

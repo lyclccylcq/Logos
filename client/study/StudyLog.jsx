@@ -22,7 +22,10 @@ export default function StudyLog({ data }) {
   const column = (i) => 1 + Math.floor((offset + i) / 7);
   const chosen = days[selected ?? days.length - 1];
   const visible = days[hover] || chosen;
-  const index = new Map(data.lessons.map((l) => [l.id, l]));
+  const questionIds = new Set(data.questions?.map((item) => item.id));
+  const index = new Map(
+    [...data.lessons, ...(data.questions || [])].map((l) => [l.id, l]),
+  );
   useEffect(() => {
     const container = scroller.current;
     const latest = () => {
@@ -153,7 +156,9 @@ export default function StudyLog({ data }) {
             <button
               key={id}
               disabled={!index.has(id)}
-              onClick={() => navigate("library/" + id)}
+              onClick={() =>
+                navigate((questionIds.has(id) ? "bank/" : "library/") + id)
+              }
             >
               <Icon name="check" size={15} />
               {index.get(id)?.title || "已归档章节"}

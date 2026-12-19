@@ -1,3 +1,4 @@
+import { isQuestion, isSupplement } from "./reading-tracks.mjs";
 const DAY = 86400000;
 // Plans and activity use a single calendar, even when a device is travelling.
 export function studyDay(at = Date.now()) {
@@ -7,15 +8,33 @@ export function shiftDay(day, offset) {
   return new Date(Date.parse(day) + offset * DAY).toISOString().slice(0, 10);
 }
 
-export function subjectPath(subject, foundations, sections) {
-  return subject.stages.flatMap(({ id }) => {
-    const inStage = (item) =>
-      item.subjectId === subject.id && item.stage === id;
-    return [
-      ...foundations.filter(inStage),
-      ...sections.filter(inStage).sort((a, b) => a.sequence - b.sequence),
-    ];
-  });
+// Keep the catalog, reader and planner in the same order. Resource lists
+// and career guidance remain available after the last technical stage.
+export function subjectGroups(subject, foundations, sections, bank = false) {
+  const inSubject = (item) => item.subjectId === subject.id;
+  const articles = sections
+    .filter((item) => inSubject(item) && isQuestion(item) === bank)
+    .sort((a, b) => a.sequence - b.sequence);
+  const courses = bank ? [] : foundations.filter(inSubject);
+  const groups = subject.stages.map((stage) => ({
+    ...stage,
+    items: [
+      ...courses.filter((item) => item.stage === stage.id),
+      ...articles.filter(
+        (item) => item.stage === stage.id && !isSupplement(item),
+      ),
+    ],
+  }));
+  const extra = articles.filter(isSupplement);
+  if (extra.length)
+    groups.push({ id: "extra", title: "延伸阅读", items: extra });
+  return groups.filter((group) => group.items.length);
+}
+
+export function subjectPath(subject, foundations, sections, bank = false) {
+  return subjectGroups(subject, foundations, sections, bank).flatMap(
+    (group) => group.items,
+  );
 }
 
 // The same stage order as the reader. Unavailable documents and repeated
@@ -30,18 +49,22 @@ export function studyCatalog(catalog) {
       .map((p) => [p.id, studyDay(p.updatedAt)]),
   );
   const sections = catalog.sections.filter((s) => available.has(s.sourceId));
-  const lessons = catalog.subjects
-    .flatMap((subject) => subjectPath(subject, catalog.foundations, sections))
-    .map(({ id, title, subjectId, kind }) => ({
-      id,
-      title,
-      subjectId,
-      foundation: kind === "foundation",
-      completedOn: read.get(id) || null,
-    }));
+  const ordered = (bank) =>
+    catalog.subjects
+      .flatMap((subject) =>
+        subjectPath(subject, catalog.foundations, sections, bank),
+      )
+      .map(({ id, title, subjectId, kind }) => ({
+        id,
+        title,
+        subjectId,
+        foundation: kind === "foundation",
+        completedOn: read.get(id) || null,
+      }));
   return {
     subjects: catalog.subjects.map(({ id, title }) => ({ id, title })),
-    lessons,
+    lessons: ordered(false),
+    questions: ordered(true),
   };
 }
 
@@ -86,10 +109,14 @@ export function dailyGoal(total, before, days, elapsed) {
   return Math.max(0, Math.min(due - before, pace));
 }
 
-export function planStatus(lessons, plan, today = studyDay()) {
+export function planStatus(lessons, plan, today = studyDay(), questions = []) {
   if (!plan) return null;
   const byId = new Map(lessons.map((l) => [l.id, l]));
   const items = plan.ids.map((id) => byId.get(id)).filter(Boolean);
+  // The saved ID list is immutable. Old mixed plans no longer assign bank
+  // items, but their progress and log entries are still available.
+  const bankIds = new Set(questions.map((q) => q.id));
+  const moved = plan.ids.filter((id) => bankIds.has(id)).length;
   const total = items.length;
   const unread = items.filter((l) => !l.completedOn);
   const done = total - unread.length;
@@ -104,7 +131,8 @@ export function planStatus(lessons, plan, today = studyDay()) {
     total,
     done,
     unread,
-    missing: plan.ids.length - total,
+    moved,
+    missing: plan.ids.length - total - moved,
     todayDone,
     goal,
     queue,

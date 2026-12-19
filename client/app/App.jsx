@@ -101,7 +101,7 @@ function Workspace({ admin, reading }) {
   const { route, navigation, home } = useRoute(admin);
   const review = useTeacherReview(notify);
   const [teacherOpen, setTeacherOpen] = useState(false);
-  const isDetail = route.page === "library" && route.id;
+  const isDetail = ["library", "bank"].includes(route.page) && route.id;
   const activeInterview =
     !admin &&
     route.page === "interview" &&
