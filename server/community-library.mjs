@@ -1,27 +1,15 @@
+import { contributionSubjects } from "../shared/contributions.mjs";
+import { fail } from "./input.mjs";
+import { transaction } from "./storage/transaction.mjs";
 import { createHash } from "node:crypto";
 
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
-export const additionalSubjects = [
-  ["os", "操作系统"],
-  ["networks", "计算机网络"],
-  ["database", "关系数据库"],
-  ["algorithms", "数据结构与算法"],
-  ["engineering", "设计模式与工程质量"],
-].map(([id, title]) => ({
-  id,
-  title,
-  description: "用户提交的完整技术资料，按前置关系和学习阶段阅读。",
-  prerequisites: [],
-  stages: ["概念入门", "基本原理", "关键机制", "实战与排查", "实现与边界"].map(
-    (title, index) => ({ id: index + 1, title, description: title }),
-  ),
-}));
-
 export function communityLibrary(database, base) {
   database.exec(`CREATE TABLE IF NOT EXISTS community_sources(id TEXT PRIMARY KEY,url TEXT NOT NULL UNIQUE,metadata TEXT NOT NULL,created_by TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS community_sections(id TEXT PRIMARY KEY,source_id TEXT NOT NULL,metadata TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS community_generation(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL);
     INSERT OR IGNORE INTO community_generation VALUES(1,0);`);
+  const categories = contributionSubjects(base);
   let version = -1,
     cached;
   function current() {
@@ -42,7 +30,8 @@ export function communityLibrary(database, base) {
     );
     const subjects = [
       ...base.subjects,
-      ...additionalSubjects
+      ...categories
+        .slice(base.subjects.length)
         .filter((s) => subjectIds.has(s.id))
         .map((s) =>
           base.sections.some((part) => part.subjectId === s.id)
@@ -99,21 +88,16 @@ export function communityLibrary(database, base) {
     return cached;
   }
   return {
+    categories,
     current,
     // A classification is an editorial change to a published contribution.
     // Keep the original bytes, authorship, section IDs and personal links intact.
     classify(actor, { sourceId, subjectId, stages, version }) {
-      function fail(message, status = 400) {
-        throw Object.assign(new Error(message), { status, public: true });
-      }
       if (actor?.role !== "admin") fail("仅管理员可以调整资料分类。", 403);
-      const subject = [...base.subjects, ...additionalSubjects].find(
-        (s) => s.id === subjectId,
-      );
+      const subject = categories.find((s) => s.id === subjectId);
       if (!subject || typeof sourceId !== "string" || !Array.isArray(stages))
         fail("请选择分类和各章节的学习阶段。");
-      database.exec("BEGIN IMMEDIATE");
-      try {
+      return transaction(database, () => {
         const row = database
           .prepare("SELECT metadata FROM community_sources WHERE id=?")
           .get(sourceId);
@@ -154,12 +138,8 @@ export function communityLibrary(database, base) {
         database.exec(
           "UPDATE community_generation SET version=version+1 WHERE id=1",
         );
-        database.exec("COMMIT");
         return source.classification;
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
+      });
     },
     existing(url) {
       return current().sources.find((s) => {
@@ -171,10 +151,9 @@ export function communityLibrary(database, base) {
       });
     },
     publish(source, parts, userId, assets = []) {
-      if (this.existing(source.url))
-        return { duplicate: true, sourceId: this.existing(source.url).id };
-      database.exec("BEGIN IMMEDIATE");
-      try {
+      const duplicate = this.existing(source.url);
+      if (duplicate) return { duplicate: true, sourceId: duplicate.id };
+      return transaction(database, () => {
         database
           .prepare("INSERT INTO community_sources VALUES(?,?,?,?)")
           .run(source.id, source.url, JSON.stringify(source), userId);
@@ -215,12 +194,8 @@ export function communityLibrary(database, base) {
             "UPDATE community_generation SET version=version+1 WHERE id=1",
           )
           .run();
-        database.exec("COMMIT");
         return { duplicate: false, sourceId: source.id };
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
+      });
     },
   };
 }

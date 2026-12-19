@@ -1,51 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { spawn, spawnSync } from "node:child_process";
-import { once } from "node:events";
+import { spawnSync } from "node:child_process";
+import { startTestServer } from "./helpers/server.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 test("protected API validates persisted bearer sessions, refuses arbitrary tokens and revokes logout", async () => {
   const directory = await mkdtemp(join(tmpdir(), "logos-auth-api-"));
-  const probe = createServer();
-  probe.listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const port = probe.address().port;
-  await new Promise((resolve) => probe.close(resolve));
-  const base = "http://127.0.0.1:" + port;
-  const child = spawn(process.execPath, ["server/index.mjs"], {
-    env: {
-      ...process.env,
-      HOST: "127.0.0.1",
-      PORT: String(port),
-      LOGOS_DB_PATH: join(directory, "test.sqlite"),
-      LOGOS_READING_BUNDLE: join(directory, "no-private-content.json"),
-      LOGOS_AUTH_REQUIRED: "1",
-      PUBLIC_ORIGIN: "",
-      PAGES_ORIGIN: "https://frontend.test",
-      AI_API_KEY: "",
-    },
-    stdio: ["ignore", "ignore", "pipe"],
-  });
-  let stderr = "";
-  child.stderr.on("data", (chunk) => {
-    stderr += chunk;
-  });
+  let server;
   try {
-    let ready = false;
-    for (let i = 0; i < 100; i++) {
-      try {
-        if ((await fetch(base + "/api/health")).ok) {
-          ready = true;
-          break;
-        }
-      } catch {}
-      if (child.exitCode !== null) throw new Error(stderr);
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    }
-    assert.ok(ready);
+    server = await startTestServer(directory, {
+      LOGOS_AUTH_REQUIRED: "1",
+      PAGES_ORIGIN: "https://frontend.test",
+    });
+    const { base } = server;
     for (const path of [
       "workspace",
       "library",
@@ -125,10 +94,7 @@ test("protected API validates persisted bearer sessions, refuses arbitrary token
     assert.equal(logout.status, 200);
     assert.equal((await fetch(base + "/api/library", { headers })).status, 401);
   } finally {
-    if (child.exitCode === null) {
-      child.kill("SIGTERM");
-      await once(child, "exit");
-    }
+    await server?.stop();
     await rm(directory, { recursive: true, force: true });
   }
 });

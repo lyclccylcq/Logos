@@ -33,6 +33,8 @@ jobs:
         run: npm run build
         env:
           LOGOS_API_ORIGIN: ''
+      - name: Check the production image with temporary data
+        run: docker build --tag logos:ci .
       - name: Build Pages frontend
         run: npm run build
         env:

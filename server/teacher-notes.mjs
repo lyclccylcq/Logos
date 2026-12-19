@@ -1,3 +1,4 @@
+import { transaction } from "./storage/transaction.mjs";
 import { stageSize } from "../shared/teacher.mjs";
 
 // Resolve the account's connection for each synchronous operation. A connection
@@ -61,8 +62,7 @@ export function teacherNotes(personal) {
     },
     summarize(entries, content) {
       const db = database();
-      db.exec("BEGIN IMMEDIATE");
-      try {
+      return transaction(db, () => {
         const { lastInsertRowid } = db
           .prepare(
             "INSERT INTO teacher_summaries(createdAt,content) VALUES(?,?)",
@@ -75,12 +75,8 @@ export function teacherNotes(personal) {
           if (!assign.run(lastInsertRowid, item.id).changes)
             throw new Error("Stage already summarized");
         }
-        db.exec("COMMIT");
         return lastInsertRowid;
-      } catch (error) {
-        db.exec("ROLLBACK");
-        throw error;
-      }
+      });
     },
     page({ summaries, before, search }) {
       const db = database();

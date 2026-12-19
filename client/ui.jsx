@@ -128,8 +128,8 @@ export function Button({
   return (
     <button
       className={"button " + variant + " " + className}
-      disabled={busy || props.disabled}
       {...props}
+      disabled={busy || props.disabled}
     >
       {busy ? (
         <span className="spinner small" />

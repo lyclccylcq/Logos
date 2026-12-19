@@ -1,0 +1,127 @@
+/* Dialogs */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  background: #17171f66;
+  backdrop-filter: blur(3px);
+  z-index: 100;
+}
+.modal {
+  width: 470px;
+  max-width: 100%;
+  max-height: calc(100dvh - 60px);
+  overflow-y: auto;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--strong-border);
+  box-shadow: 0 20px 80px #0003;
+}
+.modal.wide {
+  width: 690px;
+}
+.modal > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.modal > header h2 {
+  font-size: 15px;
+}
+.modal-body {
+  padding: 24px;
+}
+.modal-body > p {
+  font-size: 14px;
+  line-height: 1.9;
+  margin-bottom: 14px;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 9px;
+  margin-top: 7px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.assessment-modal > h3 {
+  font-size: 16px;
+  line-height: 1.9;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 23px;
+}
+.global-search-input {
+  display: flex;
+  align-items: center;
+  padding: 15px 23px;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+.global-search-input input {
+  border: 0;
+  outline: 0;
+  flex: 1;
+  font-size: 14px;
+  padding-left: 0;
+}
+.global-search-input input:focus {
+  outline: 0;
+}
+.global-search-results {
+  padding: 8px 13px 17px;
+  max-height: 55vh;
+  overflow: auto;
+}
+.search-group-label {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 13px 10px 8px;
+}
+.global-search-results button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 11px;
+  border-radius: 5px;
+  width: 100%;
+}
+.global-search-results button:hover {
+  background: var(--subtle);
+}
+.global-search-results button > svg {
+  color: var(--muted);
+}
+.global-search-results button > div {
+  flex: 1;
+}
+.global-search-results strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+.global-search-results small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.search-modal-footer {
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 11px 24px;
+}

@@ -76,7 +76,22 @@ ssh -S "$PWD/data/deployment/evolve-ssh.sock" -O exit yukina@35.252.204.250
 
 ## 安装与更新
 
-先在本机执行 `npm run build`，再用 `node scripts/backup.mjs <新的备份路径>` 生成在线备份。备份包含当前学习记录、模型设置和已经保存的草稿。把 `dist/`、`server/`、`shared/`、`content/`、`scripts/backup.mjs` 和 `deploy/evolve/` 打包成 `app/` 目录，连同数据库备份和凭据文件，通过 SSH 上传到服务器上权限为 700 的临时目录。
+从已合并的提交准备发布包。在项目根目录运行 `npm ci` 和 `npm run build`，构建时留空 `LOGOS_API_ORIGIN`，让服务器直连入口使用同源 API。另建一个空的 `app/` 目录，按原路径放入下列文件。
+
+- `package.json`、`package-lock.json` 和刚生成的 `dist/`
+- `server/`、`shared/`、`content/`、`deploy/evolve/`
+- `scripts/backup.mjs` 和 `scripts/check-runtime.mjs`
+
+在这个 `app/` 目录内运行以下命令，生产依赖会装进这里的 `node_modules/`，一并上传。
+
+```sh
+npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+npm run check:runtime
+```
+
+首次迁入个人版数据时，在原工作区执行 `node scripts/backup.mjs <新的备份路径>`。通过 SSH 把发布包、初始数据库备份和凭据文件上传到权限为 700 的临时目录。备份和凭据放在 `app/` 外。已有多用户数据的服务按[多用户更新和备份说明](../multi-user.md)处理，保留主库旁的成员库和密钥。
+
+安装和更新都会在切换版本前以 `logos` 用户执行运行检查。检查使用临时数据库和本机随机端口。若提示 `check-runtime.mjs` 失败，先在待发布的 `app/` 里复查生产依赖和前端产物。
 
 首次安装由 `install.py` 下载官方 Node.js 24 Linux x64 运行时，并按官方 SHA-256 清单校验。运行时保存在 Logos 自己的目录中。安装器会导入初始数据库，生成独立环境文件，验证 systemd 和 Caddy 配置，启动服务并平滑重载 Caddy。原 Caddy 主配置会保存一份仅 root 可读的备份。
 

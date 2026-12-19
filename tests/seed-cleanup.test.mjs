@@ -5,6 +5,17 @@ import { initialWorkspace } from "../server/seed.mjs";
 import { learningStats } from "../shared/learning.mjs";
 import { migrateSeededActivity } from "../server/seed-cleanup.mjs";
 
+test("editing an initial card cannot change another account or a future workspace", () => {
+  const first = initialWorkspace();
+  const second = initialWorkspace();
+  const original = second.questions[0].checkpoints.length;
+  first.questions[0].checkpoints.push({ label: "private example" });
+  first.points.pop();
+  assert.equal(second.questions[0].checkpoints.length, original);
+  assert.equal(second.points.length, first.points.length + 1);
+  assert.deepEqual(initialWorkspace(), second);
+});
+
 test("new accounts have no activity, mastery, notes, bookmarks or synthetic completion", () => {
   const state = initialWorkspace();
   for (const key of ["attempts", "sessions", "views", "bookmarks"])

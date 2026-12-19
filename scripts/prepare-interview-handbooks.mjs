@@ -7,9 +7,9 @@ import {
   questions,
   cuts,
 } from "../content/reading-library/handbooks/plan.mjs";
-import { additionalSubjects } from "../server/community-library.mjs";
+import { additionalSubjects } from "../shared/contributions.mjs";
 import { combinedReadingCatalog } from "../server/reading-catalog.mjs";
-import { validateReadingBundle } from "../server/reading-library.mjs";
+import { validateReadingBundle } from "../server/reading-bundles.mjs";
 import { handbookId, verifyHandbooks } from "../server/handbooks.mjs";
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");

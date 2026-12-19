@@ -12,6 +12,12 @@ const words = (text) => {
     ]),
   ];
 };
+export function readingSubject(domainId) {
+  return (
+    { ai: "llm", messaging: "kafka", engineering: "git" }[domainId] || domainId
+  );
+}
+
 export function relatedReading(point, catalog, domainId) {
   const query = words(point.title);
   const score = (text) =>
@@ -65,8 +71,7 @@ export function relatedReading(point, catalog, domainId) {
       };
     }
   }
-  const mapped =
-    { ai: "llm", messaging: "kafka", engineering: "git" }[domainId] || domainId;
+  const mapped = readingSubject(domainId);
   const subjects = new Set(primary.map((row) => row.subjectId));
   if (mapped) subjects.add(mapped);
   const foundations = (catalog.foundations || [])

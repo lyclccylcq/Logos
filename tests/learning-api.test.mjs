@@ -1,0 +1,252 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { asUser, requestUser } from "../server/request-user.mjs";
+import { inFlight } from "../server/in-flight.mjs";
+import { readEvents } from "../shared/event-stream.mjs";
+import { startTestServer } from "./helpers/server.mjs";
+
+async function fixture(t, env) {
+  const directory = await mkdtemp(join(tmpdir(), "logos-learning-api-"));
+  const server = await startTestServer(directory, env);
+  t.after(async () => {
+    await server.stop();
+    await rm(directory, { force: true, recursive: true });
+  });
+  return function api(path, body, options = {}) {
+    return fetch(server.base + "/api/" + path, {
+      ...(body === undefined
+        ? {}
+        : {
+            method: "POST",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify(body),
+          }),
+      ...options,
+    });
+  };
+}
+
+async function result(response) {
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /^text\/event-stream/);
+  const events = await Array.fromAsync(readEvents(response.body));
+  const last = events.at(-1);
+  assert.equal(
+    last?.event,
+    "result",
+    last?.event === "error" ? last.data : "no result",
+  );
+  return JSON.parse(last.data);
+}
+
+test("request validation and stale actions leave the saved workspace unchanged", async (t) => {
+  const api = await fixture(t);
+  const before = await (await api("workspace")).json();
+  for (const [path, body, status] of [
+    ["action", null, 400],
+    ["action", [], 400],
+    [
+      "action",
+      { type: "mastery", id: before.points[0].id, value: "constructor" },
+      400,
+    ],
+    [
+      "action",
+      { type: "question-add", pointId: before.points[0].id, hints: false },
+      400,
+    ],
+    ["action", { type: "study-plan", version: 99, value: null }, 409],
+    ["interview/start", { mode: "toString", limit: 3 }, 400],
+    ["config", { baseUrl: [], model: "test" }, 400],
+    ["action", { value: "测".repeat(100_001) }, 413],
+  ]) {
+    const response = await api(path, body);
+    assert.equal(response.status, status, path);
+    assert.ok((await response.json()).message);
+  }
+  assert.equal(
+    (await api("action", {}, { headers: { "Content-Type": "text/plain" } }))
+      .status,
+    415,
+  );
+  assert.equal(
+    (await api("workspace", undefined, { method: "DELETE" })).status,
+    405,
+  );
+  assert.equal((await api("library/source/missing/extra")).status, 404);
+  assert.equal((await api("practice")).status, 405);
+  assert.equal((await api("library/section/missing", {})).status, 405);
+  assert.deepEqual(await (await api("workspace")).json(), before);
+});
+
+test("a practice retry reuses the saved result without clearing another draft", async (t) => {
+  const api = await fixture(t);
+  const questionId = (await (await api("workspace")).json()).questions[0].id;
+  const draft = { kind: "practice", targetId: questionId };
+  const body = {
+    questionId,
+    answer: "draft",
+    mark: "answered",
+    kind: "review",
+    requestId: "one",
+  };
+  assert.equal(
+    (await api("draft", { ...draft, version: 0, content: body.answer })).status,
+    200,
+  );
+  const submitted = await result(await api("practice", body));
+  assert.equal(submitted.attempt.kind, "review");
+  assert.equal(submitted.state.attempts.length, 1);
+  assert.equal(submitted.draft.version, 2);
+  assert.equal(submitted.draft.content, "");
+  const conflict = await api("draft", {
+    ...draft,
+    version: 1,
+    content: "stale",
+  });
+  assert.equal(conflict.status, 409);
+  assert.deepEqual((await conflict.json()).draft, submitted.draft);
+  await api("draft", { ...draft, version: 2, content: "a later edit" });
+  const retried = await (await api("practice", body)).json();
+  assert.equal(retried.draft.content, "a later edit");
+  assert.equal(retried.state.revision, submitted.state.revision);
+  assert.deepEqual(retried.attempt, submitted.attempt);
+  assert.equal(
+    (await api("practice", { ...body, answer: "other" })).status,
+    409,
+  );
+});
+
+test("interviews return assessments only after completion and keep the unfinished turn", async (t) => {
+  const api = await fixture(t);
+  const start = await (
+    await api("interview/start", { mode: "comprehensive", limit: 3 })
+  ).json();
+  const session = start.sessions[0];
+  const turn = session.turns[0];
+  const draft = { kind: "interview", targetId: session.id, turnId: turn.id };
+  const reply = {
+    sessionId: session.id,
+    turnId: turn.id,
+    answer: "first",
+    requestId: "reply",
+  };
+  await api("draft", { ...draft, version: 0, content: reply.answer });
+  const { state } = await result(await api("interview/respond", reply));
+  assert.equal(state.attempts.length, 0);
+  assert.equal(state.sessions[0].turns.length, 3);
+  for (const part of state.sessions[0].turns)
+    for (const key of [
+      "reference",
+      "checkpoints",
+      "followups",
+      "score",
+      "result",
+    ])
+      assert.equal(key in part, false, key);
+  const replay = await (await api("interview/respond", reply)).json();
+  assert.deepEqual(replay.state, state);
+  assert.equal(
+    (
+      await api("practice", {
+        ...reply,
+        questionId: turn.questionId,
+        mark: "answered",
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (await api("draft", { ...draft, version: 1, content: "late" })).status,
+    409,
+  );
+  const nextId = state.sessions[0].turns.at(-1).id;
+  await api("draft", {
+    ...draft,
+    turnId: nextId,
+    version: 0,
+    content: "unfinished",
+  });
+  const ended = await (await api("interview/end", { id: session.id })).json();
+  assert.equal(ended.sessions[0].endedDraft, "unfinished");
+  assert.equal(ended.sessions[0].status, "completed");
+  assert.equal(ended.attempts.length, 1);
+  assert.equal(ended.attempts[0].answer, "first");
+  assert.ok(ended.sessions[0].turns[1].result);
+});
+
+test(
+  "aborting a running assessment leaves the draft and never records partial model output",
+  { timeout: 30_000 },
+  async (t) => {
+    const provider = createServer((req, res) => {
+      req.resume();
+      res.writeHead(200, { "Content-Type": "text/event-stream" });
+      res.write('data: {"choices":[{"delta":{"content":"partial"}}]}\n\n');
+      res.on("close", () => provider.emit("cancelled"));
+    });
+    provider.listen(0, "127.0.0.1");
+    await once(provider, "listening");
+    t.after(() => {
+      provider.closeAllConnections();
+      provider.close();
+    });
+    const api = await fixture(t, {
+      AI_BASE_URL: "http://127.0.0.1:" + provider.address().port,
+      AI_API_KEY: "fixture",
+    });
+    const questionId = (await (await api("workspace")).json()).questions[0].id;
+    const body = {
+      questionId,
+      requestId: "cancel",
+      answer: "keep",
+      mark: "answered",
+    };
+    const draft = { kind: "practice", targetId: questionId };
+    await api("draft", { ...draft, content: body.answer, version: 0 });
+    const controller = new AbortController();
+    const response = await api("practice", body, { signal: controller.signal });
+    const frames = readEvents(response.body);
+    assert.equal((await frames.next()).value.event, "phase");
+    assert.equal((await frames.next()).value.event, "delta");
+    assert.equal((await api("practice", body)).status, 409);
+    const cancelled = once(provider, "cancelled", {
+      signal: AbortSignal.timeout(5000),
+    });
+    controller.abort();
+    await frames.return();
+    await cancelled;
+    assert.equal((await (await api("workspace")).json()).attempts.length, 0);
+    assert.equal(
+      (await (await api("draft?" + new URLSearchParams(draft))).json()).content,
+      "keep",
+    );
+  },
+);
+
+test("running tasks are scoped to both the signed-in user and the operation and release on error", async () => {
+  const busy = inFlight();
+  const held = Promise.withResolvers();
+  const run = (id, kind, work) =>
+    asUser({ id }, () => busy.run(kind, "same", "busy", work));
+  const first = run("alice", "answer", async () => {
+    await held.promise;
+    assert.equal(requestUser().id, "alice");
+    throw new Error("failed");
+  });
+  await assert.rejects(
+    run("alice", "answer", () => {}),
+    { status: 409 },
+  );
+  assert.equal(await run("bob", "answer", () => requestUser().id), "bob");
+  assert.equal(await run("alice", "summary", () => "ok"), "ok");
+  held.resolve();
+  await assert.rejects(first, /failed/);
+  assert.equal(await run("alice", "answer", () => "retry"), "retry");
+  assert.equal(requestUser(), null);
+});

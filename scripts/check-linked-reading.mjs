@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { validateReadingBundle } from "../server/reading-library.mjs";
+import { validateReadingBundle } from "../server/reading-bundles.mjs";
 import { linkedReadingCatalog as catalog } from "../server/reading-catalog.mjs";
 const bundle = JSON.parse(
   readFileSync(process.argv[2] || "data/library/linked-readings.json", "utf8"),

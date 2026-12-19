@@ -14,6 +14,7 @@ import time
 import urllib.request
 
 from public_ip import build_caddy_site, pages_origin_from_environment
+from release import stage_release
 
 
 def run(*args):
@@ -98,16 +99,7 @@ def main():
             raise RuntimeError("Full account backup failed; app version was not changed")
     (backup / "logos.sqlite").chmod(0o600)
     release = Path("/opt/logos/releases") / stamp
-    shutil.copytree(args.release, release)
-    for directory, dirs, files in os.walk(release):
-        Path(directory).chmod(0o755)
-        for name in files:
-            (Path(directory) / name).chmod(0o644)
-    run("/opt/logos/node/bin/node", "--check", str(release / "server/index.mjs"))
-    if multi_user:
-        checked = subprocess.run(["/opt/logos/node/bin/node", "--input-type=module", "-e", "await import('@mozilla/readability'); await import('linkedom'); await import('turndown'); await import('turndown-plugin-gfm');"], cwd=release, capture_output=True, timeout=30)
-        if checked.returncode:
-            raise RuntimeError("Release is missing production dependencies; prepare node_modules before deployment")
+    stage_release(args.release, release, "/opt/logos/node/bin/node")
     next_link = Path("/opt/logos/.current-next")
     try:
         write(fragment, site, "caddy", 0o640)

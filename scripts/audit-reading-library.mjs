@@ -17,7 +17,7 @@ import {
   androidReadingBundle,
   androidReadingCatalog,
 } from "../server/android-library.mjs";
-import { validateReadingBundle } from "../server/reading-library.mjs";
+import { validateReadingBundle } from "../server/reading-bundles.mjs";
 import { initialWorkspace } from "../server/seed.mjs";
 import { mergeKnowledgePack } from "../server/knowledge-import.mjs";
 import { repositoryKnowledgePack } from "../content/interview-2026-12/index.mjs";

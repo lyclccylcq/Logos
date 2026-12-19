@@ -18,32 +18,49 @@ const destination = resolve(
 if (source === destination)
   throw new Error("备份路径需要与正在使用的数据库不同。");
 
+async function copyDatabase(file, target) {
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    await backup(db, target);
+  } finally {
+    db.close();
+  }
+}
+
+// The list of members must belong to the snapshot, even if an account is
+// registered on the live server while the backup is running.
+function snapshotMembers(file) {
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const hasAccounts = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'")
+      .get();
+    return hasAccounts
+      ? db.prepare("SELECT id FROM users WHERE id!='owner'").all()
+      : null;
+  } finally {
+    db.close();
+  }
+}
+
 await mkdir(dirname(destination), { recursive: true });
 const handle = await open(destination, "wx", 0o600);
 await handle.close();
 
-let database;
-let sidecar;
+const sidecar = destination + ".accounts";
+let createdSidecar = false;
 try {
-  database = new DatabaseSync(source, { readOnly: true });
-  await backup(database, destination);
-  const hasAccounts = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'")
-    .get();
-  if (hasAccounts) {
-    sidecar = destination + ".accounts";
+  await copyDatabase(source, destination);
+  const users = snapshotMembers(destination);
+  if (users) {
     await mkdir(sidecar, { mode: 0o700 });
+    createdSidecar = true;
     const keyPath =
       process.env.LOGOS_SECRET_FILE || join(dirname(source), "ai-secret.key");
     await writeFile(join(sidecar, "ai-secret.key"), await readFile(keyPath), {
       flag: "wx",
       mode: 0o600,
     });
-    const snapshot = new DatabaseSync(destination, { readOnly: true });
-    const users = snapshot
-      .prepare("SELECT id FROM users WHERE id!='owner'")
-      .all();
-    snapshot.close();
     const files = [];
     await mkdir(join(sidecar, "users"), { mode: 0o700 });
     for (const user of users) {
@@ -59,13 +76,8 @@ try {
       const target = join(sidecar, "users", user.id + ".sqlite");
       const handle = await open(target, "wx", 0o600);
       await handle.close();
-      const db = new DatabaseSync(file, { readOnly: true });
-      try {
-        await backup(db, target);
-        files.push("users/" + user.id + ".sqlite");
-      } finally {
-        db.close();
-      }
+      await copyDatabase(file, target);
+      files.push("users/" + user.id + ".sqlite");
     }
     await writeFile(
       join(sidecar, "manifest.json"),
@@ -84,12 +96,10 @@ try {
   console.log(
     "数据库备份已生成 " +
       destination +
-      (sidecar ? "（含独立用户数据与密钥文件）" : ""),
+      (createdSidecar ? "（含独立用户数据与密钥文件）" : ""),
   );
 } catch (error) {
-  if (sidecar) await rm(sidecar, { recursive: true, force: true });
+  if (createdSidecar) await rm(sidecar, { recursive: true, force: true });
   await unlink(destination);
   throw error;
-} finally {
-  database?.close();
 }

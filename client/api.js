@@ -1,41 +1,16 @@
+import { browserSessions, validSession } from "./account/browserSessions.js";
+import { readEvents } from "../shared/event-stream.mjs";
+
 export const API_ORIGIN =
   typeof __LOGOS_API_ORIGIN__ === "string" ? __LOGOS_API_ORIGIN__ : "";
 let authentication = "";
 export const sessionKey = "logos:access-session:v1:" + API_ORIGIN;
-function loadSession() {
-  if (typeof window === "undefined") return null;
-  for (const name of ["localStorage", "sessionStorage"]) {
-    try {
-      const value = JSON.parse(window[name].getItem(sessionKey));
-      if (
-        /^[A-Za-z0-9_-]{43}$/.test(value?.token) &&
-        Number.isSafeInteger(value.expiresAt) &&
-        value.expiresAt > Date.now()
-      )
-        return value;
-      window[name].removeItem(sessionKey);
-    } catch {}
-  }
-  return null;
-}
-let accessSession = loadSession();
+const storage = browserSessions(sessionKey);
+let accessSession = storage.read();
 let switchingToken;
 function forgetSession() {
-  const token = accessSession?.token;
+  storage.clear(accessSession?.token);
   accessSession = null;
-  if (typeof window === "undefined") return;
-  for (const name of ["localStorage", "sessionStorage"]) {
-    try {
-      // A different tab can replace the shared token before its storage
-      // event arrives here. Do not delete that login on a late 401.
-      if (
-        token &&
-        JSON.parse(window[name].getItem(sessionKey))?.token !== token
-      )
-        continue;
-      window[name].removeItem(sessionKey);
-    } catch {}
-  }
 }
 export const hasSavedSession = () => Boolean(accessSession);
 
@@ -45,7 +20,7 @@ export const activeAccountId = () =>
 export const syncSavedSession = () => {
   const previous = accessSession?.token;
   authentication = "";
-  accessSession = loadSession();
+  accessSession = storage.read();
   return accessSession?.token !== previous;
 };
 export const canMigrateLegacyDraft = () =>
@@ -66,26 +41,10 @@ export async function authOptions() {
 function rememberSession(session, replacingToken) {
   if (accessSession?.token !== replacingToken)
     throw new Error("登录状态已变化，请重新确认当前账号。");
-  if (
-    !/^[A-Za-z0-9_-]{43}$/.test(session.token) ||
-    !Number.isSafeInteger(session.expiresAt) ||
-    session.expiresAt <= Date.now()
-  )
-    throw new Error("登录服务暂时不可用。");
+  if (!validSession(session)) throw new Error("登录服务暂时不可用。");
   authentication = "";
   accessSession = session;
-  try {
-    window.localStorage.setItem(sessionKey, JSON.stringify(session));
-  } catch {
-    try {
-      window.sessionStorage.setItem(sessionKey, JSON.stringify(session));
-    } catch {}
-    return session;
-  }
-  try {
-    if (window.sessionStorage !== window.localStorage)
-      window.sessionStorage.removeItem(sessionKey);
-  } catch {}
+  storage.save(session);
   return session;
 }
 export async function signIn(username, password) {
@@ -216,11 +175,17 @@ async function request(path, body, options = {}) {
 
 export async function api(path, body, options = {}) {
   const response = await request(path, body, options);
-  const value = await response
-    .json()
-    .catch(() => ({ message: "服务器返回了无法读取的内容。" }));
+  let value;
+  try {
+    value = await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    const unreadable = new Error("服务器返回了无法读取的内容。");
+    unreadable.status = response.status;
+    throw unreadable;
+  }
   if (!response.ok) {
-    const error = new Error(value.message || "请求失败，请重试。");
+    const error = new Error(value?.message || "请求失败，请重试。");
     error.status = response.status;
     error.data = value;
     throw error;
@@ -249,33 +214,12 @@ export async function stream(path, body, onEvent, signal) {
     onEvent("result", data);
     return;
   }
-  const decoder = new TextDecoder();
-  const reader = response.body.getReader();
-  let buffer = "";
-  let finished = false;
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let separator;
-    while ((separator = buffer.indexOf("\n\n")) !== -1) {
-      const block = buffer.slice(0, separator);
-      buffer = buffer.slice(separator + 2);
-      const lines = block.split("\n");
-      const event = lines
-        .find((line) => line.startsWith("event:"))
-        ?.slice(6)
-        .trim();
-      const data = lines
-        .filter((line) => line.startsWith("data:"))
-        .map((line) => line.slice(5).trim())
-        .join("\n");
-      if (!event || !data) continue;
-      const parsed = JSON.parse(data);
-      if (event === "error") throw new Error(parsed.message);
-      if (event === "result") finished = true;
-      onEvent(event, parsed);
-    }
+  for await (const { event, data } of readEvents(response.body)) {
+    if (!event || !data) continue;
+    const parsed = JSON.parse(data);
+    if (event === "error") throw new Error(parsed.message);
+    onEvent(event, parsed);
+    if (event === "result") return;
   }
-  if (!finished) throw new Error("连接中断，已保留输入内容。请重试。");
+  throw new Error("连接中断，已保留输入内容。请重试。");
 }

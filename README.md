@@ -23,7 +23,7 @@ SSH 隧道仍可作为备用入口。在项目目录运行 `sh scripts/connect-e
 需要 Node.js 24 或更新版本。
 
 ```sh
-npm install
+npm ci
 npm start
 ```
 
@@ -37,7 +37,9 @@ npm start
 
 ## AI 配置
 
-复制 <code>.env.example</code> 为 <code>.env</code>，在服务端填写 <code>AI_API_KEY</code>，并根据提供商配置 <code>AI_BASE_URL</code> 和 <code>AI_MODEL</code>。重新启动服务后生效。模型名称与接口地址也可在应用的「AI 配置」中保存，其优先级高于环境变量。
+个人版可将 `.env.example` 复制为 `.env`，填写 `AI_API_KEY`、`AI_BASE_URL` 和 `AI_MODEL`，再重启服务。「AI 配置」里保存的模型名称与接口地址优先于环境变量。
+
+受邀成员在「AI 配置」中填写自己的地址、模型和密钥。服务端按账号加密保存密钥。只有原管理员可以沿用服务器的环境密钥，具体规则见[多用户说明](deploy/multi-user.md)。
 
 接口需兼容 OpenAI Chat Completions，支持 SSE 流式返回和 JSON 对象输出。评估采用模型对语义的判断，反馈中的回答引用会核对是否来自用户实际原文。协议说明见 [OpenAI Chat Completions 文档](https://developers.openai.com/api/reference/resources/chat)。
 
@@ -57,7 +59,7 @@ npm start
 
 ## 核心功能
 
-- 管理员在「设置」中创建邀请链接。成员自行注册、修改昵称和密码，在「AI 配置」中管理自己的模型和密钥。[启用、迁移与备份说明](deploy/multi-user.md)
+- 管理员在「成员与邀请」中创建邀请链接。成员自行注册、修改昵称和密码，在「AI 配置」中管理自己的模型和密钥。[启用、迁移与备份说明](deploy/multi-user.md)
 - 「学习首页」显示今日任务、全库与分类进度、练习统计和最近 365 天的学习日志。点击方格可查看当天读完的章节和答题次数。即使没有计划，也能直接开始第一节未读课程。
 - 「学习计划」可指定分类、未读节数和 1–365 天的期限。基础课、原文章节和独立问答各算一节。创建时按资料库顺序固定篇目，跳过未就绪的来源。每天按北京时间更新，漏学的任务按剩余天数分摊，提前完成后可继续学习。调整计划会从当天重新选取未读章节，结束计划会保留个人进度和日志。
 - 「共建资料库」支持提交链接采集完整技术文章，也可撰写 Markdown 补充资料并手动选择分类和学习阶段。练习卡片中新添加的知识点和题目也对小组开放。
@@ -78,7 +80,7 @@ npm start
 
 Java 全文按用户确认的个人使用授权存放在私有后端，不随公开代码发布。新安装可直接读取 16 篇 AI 文章、8 篇 Android 原文、12 篇 Android 原创问答和基础课。Java、补充资料和归档配图的准备方法见 [资料库导入说明](content/reading-library/README.md)。
 
-服务默认仅监听 <code>127.0.0.1</code>，面向本机单用户。请求会检查 Host 和 Origin，独立前端仅允许明确配置的 Pages 来源访问 API。公网认证由 Caddy 验证。API 密钥只从服务端环境读取，浏览器收到的是配置状态。<code>.env</code>、数据库、依赖和构建输出均已加入 <code>.gitignore</code>。
+服务默认仅监听 `127.0.0.1`，面向本机单用户。请求会检查 Host 和 Origin，独立前端仅允许明确配置的 Pages 来源访问 API。邀请注册模式下，Caddy 转发请求，后端核验账号会话。配置接口只返回模型、地址和配置状态，不回传已保存的密钥。`.env`、数据库、依赖和构建输出均已加入 `.gitignore`。
 
 独立前端登录后使用后端签发的 30 天随机会话，刷新可恢复，退出会撤销。浏览器不持久化访问密码。学习记录继续保存在 SQLite。新账户从零开始，系统不注入示例答题或掌握状态。完整原文之外提供 [57 节基础课程](content/foundations/README.md)，按概念、示例、自检进入原文学习。
 
@@ -88,8 +90,10 @@ Google Cloud 在同一组织下使用 Shared Infrastructure、Evolve 和 Logos �
 
 ## 代码结构
 
-- <code>client/</code> 包含 React 页面、可复用界面组件和流式请求处理。
-- <code>server/</code> 包含本机 HTTP 服务、SQLite 存储、模型接口和初始内容。
-- <code>content/</code> 保存经过筛选的知识包、来源清单与校正记录；启动时事务导入，保留已有笔记、回答和个人修改。
-- <code>shared/learning.mjs</code> 包含掌握状态、复习间隔和搜索逻辑。
-- <code>scripts/build.mjs</code> 使用 esbuild 生成 <code>dist/</code>。
+从[重构记录](docs/refactoring.md)可以跟着一次练习提交，查到草稿、模型评估和 SQLite 写入的位置。
+
+- [client/app](client/app/) 管理页面、导航和工作区。阅读、练习、面试、答疑与管理台各有独立目录。
+- [server/app.mjs](server/app.mjs) 组装 HTTP 接口。[server/store.mjs](server/store.mjs) 打开数据库并初始化账号、资料和学习记录。
+- [shared](shared/) 放前后端共用的学习规则、资料分类、文本和事件流处理。
+- [content](content/) 保留公开资料、来源清单和校正记录。私有资料在后端单独导入。
+- [scripts](scripts/) 包含前端构建、资料校验、数据库备份和运行检查。

@@ -9,7 +9,7 @@ import {
   androidReadingBundle,
   androidReadingCatalog,
 } from "../server/android-library.mjs";
-import { validateReadingBundle } from "../server/reading-library.mjs";
+import { validateReadingBundle } from "../server/reading-bundles.mjs";
 
 const { values } = parseArgs({
   options: {

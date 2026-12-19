@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { validateReadingBundle } from "../server/reading-library.mjs";
+import { validateReadingBundle } from "../server/reading-bundles.mjs";
 import { baseReadingCatalog as catalog } from "../server/reading-catalog.mjs";
 const args = process.argv.slice(2),
   option = (key, fallback) =>

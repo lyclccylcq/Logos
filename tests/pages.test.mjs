@@ -1,52 +1,24 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
+import { startTestServer } from "./helpers/server.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:net";
 import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
 
 const pages = "https://lyclccylcq.github.io";
-let processHandle, directory, base;
+let server, directory, base;
 before(async () => {
   directory = await mkdtemp(join(tmpdir(), "logos-pages-test-"));
-  const probe = createServer();
-  probe.listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const port = probe.address().port;
-  await new Promise((resolve) => probe.close(resolve));
-  processHandle = spawn(process.execPath, ["server/index.mjs"], {
-    env: {
-      ...process.env,
-      HOST: "127.0.0.1",
-      PORT: String(port),
-      LOGOS_DB_PATH: join(directory, "test.sqlite"),
-      LOGOS_READING_BUNDLE: join(directory, "no-private-materials.json"),
-      PUBLIC_ORIGIN: "https://35.252.204.250",
-      PAGES_ORIGIN: pages,
-      AI_API_KEY: "",
-    },
-    stdio: ["ignore", "pipe", "pipe"],
+  server = await startTestServer(directory, {
+    PUBLIC_ORIGIN: "https://35.252.204.250",
+    PAGES_ORIGIN: pages,
   });
-  base = "http://127.0.0.1:" + port;
-  for (let attempt = 0; attempt < 100; attempt++) {
-    try {
-      const response = await fetch(base + "/api/health");
-      if (response.status === 200) return;
-    } catch {}
-    if (processHandle.exitCode !== null) throw new Error("Test server exited");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  throw new Error("Test server failed to start");
+  base = server.base;
 });
 after(async () => {
-  if (processHandle?.exitCode === null) {
-    processHandle.kill("SIGTERM");
-    await once(processHandle, "exit");
-  }
+  await server?.stop();
   if (directory) await rm(directory, { recursive: true, force: true });
 });
 
