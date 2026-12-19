@@ -1,5 +1,6 @@
 import { studyDay } from "../shared/study.mjs";
-import { additionalSubjects, communityLibrary } from "./community-library.mjs";
+import { contributionSubjects } from "../shared/contributions.mjs";
+import { communityLibrary } from "./community-library.mjs";
 import { storedHandbooks, withHandbooks } from "./handbooks.mjs";
 import { combinedReadingCatalog as readingCatalog } from "./reading-catalog.mjs";
 import { transaction } from "./storage/transaction.mjs";
@@ -82,7 +83,7 @@ export function readingStore(database, { personal = () => database } = {}) {
   return {
     hasSection: exists,
     classify: community.classify,
-    catalog({ preview = false } = {}) {
+    catalog({ preview = false, includeCategories = false } = {}) {
       const { catalog } = snapshot();
       const available = new Set(
         database
@@ -96,8 +97,8 @@ export function readingStore(database, { personal = () => database } = {}) {
           ...source,
           available: available.has(source.id),
         })),
-        ...(preview
-          ? { categories: [...readingCatalog.subjects, ...additionalSubjects] }
+        ...(preview || includeCategories
+          ? { categories: contributionSubjects(readingCatalog) }
           : {}),
         progress: preview
           ? []

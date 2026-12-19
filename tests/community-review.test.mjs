@@ -106,3 +106,110 @@ test("excluded originals stay inspectable, can be manually restored, are dedupli
   await submissions.close();
   db.close();
 });
+
+function submissionFixture(t, analyze) {
+  const database = new DatabaseSync(":memory:");
+  initializeReadingLibrary(database, { bundlePath: "" });
+  const actor = { id: "reader", username: "reviewer" };
+  const text =
+    "# Android\n\n## Input\n\n" +
+    "Example with full context. ".repeat(15) +
+    "\n\n## Output\n\nEnd.\n";
+  const submissions = submissionStore(database, readingCatalog, {
+    accounts: { byId: () => actor },
+    configured: () => true,
+    discover: async (url) => [{ url, fetchUrl: url }],
+    fetchDocument: async (url) => ({ url, contentType: "text/markdown", text }),
+    images: async () => ({ assets: [], missing: [] }),
+    analyze,
+  });
+  t.after(async () => {
+    await submissions.close();
+    database.close();
+  });
+  const job = submissions.create(actor, {
+    url: "https://example.com/android.md",
+    rightsConfirmed: true,
+  });
+  return {
+    actor,
+    submissions,
+    text,
+    library: readingStore(database),
+    detail: () => submissions.detail(actor, job.id),
+  };
+}
+
+test("invalid per-section decisions preserve the original for review across all Android stages", async (t) => {
+  const { actor, submissions, text, library, detail } = submissionFixture(
+    t,
+    async () => ({
+      technical: true,
+      reason: "fixture",
+      subjectId: "android",
+      stage: 2,
+      sections: [
+        { index: 0, stage: 1 },
+        { index: 0, stage: 3 },
+      ],
+    }),
+  );
+  const { categories, sources } = library.catalog({ includeCategories: true });
+  const android = categories.find((s) => s.id === "android");
+  assert.equal(android.stages.at(-1).id, 12);
+  assert.equal(new Set(categories.map((s) => s.id)).size, categories.length);
+  await submissions.runOnce();
+  const item = detail().items[0];
+  assert.equal(item.status, "needs_attention");
+  assert.match(item.reason, /未完整覆盖/);
+  assert.equal(library.catalog().sources.length, sources.length);
+  const review = { itemId: item.id, subjectId: android.id };
+  assert.throws(() => submissions.review(actor, { ...review, stage: 13 }), {
+    status: 400,
+  });
+  submissions.review(actor, { ...review, stage: 12 });
+  await submissions.runOnce();
+  const document = library.document(detail().items[0].sourceId);
+  assert.deepEqual(
+    document.sections.map((part) => part.stage),
+    [12, 12],
+  );
+  assert.equal(document.sections.map((part) => part.markdown).join(""), text);
+  const manuscript = {
+    title: "A note",
+    markdown: "Personal example",
+    subjectId: android.id,
+    rightsConfirmed: true,
+  };
+  assert.throws(
+    () => submissions.manuscript(actor, { ...manuscript, stage: 13 }),
+    { status: 400 },
+  );
+  const published = submissions.manuscript(actor, { ...manuscript, stage: 12 });
+  assert.equal(library.section(published.firstId).stage, 12);
+});
+
+test("stopping a worker mid-analysis requeues the original without recording an error", async (t) => {
+  const started = Promise.withResolvers();
+  const { submissions, actor, text, detail } = submissionFixture(
+    t,
+    (_, signal) => {
+      started.resolve();
+      return new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        }),
+      );
+    },
+  );
+  const work = submissions.runOnce();
+  await started.promise;
+  await submissions.close();
+  await work;
+  const job = detail();
+  assert.equal(job.status, "queued");
+  const [item] = job.items;
+  assert.equal(item.status, "queued");
+  assert.equal(item.reason, "");
+  assert.equal(submissions.preview(actor, item.id).body.markdown, text);
+});

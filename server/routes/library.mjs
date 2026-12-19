@@ -15,7 +15,10 @@ export function libraryRoutes(
   { library, readWorkspace, accounts },
 ) {
   get("library", "shared", ({ user }) =>
-    library.catalog({ preview: user?.role === "admin" }),
+    library.catalog({
+      preview: user?.role === "admin",
+      includeCategories: Boolean(accounts),
+    }),
   );
   get("library/search", "shared", ({ query }) =>
     library.search(

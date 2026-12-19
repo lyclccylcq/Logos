@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { contributionSubjects } from "../shared/contributions.mjs";
+import ClassificationFields from "./contributions/ClassificationFields.jsx";
+import { useSubmissions } from "./contributions/useSubmissions.js";
 import { api } from "./api.js";
 import { useWorkspace, navigate } from "./context.jsx";
 import { Button, Field, ErrorNotice, Modal } from "./ui.jsx";
@@ -15,14 +18,6 @@ const labels = {
   duplicate: "已有相同来源",
   excluded: "已排除",
 };
-const extra = [
-  ["os", "操作系统"],
-  ["networks", "计算机网络"],
-  ["database", "关系数据库"],
-  ["android", "Android 开发"],
-  ["algorithms", "数据结构与算法"],
-  ["engineering", "设计模式与工程质量"],
-];
 export default function Contributions() {
   const { config, notify } = useWorkspace();
   const [writing, setWriting] = useState(false),
@@ -31,39 +26,24 @@ export default function Contributions() {
   const [category, setCategory] = useState("java"),
     [level, setLevel] = useState(1);
   const [url, setUrl] = useState(""),
-    [rights, setRights] = useState(false),
-    [jobs, setJobs] = useState([]),
-    [catalog, setCatalog] = useState(null);
+    [rights, setRights] = useState(false);
+  const {
+    jobs,
+    catalog,
+    refresh,
+    error: loadError,
+  } = useSubmissions(config.multiUser);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [preview, setPreview] = useState(null),
     [subject, setSubject] = useState("java"),
     [stage, setStage] = useState(1);
-  async function refresh() {
-    const [j, c] = await Promise.all([api("submissions"), api("library")]);
-    setJobs(j);
-    setCatalog(c);
-  }
-  useEffect(() => {
-    if (!config.multiUser) return;
-    let active = true;
-    const tick = () =>
-      refresh().catch((e) => {
-        if (active) setError(e.message);
-      });
-    tick();
-    const timer = setInterval(tick, 4000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [config.multiUser]);
   async function act(callback) {
     setBusy(true);
     setError("");
     try {
       await callback();
-      await refresh();
+      refresh();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -77,12 +57,7 @@ export default function Contributions() {
         <p>当前服务器尚未启用多用户采集功能。</p>
       </div>
     );
-  const subjects = [
-    ...(catalog?.subjects || []),
-    ...extra
-      .filter(([id]) => !catalog?.subjects.some((s) => s.id === id))
-      .map(([id, title]) => ({ id, title })),
-  ];
+  const subjects = catalog ? contributionSubjects(catalog) : [];
   return (
     <div className="page contributions-page">
       <div className="page-heading">
@@ -156,42 +131,14 @@ export default function Contributions() {
                 />
               </Field>
               <div className="study-fields">
-                <Field label="知识分类">
-                  <select
-                    value={category}
-                    onChange={(e) => {
-                      setCategory(e.target.value);
-                      setLevel(1);
-                    }}
-                  >
-                    {subjects.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.title}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="学习阶段">
-                  <select
-                    value={level}
-                    onChange={(e) => setLevel(Number(e.target.value))}
-                  >
-                    {(
-                      subjects.find((s) => s.id === category)?.stages ||
-                      [
-                        "概念入门",
-                        "基本原理",
-                        "关键机制",
-                        "实战与排查",
-                        "实现与边界",
-                      ].map((title, i) => ({ id: i + 1, title }))
-                    ).map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.id} · {s.title}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <ClassificationFields
+                  label="知识分类"
+                  subjects={subjects}
+                  subjectId={category}
+                  stage={level}
+                  onSubject={setCategory}
+                  onStage={setLevel}
+                />
               </div>
               <Field
                 label="正文"
@@ -253,12 +200,17 @@ export default function Contributions() {
             />
             我确认有权将此内容在受邀小组内共享。
           </label>
-          <Button type="submit" variant="primary" busy={busy}>
+          <Button
+            type="submit"
+            variant="primary"
+            busy={busy}
+            disabled={writing && !subjects.length}
+          >
             {writing ? "发布到共享库" : "提交并采集"}
           </Button>
         </form>
       </section>
-      <ErrorNotice message={error} />
+      <ErrorNotice message={error || loadError} />
       {catalog?.sources.some((s) => s.submittedBy) && (
         <section className="panel settings-section">
           <h2>小组补充资料</h2>
@@ -367,46 +319,19 @@ export default function Contributions() {
                     <p>
                       确认是可共享的技术材料后，可以纠正自动排除或分类失败。
                     </p>
-                    <Field label="知识领域">
-                      <select
-                        value={subject}
-                        onChange={(e) => {
-                          setSubject(e.target.value);
-                          setStage(1);
-                        }}
-                      >
-                        {subjects.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.title}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field label="学习阶段">
-                      <select
-                        value={stage}
-                        onChange={(e) => setStage(Number(e.target.value))}
-                      >
-                        {[
-                          "概念入门",
-                          "基本原理",
-                          "关键机制",
-                          "实战与排查",
-                          "实现与边界",
-                        ]
-                          .slice(
-                            0,
-                            subjects.find((s) => s.id === subject)?.stages
-                              ?.length || 5,
-                          )
-                          .map((title, i) => (
-                            <option value={i + 1} key={title}>
-                              {title}
-                            </option>
-                          ))}
-                      </select>
-                    </Field>
-                    <Button type="submit" busy={busy}>
+                    <ClassificationFields
+                      label="知识领域"
+                      subjects={subjects}
+                      subjectId={subject}
+                      stage={stage}
+                      onSubject={setSubject}
+                      onStage={setStage}
+                    />
+                    <Button
+                      type="submit"
+                      busy={busy}
+                      disabled={!subjects.length}
+                    >
                       按此分类加入共享库
                     </Button>
                   </form>
