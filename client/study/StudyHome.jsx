@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "./api.js";
-import { navigate, useWorkspace } from "./context.jsx";
-import { Button, ErrorNotice, Icon } from "./ui.jsx";
-import { planStatus, studyDay } from "../shared/study.mjs";
+import { api } from "../api.js";
+import { navigate, useWorkspace } from "../context.jsx";
+import { Button, ErrorNotice, Icon } from "../ui.jsx";
+import { planStatus, studyDay } from "../../shared/study.mjs";
 import StudyPlan, { learn, LessonList } from "./StudyPlan.jsx";
-import StudyLog, { calendarDate } from "./StudyLog.jsx";
+import StudyLog from "./StudyLog.jsx";
+import { calendarDate } from "./calendarDate.js";
 
 function Today({ data, status, remaining }) {
   const next = status?.unread[0] || remaining[0];

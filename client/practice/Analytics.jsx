@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useWorkspace, navigate } from "./context.jsx";
+import { useWorkspace, navigate } from "../context.jsx";
 import {
   Badge,
   Button,
@@ -10,8 +10,8 @@ import {
   SectionTitle,
   Empty,
   timeAgo,
-} from "./ui.jsx";
-import { STAGES } from "../shared/learning.mjs";
+} from "../ui.jsx";
+import { STAGES } from "../../shared/learning.mjs";
 
 export default function Analytics() {
   const { state, stats, showAssessment } = useWorkspace();

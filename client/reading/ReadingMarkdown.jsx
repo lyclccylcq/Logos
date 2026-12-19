@@ -3,13 +3,13 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
-import { readingImage } from "./api.js";
-import { navigate, useWorkspace } from "./context.jsx";
+import { readingImage } from "../api.js";
+import { navigate, useWorkspace } from "../context.jsx";
 import {
   imageUrl,
   readingMarkdown,
   headingSlug,
-} from "../shared/reading-markdown.mjs";
+} from "../../shared/reading-markdown.mjs";
 
 const nodeText = (node) =>
   node.value || (node.children || []).map(nodeText).join("");

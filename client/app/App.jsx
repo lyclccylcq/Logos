@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WorkspaceContext, useWorkspace } from "../context.jsx";
-import { AccountDialog } from "../AccountMenu.jsx";
+import { AccountDialog } from "../account/AccountMenu.jsx";
 import { learningStats } from "../../shared/learning.mjs";
 import { Icon, ErrorNotice, Modal } from "../ui.jsx";
 import { Feedback } from "../answers/Feedback.jsx";
-import Teacher from "../Teacher.jsx";
-import { useTeacherReview } from "../TeacherNotes.jsx";
+import Teacher from "../teacher/Teacher.jsx";
+import { useTeacherReview } from "../teacher/useTeacherReview.js";
 import Shell from "./Shell.jsx";
 import { Page, useRoute } from "./pages.jsx";
 import { useWorkspaceState } from "./useWorkspaceState.js";

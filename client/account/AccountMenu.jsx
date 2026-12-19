@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { API_ORIGIN } from "./api.js";
-import { useWorkspace } from "./context.jsx";
-import { Button, ErrorNotice, Field, Icon, Modal } from "./ui.jsx";
+import { API_ORIGIN } from "../api.js";
+import { useWorkspace } from "../context.jsx";
+import { Button, ErrorNotice, Field, Icon, Modal } from "../ui.jsx";
 
 export function AccountActions({ onSelect, disabled }) {
   const { config, openAccountDialog } = useWorkspace();

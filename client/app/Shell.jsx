@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { navigate, useWorkspace } from "../context.jsx";
-import AccountMenu from "../AccountMenu.jsx";
+import AccountMenu from "../account/AccountMenu.jsx";
 import { Icon } from "../ui.jsx";
 import Search from "./Search.jsx";
 

@@ -1,6 +1,6 @@
 import { navigate } from "../context.jsx";
 import { Icon, Button, Empty, ErrorNotice } from "../ui.jsx";
-import { characters, subjectPath } from "./format.js";
+import { characters, subjectUrl } from "./format.js";
 import {
   SourceCollection,
   SeriesCollection,
@@ -73,7 +73,7 @@ export default function Catalog({
       <div className="reading-view-tabs">
         <button
           className={view === "path" ? "active" : ""}
-          onClick={() => navigate(subjectPath(subject.id))}
+          onClick={() => navigate(subjectUrl(subject.id))}
         >
           按学习路径
         </button>
@@ -99,7 +99,7 @@ export default function Catalog({
       {view === "path" && (
         <div className="reading-series-shortcuts" aria-label="专题直达">
           {catalog.subjects.some((s) => s.id === "android") && (
-            <Button onClick={() => navigate(subjectPath("android"))}>
+            <Button onClick={() => navigate(subjectUrl("android"))}>
               Android · 从基础开始
             </Button>
           )}
@@ -130,7 +130,7 @@ export default function Catalog({
               <select
                 aria-label="选择知识领域"
                 value={subject.id}
-                onChange={(e) => navigate(subjectPath(e.target.value))}
+                onChange={(e) => navigate(subjectUrl(e.target.value))}
               >
                 {catalog.subjects.map((s) => (
                   <option value={s.id} key={s.id}>
@@ -144,7 +144,7 @@ export default function Catalog({
                 <button
                   key={s.id}
                   className={s.id === subject.id ? "active" : ""}
-                  onClick={() => navigate(subjectPath(s.id))}
+                  onClick={() => navigate(subjectUrl(s.id))}
                 >
                   <span>{s.title}</span>
                   <small>
@@ -165,7 +165,7 @@ export default function Catalog({
                 <div className="reading-prerequisites">
                   <span>建议先读</span>
                   {subject.prerequisites.map((id) => (
-                    <button key={id} onClick={() => navigate(subjectPath(id))}>
+                    <button key={id} onClick={() => navigate(subjectUrl(id))}>
                       {catalog.subjects.find((s) => s.id === id).title} ↗
                     </button>
                   ))}

@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readEvents } from "../shared/event-stream.mjs";
-import { stream } from "../client/api.js";
+import { api, stream } from "../client/api.js";
 import { AIError, streamCompletion } from "../server/ai/completion.mjs";
 
 const encoder = new TextEncoder();
+
+test("unreadable successful HTTP responses are never treated as saved records", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("<html>unavailable</html>"),
+  );
+  await assert.rejects(api("action", {}), /无法读取/);
+});
 const mockConfig = {
   baseUrl: "https://fixture.invalid",
   model: "fixture",

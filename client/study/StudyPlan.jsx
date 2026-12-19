@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { navigate, useWorkspace } from "./context.jsx";
-import { Button, Field, ErrorNotice, Icon, Modal } from "./ui.jsx";
-import { candidates, dailyGoal, shiftDay, forecast } from "../shared/study.mjs";
-import { calendarDate } from "./StudyLog.jsx";
+import { navigate, useWorkspace } from "../context.jsx";
+import { Button, Field, ErrorNotice, Icon, Modal } from "../ui.jsx";
+import { candidates, dailyGoal, shiftDay, forecast } from "../../shared/study.mjs";
+import { calendarDate } from "./calendarDate.js";
 
 export function learn(id) {
   navigate("library/" + id + "?study=1");

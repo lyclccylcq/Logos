@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { navigate } from "./context.jsx";
-import { Icon } from "./ui.jsx";
-import { studyCalendar } from "../shared/study.mjs";
+import { navigate } from "../context.jsx";
+import { Icon } from "../ui.jsx";
+import { studyCalendar } from "../../shared/study.mjs";
 
-export function calendarDate(day, weekday = false) {
-  return new Date(day).toLocaleDateString("zh-CN", {
-    timeZone: "UTC",
-    month: "long",
-    day: "numeric",
-    ...(weekday ? { weekday: "long" } : {}),
-  });
-}
+import { calendarDate } from "./calendarDate.js";
 const describe = (d) =>
   d.day +
   " · " +

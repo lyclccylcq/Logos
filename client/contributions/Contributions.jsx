@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { contributionSubjects } from "../shared/contributions.mjs";
-import ClassificationFields from "./contributions/ClassificationFields.jsx";
-import { useSubmissions } from "./contributions/useSubmissions.js";
-import { api } from "./api.js";
-import { useWorkspace, navigate } from "./context.jsx";
-import { Button, Field, ErrorNotice, Modal } from "./ui.jsx";
-import ReadingMarkdown from "./ReadingMarkdown.jsx";
+import { contributionSubjects } from "../../shared/contributions.mjs";
+import ClassificationFields from "./ClassificationFields.jsx";
+import { useSubmissions } from "./useSubmissions.js";
+import { api } from "../api.js";
+import { useWorkspace, navigate } from "../context.jsx";
+import { Button, Field, ErrorNotice, Modal } from "../ui.jsx";
+import ReadingMarkdown from "../reading/ReadingMarkdown.jsx";
 const labels = {
   queued: "排队中",
   fetching: "采集清单与正文",

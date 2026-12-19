@@ -1,15 +1,15 @@
-import AdminConsole, { adminMenu } from "../AdminConsole.jsx";
-import Contributions from "../Contributions.jsx";
+import AdminConsole, { adminMenu } from "../admin/Console.jsx";
+import Contributions from "../contributions/Contributions.jsx";
 import { useEffect, useState } from "react";
-import Dashboard from "../Dashboard.jsx";
-import Library from "../Library.jsx";
+import Dashboard from "../practice/Dashboard.jsx";
+import Library from "../reading/Library.jsx";
 import Practice from "../practice/Practice.jsx";
 import { Review, Mistakes } from "../practice/Review.jsx";
 import Interview from "../interview/Interview.jsx";
-import Analytics from "../Analytics.jsx";
-import Settings from "../Settings.jsx";
-import StudyHome from "../StudyHome.jsx";
-import TeacherNotes from "../TeacherNotes.jsx";
+import Analytics from "../practice/Analytics.jsx";
+import Settings from "../account/Settings.jsx";
+import StudyHome from "../study/StudyHome.jsx";
+import TeacherNotes from "../teacher/TeacherNotes.jsx";
 
 const studyMenu = [
   ["home", "学习首页", "home", () => <StudyHome />],

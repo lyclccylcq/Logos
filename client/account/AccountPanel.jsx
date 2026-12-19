@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { api } from "./api.js";
-import { useWorkspace } from "./context.jsx";
-import { Button, Field, ErrorNotice } from "./ui.jsx";
+import { api } from "../api.js";
+import { useWorkspace } from "../context.jsx";
+import { Button, Field, ErrorNotice } from "../ui.jsx";
 import { AccountActions } from "./AccountMenu.jsx";
 export default function AccountPanel() {
   const { config, state, action, notify, onLogout } = useWorkspace();

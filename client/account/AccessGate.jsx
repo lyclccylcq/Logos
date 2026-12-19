@@ -11,8 +11,8 @@ import {
   signOut,
   switchAccount,
   syncSavedSession,
-} from "./api.js";
-import { Button, Field } from "./ui.jsx";
+} from "../api.js";
+import { Button, Field } from "../ui.jsx";
 function invitedCode() {
   const [path, query] = window.location.hash.split("?");
   return path === "#/join"

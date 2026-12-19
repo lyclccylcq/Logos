@@ -1,8 +1,8 @@
 import AccountPanel from "./AccountPanel.jsx";
 import { useState } from "react";
-import { useWorkspace } from "./context.jsx";
-import { api } from "./api.js";
-import { Button, Icon, Field, ErrorNotice, Modal, Badge } from "./ui.jsx";
+import { useWorkspace } from "../context.jsx";
+import { api } from "../api.js";
+import { Button, Icon, Field, ErrorNotice, Modal, Badge } from "../ui.jsx";
 
 export default function Settings({ ai = false }) {
   const { state, config, setConfig, action, notify } = useWorkspace();

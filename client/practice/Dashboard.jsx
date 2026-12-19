@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useWorkspace, navigate } from "./context.jsx";
+import { useWorkspace, navigate } from "../context.jsx";
 import {
   Icon,
   Button,
@@ -10,7 +10,7 @@ import {
   Source,
   timeAgo,
   Empty,
-} from "./ui.jsx";
+} from "../ui.jsx";
 
 function Readiness({ value, count, total }) {
   const radius = 51;

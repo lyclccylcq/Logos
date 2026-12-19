@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { api } from "./api.js";
-import { navigate, useWorkspace } from "./context.jsx";
-import { Button, ErrorNotice } from "./ui.jsx";
-import CardLibrary from "./cards/CardLibrary.jsx";
-import { relatedReading, readingSubject } from "../shared/reading-entry.mjs";
-import { subjectPath } from "./reading/format.js";
-import Catalog from "./reading/Catalog.jsx";
-import { Reader } from "./reading/Reader.jsx";
+import { api } from "../api.js";
+import { navigate, useWorkspace } from "../context.jsx";
+import { Button, ErrorNotice } from "../ui.jsx";
+import CardLibrary from "../cards/CardLibrary.jsx";
+import { relatedReading, readingSubject } from "../../shared/reading-entry.mjs";
+import { subjectUrl } from "./format.js";
+import Catalog from "./Catalog.jsx";
+import { Reader } from "./Reader.jsx";
 
 function ReadingRedirect({ id }) {
   useEffect(() => navigate("library/" + id), [id]);
@@ -84,7 +84,7 @@ export default function Library({ pointId, query }) {
             onClick={() =>
               navigate(
                 point
-                  ? subjectPath(readingSubject(domainId) || "java")
+                  ? subjectUrl(readingSubject(domainId) || "java")
                   : "library",
               )
             }

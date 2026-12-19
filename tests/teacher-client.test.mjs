@@ -61,8 +61,9 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
   const { ui, window, find, until } = await mountClient(
     t,
     `
-        import Teacher from "./client/Teacher.jsx";
-        import TeacherNotes, { useTeacherReview } from "./client/TeacherNotes.jsx";
+        import Teacher from "./client/teacher/Teacher.jsx";
+        import { useTeacherReview } from "./client/teacher/useTeacherReview.js";
+        import TeacherNotes from "./client/teacher/TeacherNotes.jsx";
         const context = {
           config: {configured:true}, state: {preferences: {depth:"standard"}},
           stats: { index:{points:new Map()} }, notify() {}
@@ -124,4 +125,53 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
   find(".tabs button:first-child").click();
   await until(() => find(".teacher-record:not(.linked)"));
   assert.equal(find(".teacher-summary"), null);
+});
+
+test("a slow lesson history cannot displace new answers or carry them to another chapter", async (t) => {
+  const initial = Promise.withResolvers();
+  let sequence = 10;
+  const { ui, until } = await mountClient(
+    t,
+    `
+    import { useConversation } from "./client/teacher/useConversation.js";
+    const context = {state:{preferences:{depth:"standard"}}, config:{configured:true}};
+    const review = { refresh() {} };
+    let view;
+    function Conversation({target}) {
+      view = useConversation({kind:"section", target}, true, review);
+      return null;
+    }
+    export const read = () => view;
+    export const render = target => flushSync(() => root.render(
+      <WorkspaceContext.Provider value={context}><Conversation target={target}/></WorkspaceContext.Provider>
+    ));
+  `,
+    async (path, options) => {
+      if (path.startsWith("/api/teacher/thread?"))
+        return path.endsWith("target=first")
+          ? initial.promise
+          : Response.json([]);
+      assert.equal(path, "/api/teacher/ask");
+      return Response.json({
+        entry: { id: ++sequence, question: JSON.parse(options.body).question },
+        pending: 0,
+      });
+    },
+  );
+  ui.render("first");
+  await ui.read().send("one");
+  await until(() => ui.read().entries?.length === 1);
+  await ui.read().send("two");
+  await until(() => ui.read().entries?.length === 2);
+  initial.resolve(
+    Response.json([{ id: 9 }, { id: 10 }, { id: 11, question: "one" }]),
+  );
+  await until(() => ui.read().entries?.length === 4);
+  assert.deepEqual(
+    ui.read().entries.map((entry) => entry.id),
+    [9, 10, 11, 12],
+  );
+  ui.render("second");
+  await until(() => ui.read().entries);
+  assert.deepEqual(ui.read().entries, []);
 });

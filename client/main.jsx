@@ -1,12 +1,12 @@
 import "katex/dist/katex.min.css";
-import "./reading.css";
+import "./reading/reading.css";
 import "./styles.css";
-import "./study.css";
-import "./admin.css";
-import "./teacher.css";
+import "./study/study.css";
+import "./admin/admin.css";
+import "./teacher/teacher.css";
 import { Component } from "react";
 import { createRoot } from "react-dom/client";
-import AccessGate from "./AccessGate.jsx";
+import AccessGate from "./account/AccessGate.jsx";
 import { Button, Empty } from "./ui.jsx";
 import App from "./app/App.jsx";
 

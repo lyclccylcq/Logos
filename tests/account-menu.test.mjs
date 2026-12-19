@@ -6,8 +6,8 @@ test("members and admins have visible account actions in the header and settings
   const { ui, find } = await mountClient(
     t,
     `
-        import AccountMenu from "./client/AccountMenu.jsx";
-        import AccountPanel from "./client/AccountPanel.jsx";
+        import AccountMenu from "./client/account/AccountMenu.jsx";
+        import AccountPanel from "./client/account/AccountPanel.jsx";
         export const render = (value) => flushSync(() => root.render(
           <WorkspaceContext.Provider value={value}>
             <AccountMenu initial="L" />

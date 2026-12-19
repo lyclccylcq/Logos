@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { navigate } from "../context.jsx";
 import { Icon, Button, ErrorNotice } from "../ui.jsx";
-import ReadingMarkdown from "../ReadingMarkdown.jsx";
+import ReadingMarkdown from "./ReadingMarkdown.jsx";
 import {
   markdownHeadings,
   sectionMarkdown,
 } from "../../shared/reading-markdown.mjs";
 import { studyCatalog, planStatus } from "../../shared/study.mjs";
-import { characters, subjectPath } from "./format.js";
+import { characters, subjectUrl } from "./format.js";
 import NoteEditor from "./NoteEditor.jsx";
 
 function originalLink(source, section) {
@@ -235,7 +235,7 @@ export function Reader({
         </button>
         <span>/</span>
         {subject ? (
-          <button onClick={() => navigate(subjectPath(subject.id))}>
+          <button onClick={() => navigate(subjectUrl(subject.id))}>
             {subject.title}
           </button>
         ) : (
@@ -348,7 +348,7 @@ export function Reader({
             <div>
               前置领域：
               {subject.prerequisites.map((id) => (
-                <button key={id} onClick={() => navigate(subjectPath(id))}>
+                <button key={id} onClick={() => navigate(subjectUrl(id))}>
                   {catalog.subjects.find((s) => s.id === id).title}
                 </button>
               ))}
