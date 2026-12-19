@@ -1,3 +1,4 @@
+import { InputError, requireValue, textValue, record } from "./input.mjs";
 import {
   multiUser,
   asUser,
@@ -18,35 +19,13 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
 import { randomUUID } from "node:crypto";
-import {
-  readWorkspace,
-  mutateWorkspace,
-  mutateAction,
-  readConfig,
-  saveConfig,
-  readDraft,
-  saveDraft,
-  clearSubmittedDraft,
-  DraftConflict,
-  databaseReady,
-  closeDatabase,
-  library,
-  teacher,
-  accessSessions,
-  accounts,
-  sharedDatabase,
-} from "./store.mjs";
+import { openStore } from "./store.mjs";
+import { DraftConflict, ReadingConflict } from "./storage/versioned-text.mjs";
 import { removeSeededActivity } from "./seed-cleanup.mjs";
-import { ReadingConflict } from "./reading-library.mjs";
-import {
-  AIError,
-  evaluateAnswer,
-  tutorReply,
-  answerTeacher,
-  summarizeTeacher,
-  nextInterviewQuestion,
-  analyzeSource,
-} from "./ai.mjs";
+import { AIError } from "./ai/completion.mjs";
+import { evaluateAnswer, nextInterviewQuestion } from "./ai/assessment.mjs";
+import { tutorReply, answerTeacher, summarizeTeacher } from "./ai/teacher.mjs";
+import { analyzeSource } from "./ai/classification.mjs";
 import {
   learningStats,
   STAGES,
@@ -89,6 +68,23 @@ if (process.env.PAGES_ORIGIN) {
 const expectedHosts = new Set(
   [...origins].map((origin) => new URL(origin).host),
 );
+const {
+  readWorkspace,
+  mutateWorkspace,
+  mutateAction,
+  readConfig,
+  saveConfig,
+  aiCredentials,
+  readDraft,
+  saveDraft,
+  ready: databaseReady,
+  close: closeDatabase,
+  library,
+  teacher,
+  accessSessions,
+  accounts,
+  sharedDatabase,
+} = openStore();
 const busyKeys = new Set();
 const busy = {
   has: (key) => busyKeys.has((requestUser()?.id || "legacy") + ":" + key),
@@ -99,21 +95,11 @@ const submissions = multiUser
   ? submissionStore(sharedDatabase, readingCatalog, {
       accounts,
       configured: () => readConfig().configured,
-      analyze: analyzeSource,
+      analyze: (input, signal) => analyzeSource(aiCredentials(), input, signal),
     })
   : null;
 submissions?.start();
 
-class InputError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
-
-function requireValue(condition, message, status) {
-  if (!condition) throw new InputError(message, status);
-}
 function limitAuthentication(username) {
   accounts.rateLimit(
     "auth:" +
@@ -123,21 +109,6 @@ function limitAuthentication(username) {
         .slice(0, 40),
   );
 }
-function textValue(value, label, max = 10_000, optional = false) {
-  requireValue(
-    typeof value === "string" &&
-      value.length <= max &&
-      (optional || value.trim().length > 0),
-    label + "内容无效或超出长度限制。",
-  );
-  return value;
-}
-function record(records, id, label = "内容") {
-  const item = records.find((entry) => entry.id === id);
-  requireValue(item, label + "不存在，请刷新后重试。", 404);
-  return item;
-}
-
 function draftId(
   { kind, targetId, turnId },
   state = readWorkspace(),
@@ -577,6 +548,7 @@ async function askTeacher(body, response) {
       emit("status", { text: "正在思考…" });
       const history = teacher.thread(kind, target, 4);
       const answer = await answerTeacher(
+        aiCredentials(),
         { lesson, depth, history, question, quote },
         emit,
         signal,
@@ -610,7 +582,11 @@ async function reviewTeacher(body, response) {
   const controller = new AbortController();
   response.on("close", () => controller.abort());
   try {
-    const content = await summarizeTeacher(entries, controller.signal);
+    const content = await summarizeTeacher(
+      aiCredentials(),
+      entries,
+      controller.signal,
+    );
     if (!controller.signal.aborted)
       respond(response, 200, { id: teacher.summarize(entries, content) });
   } catch (error) {
@@ -650,7 +626,9 @@ async function submitAnswer(body, response) {
       emit("phase", {
         text: readConfig().configured ? "正在逐项评估回答" : "正在整理自检要点",
       });
+      const config = aiCredentials();
       const result = await evaluateAnswer(
+        config,
         {
           question,
           point,
@@ -677,7 +655,7 @@ async function submitAnswer(body, response) {
         kind: body.kind === "review" ? "review" : "practice",
         source: result.source,
       };
-      const saved = mutateWorkspace((current) => {
+      const saved = mutateWorkspace((current, clearSubmittedDraft) => {
         if (!current.attempts.some((item) => item.id === id)) {
           current.attempts.unshift(attempt);
           clearSubmittedDraft("practice:" + question.id, answer);
@@ -716,7 +694,9 @@ async function respondToInterview(body, response) {
       const base = record(state.questions, current.questionId, "题目");
       const point = record(state.points, base.pointId);
       const quiet = () => {};
+      const config = aiCredentials();
       const result = await evaluateAnswer(
+        config,
         {
           question: { ...base, ...current },
           point,
@@ -752,6 +732,7 @@ async function respondToInterview(body, response) {
           text: readConfig().configured ? "正在生成追问" : "正在准备示例追问",
         });
         next = await nextInterviewQuestion(
+          config,
           { session, state, current, answer, evaluation: result },
           emit,
           signal,
@@ -764,7 +745,7 @@ async function respondToInterview(body, response) {
             await new Promise((resolve) => setTimeout(resolve, 15));
         }
       }
-      const saved = mutateWorkspace((workspace) => {
+      const saved = mutateWorkspace((workspace, clearSubmittedDraft) => {
         const latest = record(workspace.sessions, session.id, "面试");
         requireValue(
           latest.status === "active" && latest.turns.at(-1).id === current.id,
@@ -1206,11 +1187,7 @@ const server = createServer((request, response) =>
             publicWorkspace(mutateAction(body, applyAction)),
           );
         if (url.pathname === "/api/config") {
-          try {
-            return respond(response, 200, saveConfig(body));
-          } catch (error) {
-            throw new InputError(error.message);
-          }
+          return respond(response, 200, saveConfig(body));
         }
         if (url.pathname === "/api/practice")
           return await submitAnswer(body, response);
@@ -1265,7 +1242,12 @@ const server = createServer((request, response) =>
           }
           return await streamResponse(response, async (emit, signal) => {
             const text = await tutorReply(
+              aiCredentials(),
               {
+                library,
+                domainId: state.topics.find(
+                  (topic) => topic.id === point.topicId,
+                )?.domainId,
                 point,
                 question: state.questions.find(
                   (item) => item.pointId === point.id,

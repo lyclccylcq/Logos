@@ -1,3 +1,5 @@
+import { fail } from "./input.mjs";
+import { transaction } from "./storage/transaction.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import {
   communityLibrary,
@@ -13,9 +15,6 @@ import {
 import { fetchDocument, publicUrl } from "./public-network.mjs";
 import { asUser } from "./request-user.mjs";
 
-const fail = (message, status = 400) => {
-  throw Object.assign(new Error(message), { status, public: true });
-};
 const terminal = ["completed", "partial", "needs_attention", "needs_ai"];
 export function submissionStore(database, base, dependencies) {
   const { accounts, configured, analyze } = dependencies;
@@ -340,19 +339,14 @@ export function submissionStore(database, base, dependencies) {
           const references = await discover(job.url);
           if (!references.length || references.length > 100)
             throw new Error("采集清单为空或超过单次上限。");
-          database.exec("BEGIN IMMEDIATE");
-          try {
+          transaction(database, () => {
             for (const reference of references)
               database
                 .prepare(
                   "INSERT INTO submission_items(id,submission_id,reference,status) VALUES(?,?,?,'queued')",
                 )
                 .run(randomUUID(), job.id, JSON.stringify(reference));
-            database.exec("COMMIT");
-          } catch (e) {
-            database.exec("ROLLBACK");
-            throw e;
-          }
+          });
         }
         update(job.id, "analyzing");
         for (const item of database

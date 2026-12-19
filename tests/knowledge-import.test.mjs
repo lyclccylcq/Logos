@@ -135,8 +135,8 @@ test("SQLite startup imports once across restarts and preserves drafts and model
     database.close();
     let first;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const child = spawnSync(process.execPath, ["--input-type=module", "-e", 'import { closeDatabase } from "./server/store.mjs"; closeDatabase();'], {
-        cwd: new URL("..", import.meta.url), env: { ...process.env, LOGOS_DB_PATH: path }, encoding: "utf8", timeout: 20_000,
+      const child = spawnSync(process.execPath, ["--input-type=module", "-e", 'import { openStore } from "./server/store.mjs"; openStore({ multiUser: false, reading: { bundlePath: "" } }).close();'], {
+        cwd: new URL("..", import.meta.url), env: { ...process.env, LOGOS_DB_PATH: path, LOGOS_LINKED_BUNDLE: "", LOGOS_HANDBOOK_BUNDLE: "", LOGOS_ANDROID_IMAGES: "" }, encoding: "utf8", timeout: 20_000,
       });
       assert.equal(child.status, 0, child.stderr);
       database = new DatabaseSync(path);

@@ -1,3 +1,5 @@
+import { readEvents } from "../shared/event-stream.mjs";
+
 export const API_ORIGIN =
   typeof __LOGOS_API_ORIGIN__ === "string" ? __LOGOS_API_ORIGIN__ : "";
 let authentication = "";
@@ -249,33 +251,12 @@ export async function stream(path, body, onEvent, signal) {
     onEvent("result", data);
     return;
   }
-  const decoder = new TextDecoder();
-  const reader = response.body.getReader();
-  let buffer = "";
-  let finished = false;
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let separator;
-    while ((separator = buffer.indexOf("\n\n")) !== -1) {
-      const block = buffer.slice(0, separator);
-      buffer = buffer.slice(separator + 2);
-      const lines = block.split("\n");
-      const event = lines
-        .find((line) => line.startsWith("event:"))
-        ?.slice(6)
-        .trim();
-      const data = lines
-        .filter((line) => line.startsWith("data:"))
-        .map((line) => line.slice(5).trim())
-        .join("\n");
-      if (!event || !data) continue;
-      const parsed = JSON.parse(data);
-      if (event === "error") throw new Error(parsed.message);
-      if (event === "result") finished = true;
-      onEvent(event, parsed);
-    }
+  for await (const { event, data } of readEvents(response.body)) {
+    if (!event || !data) continue;
+    const parsed = JSON.parse(data);
+    if (event === "error") throw new Error(parsed.message);
+    onEvent(event, parsed);
+    if (event === "result") return;
   }
-  if (!finished) throw new Error("连接中断，已保留输入内容。请重试。");
+  throw new Error("连接中断，已保留输入内容。请重试。");
 }

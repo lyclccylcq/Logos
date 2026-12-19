@@ -1,3 +1,5 @@
+import { fail } from "./input.mjs";
+import { transaction } from "./storage/transaction.mjs";
 import { createHash } from "node:crypto";
 
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -103,17 +105,13 @@ export function communityLibrary(database, base) {
     // A classification is an editorial change to a published contribution.
     // Keep the original bytes, authorship, section IDs and personal links intact.
     classify(actor, { sourceId, subjectId, stages, version }) {
-      function fail(message, status = 400) {
-        throw Object.assign(new Error(message), { status, public: true });
-      }
       if (actor?.role !== "admin") fail("仅管理员可以调整资料分类。", 403);
       const subject = [...base.subjects, ...additionalSubjects].find(
         (s) => s.id === subjectId,
       );
       if (!subject || typeof sourceId !== "string" || !Array.isArray(stages))
         fail("请选择分类和各章节的学习阶段。");
-      database.exec("BEGIN IMMEDIATE");
-      try {
+      return transaction(database, () => {
         const row = database
           .prepare("SELECT metadata FROM community_sources WHERE id=?")
           .get(sourceId);
@@ -154,12 +152,8 @@ export function communityLibrary(database, base) {
         database.exec(
           "UPDATE community_generation SET version=version+1 WHERE id=1",
         );
-        database.exec("COMMIT");
         return source.classification;
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
+      });
     },
     existing(url) {
       return current().sources.find((s) => {
@@ -173,8 +167,7 @@ export function communityLibrary(database, base) {
     publish(source, parts, userId, assets = []) {
       if (this.existing(source.url))
         return { duplicate: true, sourceId: this.existing(source.url).id };
-      database.exec("BEGIN IMMEDIATE");
-      try {
+      return transaction(database, () => {
         database
           .prepare("INSERT INTO community_sources VALUES(?,?,?,?)")
           .run(source.id, source.url, JSON.stringify(source), userId);
@@ -215,12 +208,8 @@ export function communityLibrary(database, base) {
             "UPDATE community_generation SET version=version+1 WHERE id=1",
           )
           .run();
-        database.exec("COMMIT");
         return { duplicate: false, sourceId: source.id };
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
+      });
     },
   };
 }

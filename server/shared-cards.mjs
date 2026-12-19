@@ -1,3 +1,6 @@
+import { fail } from "./input.mjs";
+import { transaction } from "./storage/transaction.mjs";
+
 // Only knowledge fields can cross the workspace boundary, including when a
 // member explicitly publishes an older card. Keep personal notes and activity out.
 const fields = {
@@ -34,9 +37,6 @@ const parents = {
 };
 // User-created cards have UUIDs. Built-in subjects and imported cards use slugs.
 const custom = (id) => /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
-function fail(message, status = 400) {
-  throw Object.assign(new Error(message), { status, public: true });
-}
 
 export function sharedCards(db) {
   db.exec(
@@ -97,8 +97,7 @@ export function sharedCards(db) {
     );
   }
   function change(body, user, read, apply) {
-    db.exec("BEGIN IMMEDIATE");
-    try {
+    transaction(db, () => {
       const state = read();
       function write(kind, item) {
         const parent = parents[kind];
@@ -133,11 +132,7 @@ export function sharedCards(db) {
           for (const item of state[kind].slice(sizes[i])) write(kind, item);
         });
       }
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
+    });
     return read();
   }
   return { attach, personal, handles, change };

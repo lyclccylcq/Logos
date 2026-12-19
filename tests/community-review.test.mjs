@@ -35,6 +35,8 @@ test("excluded originals stay inspectable, can be manually restored, are dedupli
     },
     images: async () => ({ assets: [], missing: [] }),
   };
+  const shared = readingStore(db);
+  const original = shared.catalog();
   let submissions = submissionStore(db, readingCatalog, dependencies);
   const job = submissions.create(user, {
     url: "https://example.com/source.md",
@@ -61,7 +63,30 @@ test("excluded originals stay inspectable, can be manually restored, are dedupli
   assert.equal(row.imported, 1);
   assert.equal(fetched, 1);
   assert.equal(analyses, 1);
-  const shared = readingStore(db);
+  const published = row.items[0].sourceId;
+  assert.equal(shared.catalog().sources.length, original.sources.length + 1);
+  const first = shared.document(published).sections[0];
+  assert.equal(first.subjectId, "java");
+  shared.saveNote(first.id, "kept", 0);
+  shared.classify(
+    { role: "admin", username: "editor" },
+    {
+      sourceId: published,
+      subjectId: "os",
+      stages: shared.document(published).sections.map(() => 2),
+      version: 0,
+    },
+  );
+  assert.equal(shared.section(first.id).subjectId, "os");
+  assert.equal(shared.document(published).subjectId, "os");
+  assert.ok(
+    shared.search("Beginner concepts", "os").some((s) => s.id === first.id),
+  );
+  assert.equal(shared.note(first.id).content, "kept");
+  assert.equal(
+    original.sources.some((s) => s.id === published),
+    false,
+  );
   assert.equal(
     shared
       .document(row.items[0].sourceId)

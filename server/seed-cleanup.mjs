@@ -1,3 +1,5 @@
+import { transaction } from "./storage/transaction.mjs";
+
 // Remove only provenance-marked fixtures. Personal records are never inferred
 // from answer text, score, timestamps or similarly named identifiers.
 export function removeSeededActivity(state) {
@@ -13,8 +15,7 @@ export function removeSeededActivity(state) {
 }
 
 export function migrateSeededActivity(database) {
-  database.exec("BEGIN IMMEDIATE");
-  try {
+  transaction(database, () => {
     const raw = database
       .prepare("SELECT content FROM workspace WHERE id=1")
       .get().content;
@@ -31,9 +32,5 @@ export function migrateSeededActivity(database) {
         .prepare("UPDATE workspace SET content=? WHERE id=1")
         .run(JSON.stringify(state));
     }
-    database.exec("COMMIT");
-  } catch (error) {
-    database.exec("ROLLBACK");
-    throw error;
-  }
+  });
 }

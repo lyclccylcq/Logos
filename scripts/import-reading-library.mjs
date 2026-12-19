@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import {
   initializeReadingLibrary,
   importReadingBundle,
-} from "../server/reading-library.mjs";
+} from "../server/reading-bundles.mjs";
 import { linkedReadingCatalog } from "../server/reading-catalog.mjs";
 import { handbookId } from "../server/handbooks.mjs";
 const args = process.argv.slice(2);

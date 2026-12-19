@@ -1,3 +1,5 @@
+import { fail } from "./input.mjs";
+import { transaction } from "./storage/transaction.mjs";
 import {
   randomBytes,
   randomUUID,
@@ -9,9 +11,6 @@ import { promisify } from "node:util";
 
 const derive = promisify(scrypt);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
-const fail = (message, status = 400) => {
-  throw Object.assign(new Error(message), { status, public: true });
-};
 let hashing = 0;
 async function passwordHash(password, salt = randomBytes(16).toString("hex")) {
   if (hashing >= 2) fail("登录请求较多，请稍后重试。", 429);
@@ -163,19 +162,13 @@ export function accountStore(database, sessions, now = Date.now) {
       // Only an expired current session warrants a 401. A bad target
       // password must leave the current workspace and its session intact.
       const user = await authenticate(username, password, 400);
-      database.exec("BEGIN IMMEDIATE");
-      try {
+      return transaction(database, () => {
         const current = sessions.read(token);
         if (!current) fail("登录已过期，请重新登录。", 401);
         if (current.username === user.username) fail("请使用另一个账号。");
         sessions.revoke(token);
-        const next = issue(user);
-        database.exec("COMMIT");
-        return next;
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
+        return issue(user);
+      });
     },
     async register({ username, password, inviteCode }) {
       const name = normalize(username);
@@ -195,8 +188,7 @@ export function accountStore(database, sessions, now = Date.now) {
       )
         fail("邀请码无效或已过期。");
       const hash = await passwordHash(password);
-      database.exec("BEGIN IMMEDIATE");
-      try {
+      return transaction(database, () => {
         const accepted = database
           .prepare(
             "UPDATE registration_invites SET uses=uses+1 WHERE id=? AND revoked=0 AND uses<max_uses AND expires_at>?",
@@ -210,13 +202,8 @@ export function accountStore(database, sessions, now = Date.now) {
             "INSERT INTO users(id,username,password_hash,role,created_at) VALUES(?,?,?,?,?)",
           )
           .run(user.id, name, hash, "user", now());
-        const session = issue(user);
-        database.exec("COMMIT");
-        return session;
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
+        return issue(user);
+      });
     },
     invites(actor) {
       admin(actor);
@@ -286,19 +273,14 @@ export function accountStore(database, sessions, now = Date.now) {
       if (!(await passwordMatches(oldPassword, row?.password_hash)))
         fail("原密码不正确。", 400);
       const hash = await passwordHash(newPassword);
-      database.exec("BEGIN IMMEDIATE");
-      try {
+      transaction(database, () => {
         database
           .prepare("UPDATE users SET password_hash=? WHERE id=?")
           .run(hash, actor.id);
         database
           .prepare("DELETE FROM access_sessions WHERE username=?")
           .run(actor.username);
-        database.exec("COMMIT");
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
+      });
       return { signedOut: true };
     },
   };
