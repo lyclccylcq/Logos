@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { spawn } from "node:child_process";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { startTestServer } from "./helpers/server.mjs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
@@ -127,48 +127,21 @@ test("invited accounts isolate all personal data and AI calls while submitted or
   }
   fixture.prepare("INSERT INTO workspace VALUES(1,?)").run(JSON.stringify(old));
   fixture.close();
-  let child,
-    base,
-    stderr = "";
+  let server;
   async function boot() {
-    const probe = createServer();
-    probe.listen(0, "127.0.0.1");
-    await once(probe, "listening");
-    const port = probe.address().port;
-    await new Promise((r) => probe.close(r));
-    base = "http://127.0.0.1:" + port;
-    child = spawn(process.execPath, ["server/index.mjs"], {
-      env: {
-        ...process.env,
-        NODE_ENV: "test",
-        HOST: "127.0.0.1",
-        PORT: String(port),
-        LOGOS_DB_PATH: databasePath,
-        LOGOS_MULTI_USER: "1",
-        LOGOS_OWNER_USERNAME: "operator",
-        LOGOS_AUTH_REQUIRED: "1",
-        LOGOS_READING_BUNDLE: join(directory, "no-private.json"),
-        LOGOS_LINKED_BUNDLE: "",
-        PUBLIC_ORIGIN: "",
-        PAGES_ORIGIN: "https://frontend.test",
-        AI_API_KEY: "owner-env-fake-key",
-        AI_BASE_URL: upstream + "/v1",
-        LOGOS_TEST_NETWORK_ORIGIN: upstream,
-      },
-      stdio: ["ignore", "ignore", "pipe"],
+    server = await startTestServer(directory, {
+      LOGOS_DB_PATH: databasePath,
+      LOGOS_MULTI_USER: "1",
+      LOGOS_OWNER_USERNAME: "operator",
+      LOGOS_AUTH_REQUIRED: "1",
+      PAGES_ORIGIN: "https://frontend.test",
+      AI_API_KEY: "owner-env-fake-key",
+      AI_BASE_URL: upstream + "/v1",
+      LOGOS_TEST_NETWORK_ORIGIN: upstream,
     });
-    child.stderr.on("data", (b) => (stderr += b));
-    for (let i = 0; i < 250; i++) {
-      try {
-        if ((await fetch(base + "/api/health")).ok) return;
-      } catch {}
-      if (child.exitCode !== null) throw Error(stderr);
-      await new Promise((r) => setTimeout(r, 40));
-    }
-    throw Error("Server failed to boot: " + stderr);
   }
   async function api(path, token, body, headers = {}) {
-    const response = await fetch(base + "/api/" + path, {
+    const response = await fetch(server.base + "/api/" + path, {
       headers: {
         ...(token ? { Authorization: "Bearer " + token } : {}),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
@@ -186,12 +159,6 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       value = text;
     }
     return { status: response.status, value };
-  }
-  async function stop() {
-    if (child?.exitCode === null) {
-      child.kill("SIGTERM");
-      await once(child, "exit");
-    }
   }
   try {
     await boot();
@@ -865,7 +832,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         !exported.includes("alice-private") &&
         !exported.includes("fake-key"),
     );
-    await stop();
+    await server?.stop();
     await boot();
     const resumed = (
       await api("auth/login", null, {
@@ -912,7 +879,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     );
     personal.close();
   } finally {
-    await stop();
+    await server?.stop();
     await new Promise((r) => provider.close(r));
     await rm(directory, { recursive: true, force: true });
   }
