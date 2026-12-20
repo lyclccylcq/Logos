@@ -2,7 +2,8 @@
   --sans:
     -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "PingFang SC",
     "Microsoft YaHei", sans-serif;
-  --serif: "Iowan Old Style", Georgia, "Songti SC", "Source Han Serif SC",
+  --serif:
+    "Iowan Old Style", Georgia, "Songti SC", "Source Han Serif SC",
     "Noto Serif CJK SC", "STSong", "SimSun", serif;
   font-family: var(--sans);
   color-scheme: light;
@@ -13,6 +14,7 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --bg: #f1f3f9;
+  --content-bg: #f3f3f4;
   --surface: #fcfcfe;
   --sidebar: #262945;
   --subtle: #f3f5fa;
@@ -25,6 +27,10 @@
   --accent: #5d51c9;
   --accent-hover: #4b40ad;
   --accent-bg: #eceafd;
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --on-primary: var(--light-ink);
+  --primary-shadow: #3628761f;
   --indigo-bg: #eceafd;
   --indigo: #6e5bc4;
   --green-bg: #edf5ef;
@@ -38,7 +44,7 @@
   --violet-bg: #f2edf7;
   --violet: #816196;
   --on-accent: #f8f8fe;
-  --level-0: #eceff6;
+  --level-0: #ededee;
   --level-1: #a6e4ca;
   --level-2: #5ac69d;
   --level-3: #299976;
@@ -48,6 +54,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #1c1e2e;
+  --content-bg: #1d1e20;
   --surface: #26293d;
   --sidebar: #191c2f;
   --subtle: #2d3148;
@@ -60,6 +67,8 @@
   --accent: #b5a8f4;
   --accent-hover: #b6a7f6;
   --accent-bg: #322c48;
+  --primary: #5d51c9;
+  --primary-hover: #4b40ad;
   --indigo-bg: #332e47;
   --indigo: #b1a1ed;
   --green-bg: #23362c;
@@ -73,11 +82,53 @@
   --violet-bg: #362b41;
   --violet: #c1a4d6;
   --on-accent: #23253a;
-  --level-0: #35394c;
+  --level-0: #36373b;
   --level-1: #285848;
   --level-2: #28765c;
   --level-3: #38a578;
   --level-4: #79d6a3;
+  --shadow: 0 6px 24px #0002;
+}
+
+/* Keep the navigation, toolbar and sign-in screen on the original palette. */
+:where(#main-content, .app-footer, .teacher-panel, .teacher-launch) {
+  --bg: var(--content-bg);
+  --surface: #fcfcfc;
+  --subtle: #f1f1f2;
+  --hover: #e8e8ea;
+  --text: #343538;
+  --muted: #606166;
+  --secondary: #505156;
+  --border: #e2e2e4;
+  --strong-border: #ceced1;
+  --accent: #303135;
+  --accent-hover: #202124;
+  --accent-bg: #eaeaed;
+  --on-accent: #fafafa;
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --on-primary: var(--on-accent);
+  --primary-shadow: #2223261f;
+  --indigo: var(--accent);
+  --indigo-bg: var(--accent-bg);
+  --violet: var(--secondary);
+  --violet-bg: var(--subtle);
+  --shadow: 0 6px 24px #2324270c;
+}
+[data-theme="dark"]
+  :where(#main-content, .app-footer, .teacher-panel, .teacher-launch) {
+  --surface: #262729;
+  --subtle: #2e2f32;
+  --hover: #37383c;
+  --text: #dededf;
+  --muted: #b0b1b6;
+  --secondary: #c3c4c8;
+  --border: #3b3c40;
+  --strong-border: #515257;
+  --accent: #e3e3e5;
+  --accent-hover: #f2f2f3;
+  --accent-bg: #393a3e;
+  --on-accent: #252629;
   --shadow: 0 6px 24px #0002;
 }
 * {
@@ -283,15 +334,15 @@ pre {
   color: var(--text);
 }
 .button.primary {
-  color: var(--light-ink);
-  background: #5d51c9;
-  border-color: #5d51c9;
-  box-shadow: 0 1px 2px #3628761f;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 1px 2px var(--primary-shadow);
 }
 .button.primary:hover:not(:disabled) {
-  background: #4b40ad;
-  border-color: #4b40ad;
-  color: var(--light-ink);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: var(--on-primary);
 }
 .button.ghost {
   border-color: transparent;

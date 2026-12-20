@@ -179,6 +179,7 @@
 .app-main {
   margin-left: 222px;
   min-height: 100vh;
+  background: var(--content-bg);
   display: flex;
   flex-direction: column;
 }
@@ -324,6 +325,7 @@
 #main-content {
   flex: 1;
   min-width: 0;
+  color: var(--text);
 }
 .page {
   max-width: 1440px;

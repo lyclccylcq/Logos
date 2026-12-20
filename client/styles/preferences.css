@@ -65,7 +65,7 @@
 .bar-chart-column i {
   width: 67%;
   max-width: 28px;
-  background: #a6a0c275;
+  background: var(--strong-border);
   border-radius: 3px 3px 0 0;
   display: block;
 }
