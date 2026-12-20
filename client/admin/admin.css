@@ -1,5 +1,5 @@
 .admin-page {
-  max-width: var(--wide);
+  max-width: 1350px;
 }
 .admin-page .page-heading {
   flex-wrap: wrap;
@@ -12,12 +12,10 @@
   min-width: 0;
 }
 .admin-metrics {
-  background: var(--subtle);
-  border-radius: 8px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   overflow: hidden;
-  margin-bottom: 36px;
+  margin-bottom: 20px;
 }
 .admin-metrics a {
   padding: 22px 24px;
@@ -45,14 +43,14 @@ a.admin-row:hover,
 .admin-metrics a div {
   color: var(--secondary);
   font-weight: 500;
-  font-size: 15px;
+  font-size: 14px;
 }
 .admin-metrics svg,
 .admin-row > svg:first-child {
-  color: var(--accent);
+  color: var(--indigo);
 }
 .admin-metrics strong {
-  font: 600 34px var(--serif);
+  font-size: 30px;
   line-height: 1.25;
   letter-spacing: -0.03em;
   font-weight: 600;
@@ -68,20 +66,17 @@ a.admin-row:hover,
 .admin-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
-  gap: 36px 6%;
+  gap: 20px;
 }
 .admin-stack {
   display: grid;
   gap: 20px;
 }
 .admin-block {
-  padding: 14px 0;
+  padding: 22px 24px;
 }
 .admin-page > .admin-block + .admin-block {
   margin-top: 18px;
-}
-.admin-block h2 {
-  font: 700 21px/1.5 var(--serif);
 }
 .admin-block header {
   display: flex;
@@ -94,13 +89,13 @@ a.admin-row:hover,
 .admin-block header a,
 .admin-preview button {
   color: var(--accent);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
 }
 .admin-block p {
   line-height: 1.8;
   color: var(--secondary);
-  font-size: 15px;
+  font-size: 14px;
   margin: 0 0 16px;
 }
 .admin-line,
@@ -110,7 +105,7 @@ a.admin-row:hover,
   gap: 16px;
   min-width: 0;
   padding: 15px 0;
-  font-size: 15px;
+  font-size: 14px;
 }
 .admin-line + .admin-line,
 .admin-row + .admin-row,
@@ -158,11 +153,11 @@ a.admin-row:hover,
 }
 .admin-legend span:first-child:before,
 .admin-bar i:first-child {
-  background: var(--accent);
+  background: var(--indigo);
 }
 .admin-legend span:last-child:before,
 .admin-bar i:last-child {
-  background: var(--level-2);
+  background: var(--green);
 }
 .admin-bar {
   display: grid;
@@ -170,7 +165,7 @@ a.admin-row:hover,
   gap: 15px;
   align-items: center;
   padding: 11px 0;
-  font-size: 15px;
+  font-size: 14px;
 }
 .admin-bar span {
   overflow: hidden;
@@ -214,8 +209,8 @@ a.admin-row:hover,
   border-radius: 8px;
   background: var(--accent-bg);
   color: var(--accent);
-  font-size: 15px;
-  margin-bottom: 36px;
+  font-size: 14px;
+  margin-bottom: 20px;
 }
 .admin-copy {
   overflow-wrap: anywhere;
@@ -243,7 +238,8 @@ a.admin-row:hover,
   .admin-stack {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .admin-metrics a {
+  .admin-metrics a,
+  .admin-block {
     padding: 18px;
   }
 }

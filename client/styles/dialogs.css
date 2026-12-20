@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: 30px 20px;
-  background: var(--backdrop);
+  background: #17171f66;
   backdrop-filter: blur(3px);
   z-index: 100;
 }
@@ -21,10 +21,7 @@
   box-shadow: 0 20px 80px #0003;
 }
 .modal.wide {
-  width: 720px;
-}
-.modal:has(.study-log) {
-  width: 930px;
+  width: 690px;
 }
 .modal > header {
   display: flex;
@@ -38,7 +35,7 @@
   z-index: 1;
 }
 .modal > header h2 {
-  font: 700 20px/1.45 var(--serif);
+  font-size: 15px;
 }
 .modal-body {
   padding: 24px;

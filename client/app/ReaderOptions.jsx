@@ -1,14 +1,14 @@
 import { useState } from "react";
 import Menu from "./Menu.jsx";
 
-const sizes = [16, 18, 20, 22];
+const sizes = [14, 16, 18, 20, 22];
 const faces = ["sans", "song"];
 function load() {
   try {
     const { size, face } = JSON.parse(localStorage.getItem("logos:typography"));
     if (sizes.includes(size) && faces.includes(face)) return { size, face };
   } catch {}
-  return { size: 18, face: "sans" };
+  return { size: sizes[0], face: "sans" };
 }
 
 // Only device display choices are saved. Article IDs and account data stay out.

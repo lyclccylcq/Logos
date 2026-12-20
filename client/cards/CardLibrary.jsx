@@ -34,8 +34,8 @@ export default function CardLibrary({ pointId, query }) {
     <div className="page library-page">
       <div className="page-heading">
         <div>
-          <h1>练习卡片</h1>
-          <p>{state.points.length} 个知识点，含讲解、笔记和练习题。</p>
+          <h1>知识库</h1>
+          <p>建立连接，理清原理，让每个知识点都有据可循。</p>
         </div>
         <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
           添加内容

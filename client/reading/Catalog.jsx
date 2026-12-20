@@ -178,7 +178,6 @@ export default function Catalog({
           </p>
         </div>
         <div className="reading-destinations">
-          <a href="#/contributions">共建资料库</a>
           <Button
             icon={bank ? "book" : "questions"}
             onClick={() =>
@@ -252,6 +251,7 @@ export default function Catalog({
               {current.subjects.map((s) => (
                 <button
                   key={s.id}
+                  className={subject.id === s.id ? "active" : ""}
                   aria-current={subject.id === s.id ? "true" : undefined}
                   onClick={() => openSubject(s.id)}
                 >

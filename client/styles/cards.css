@@ -1,20 +1,20 @@
 /* Knowledge library */
 .library-layout {
   display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
-  gap: 4%;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 25px;
 }
 .library-tree {
+  border-right: 1px solid var(--border);
   padding-right: 17px;
 }
 .tree-item {
-  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 9px;
   width: 100%;
   padding: 9px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--secondary);
   border-radius: 5px;
   margin-bottom: 3px;
@@ -80,7 +80,7 @@
   padding: 9px 3px;
   outline: 0;
   height: 37px;
-  font-size: 14px;
+  font-size: 13px;
 }
 .search-field:focus-within {
   border-color: var(--accent);
@@ -90,7 +90,7 @@
   outline: 0;
 }
 .library-toolbar select {
-  font-size: 14px;
+  font-size: 13px;
   border-color: var(--border);
 }
 .library-count {
@@ -161,12 +161,12 @@
   color: var(--muted);
 }
 .detail-layout {
-  min-height: calc(100dvh - var(--mast-height));
+  min-height: calc(100vh - 65px);
 }
 .detail-main {
-  padding: 30px var(--gutter) 54px;
+  padding: 30px 38px 50px;
   min-width: 0;
-  max-width: 1000px;
+  max-width: 1150px;
   margin: 0 auto;
   width: 100%;
 }
@@ -174,7 +174,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
   margin-bottom: 22px;
 }
@@ -208,7 +208,7 @@
   align-items: center;
   gap: 15px;
   margin: 21px 0 28px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
   flex-wrap: wrap;
 }
@@ -260,14 +260,14 @@
   font-size: 12px;
 }
 .knowledge-article {
-  font: var(--reading-size, 18px)/1.9 var(--reading-font, var(--sans));
+  font-size: 14px;
   line-height: 2;
 }
 .knowledge-article > section {
   margin-bottom: 30px;
 }
 .knowledge-article h2 {
-  font: 700 1.24em/1.45 var(--serif);
+  font-size: 16px;
   margin-bottom: 12px;
 }
 .knowledge-article p {
@@ -334,7 +334,7 @@
   color: var(--text);
 }
 .misconception {
-  background: var(--warning-bg);
+  background: var(--amber-bg);
   padding: 14px 17px;
   border-radius: 6px;
 }
@@ -347,7 +347,7 @@
 }
 .misconception svg {
   margin-top: 5px;
-  color: var(--warning);
+  color: var(--amber);
 }
 .knowledge-sources ul {
   margin: 0;
