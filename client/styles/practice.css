@@ -117,13 +117,14 @@
   color: var(--muted);
 }
 .mode-indicator i {
-  width: 5px;
-  height: 5px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--amber);
+  border: 1px solid currentColor;
 }
 .mode-indicator.connected i {
-  background: var(--green);
+  background: var(--success);
+  border-color: var(--success);
 }
 .practice-layout {
   display: grid;
@@ -242,7 +243,7 @@
   text-underline-offset: 4px;
 }
 .hint-block {
-  background: var(--amber-bg);
+  background: var(--warning-bg);
   border-radius: 6px;
   padding: 13px 16px;
   margin-top: 15px;
@@ -252,7 +253,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: var(--amber);
+  color: var(--warning);
 }
 .hint-block p {
   font-size: 13px;
@@ -381,7 +382,7 @@
   color: var(--accent);
 }
 .feedback-section.incorrect h3 > svg {
-  color: var(--amber);
+  color: var(--warning);
 }
 .feedback-section ul {
   margin: 0;
@@ -523,8 +524,8 @@
   flex-shrink: 0;
 }
 .review-priority.high {
-  background: var(--amber-bg);
-  color: var(--amber);
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .review-priority.diagnostic {
   background: var(--accent-bg);
@@ -592,7 +593,7 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  color: var(--amber);
+  color: var(--warning);
   font-size: 13px;
 }
 .mistake-gap svg {

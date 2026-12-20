@@ -49,11 +49,17 @@
   font-weight: 550;
   color: var(--accent);
 }
+.reading-source-meta a,
+.reading-source-meta button,
+.reading-learning-context button {
+  text-decoration: underline;
+  text-decoration-color: var(--strong-border);
+  text-underline-offset: 4px;
+}
 .reading-source-meta a:hover,
 .reading-source-meta button:hover,
 .reading-learning-context button:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-color: currentColor;
 }
 .reading-aids {
   margin: 8px 0 24px;
@@ -67,10 +73,14 @@
 }
 .reading-aids summary {
   cursor: pointer;
-  padding: 2px 0;
+  padding: 5px 10px;
+  background: var(--subtle);
+  border-radius: 6px;
+  color: var(--secondary);
 }
 .reading-aids summary:hover {
-  color: var(--accent);
+  color: var(--ink);
+  background: var(--hover);
 }
 .reading-learning-context div {
   margin-top: 10px;

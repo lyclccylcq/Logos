@@ -162,7 +162,7 @@ a.admin-row:hover,
 }
 .admin-legend span:last-child:before,
 .admin-bar i:last-child {
-  background: var(--amber);
+  background: var(--level-2);
 }
 .admin-bar {
   display: grid;

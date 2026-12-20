@@ -1,18 +1,12 @@
 .folio {
-  color: #23543f;
-  --binding: #205744;
+  color: var(--text);
+  --binding: var(--level-4);
   --paper: var(--bg);
-  --page: #dce8da;
-  --foil: #b77840;
+  --page: var(--level-0);
+  --foil: var(--level-3);
   width: 100%;
   display: block;
   user-select: none;
-}
-[data-theme="dark"] .folio {
-  color: #9bc5ac;
-  --binding: #507e67;
-  --page: #2d4339;
-  --foil: #d49359;
 }
 .access-screen {
   min-height: 100svh;
@@ -67,7 +61,7 @@
 }
 .access-card p.access-error {
   margin: 0;
-  color: var(--amber);
+  color: var(--warning);
   overflow-wrap: anywhere;
 }
 .access-footnote {

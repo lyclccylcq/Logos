@@ -1,17 +1,3 @@
-.study-log {
-  --zero: var(--subtle);
-  --one: #b5d6b8;
-  --two: #80b896;
-  --three: #468963;
-  --four: #166855;
-}
-[data-theme="dark"] .study-log {
-  --zero: var(--hover);
-  --one: #0e4429;
-  --two: #006d32;
-  --three: #26a641;
-  --four: #92d5b4;
-}
 .study-log .study-totals {
   gap: 18px;
 }
@@ -64,23 +50,23 @@
   aspect-ratio: 1;
   min-width: 0;
   border-radius: 3px;
-  background: var(--zero);
-  box-shadow: inset 0 0 0 1px #1f23280b;
+  background: var(--level-0);
 }
 .study-square[data-level="1"] {
-  background: var(--one);
+  background: var(--level-1);
 }
 .study-square[data-level="2"] {
-  background: var(--two);
+  background: var(--level-2);
 }
 .study-square[data-level="3"] {
-  background: var(--three);
+  background: var(--level-3);
 }
 .study-square[data-level="4"] {
-  background: var(--four);
+  background: var(--level-4);
 }
 .study-square[aria-current="date"] {
-  box-shadow: inset 0 0 0 1px var(--green);
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
 }
 button.study-square:hover,
 button.study-square[aria-pressed="true"],
