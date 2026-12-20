@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import AccessGate from "./account/AccessGate.jsx";
 import { Button, Empty } from "./ui.jsx";
 import App from "./app/App.jsx";
+import { applyTheme } from "./app/theme.js";
 
 class ErrorBoundary extends Component {
   state = { failed: false };
@@ -33,6 +34,8 @@ class ErrorBoundary extends Component {
     return this.props.children;
   }
 }
+// Use the device appearance until the account preferences arrive.
+applyTheme(window.matchMedia("(prefers-color-scheme: dark)").matches);
 createRoot(document.getElementById("root")).render(
   <ErrorBoundary>
     <AccessGate app={App} />

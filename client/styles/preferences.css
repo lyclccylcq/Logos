@@ -101,7 +101,7 @@
 }
 .stacked-bar > span {
   height: 100%;
-  background: var(--tone);
+  background: var(--series);
 }
 .mastery-legend {
   display: flex;
@@ -124,7 +124,7 @@
   height: 7px;
   width: 7px;
   border-radius: 2px;
-  background: var(--tone);
+  background: var(--series);
   display: inline-block;
 }
 .mastery-legend strong {

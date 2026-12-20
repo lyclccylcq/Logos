@@ -111,13 +111,15 @@
   width: 100%;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--border);
-  padding: 13px 0;
-  color: var(--accent);
+  background: var(--subtle);
+  border-radius: 10px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  color: var(--text);
   font-size: 14px;
 }
 .teacher-start > button:hover {
-  border-color: var(--accent);
+  background: var(--hover);
   color: var(--accent-hover);
 }
 .teacher-turn + .teacher-turn {
@@ -178,7 +180,7 @@
   background: var(--subtle);
 }
 .teacher-compose:focus-within {
-  border-color: var(--accent);
+  border-color: var(--level-2);
 }
 .teacher-compose textarea {
   display: block;
@@ -359,7 +361,7 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
   .teacher-panel::backdrop {
-    background: #121d1966;
+    background: var(--backdrop);
   }
   body:has(.teacher-panel[open]) {
     overflow: hidden;

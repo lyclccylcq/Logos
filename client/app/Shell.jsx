@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { applyTheme } from "./theme.js";
 import { useWorkspace } from "../context.jsx";
 import AccountMenu from "../account/AccountMenu.jsx";
 import { Icon } from "../ui.jsx";
@@ -114,12 +115,7 @@ export default function Shell({
     window.addEventListener("keydown", keyboard);
     return () => window.removeEventListener("keydown", keyboard);
   }, [searching]);
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", dark ? "#191f1c" : "#fbfaf6");
-  }, [dark]);
+  useLayoutEffect(() => applyTheme(dark), [dark]);
   const name =
     state.preferences.displayName || config.user?.username || "个人工作区";
   const initial = Array.from(name)[0].toUpperCase();

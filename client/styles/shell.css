@@ -51,8 +51,9 @@
   width: 32px;
   height: 32px;
 }
-[data-theme="dark"] .brand img {
-  filter: brightness(1.75) saturate(0.76);
+[data-theme="dark"] .brand img,
+[data-theme="dark"] .boot-screen img {
+  filter: invert(1);
 }
 .brand small {
   font-weight: 550;
@@ -203,7 +204,7 @@
   width: 100%;
 }
 .account-options .button:last-child {
-  color: var(--amber);
+  color: var(--warning);
 }
 .menu-sheet a:hover,
 .account-options .button:hover:not(:disabled),

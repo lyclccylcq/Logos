@@ -74,7 +74,7 @@
   color: var(--accent);
 }
 .reading-coverage-missing {
-  color: var(--amber);
+  color: var(--warning);
 }
 @media (max-width: 600px) {
   .reading-series-collection li {

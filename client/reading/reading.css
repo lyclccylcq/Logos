@@ -89,7 +89,7 @@
   scroll-margin-top: 20px;
   font-family: var(--serif);
   line-height: 1.5;
-  color: var(--text);
+  color: var(--ink);
 }
 .reading-markdown h2 {
   font-size: 1.42em;

@@ -334,7 +334,7 @@
   color: var(--text);
 }
 .misconception {
-  background: var(--amber-bg);
+  background: var(--warning-bg);
   padding: 14px 17px;
   border-radius: 6px;
 }
@@ -347,7 +347,7 @@
 }
 .misconception svg {
   margin-top: 5px;
-  color: var(--amber);
+  color: var(--warning);
 }
 .knowledge-sources ul {
   margin: 0;

@@ -351,8 +351,8 @@
 }
 .demo-note {
   font-size: 12px;
-  color: var(--amber);
-  background: var(--amber-bg);
+  color: var(--warning);
+  background: var(--warning-bg);
   padding: 10px;
   border-radius: 5px;
   margin-top: 22px;
@@ -424,8 +424,8 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  color: var(--green);
-  background: var(--green-bg);
+  color: var(--success);
+  background: var(--success-bg);
 }
 .report-summary h2 {
   font-size: 18px;
