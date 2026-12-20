@@ -1,12 +1,14 @@
 /* Analytics and preferences */
 .analytics-stats {
+  background: var(--subtle);
+  border-radius: 8px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 23px;
+  margin-bottom: 36px;
 }
 .analytics-stat {
-  padding: 19px 22px;
+  padding: 18px 20px;
 }
 .analytics-stat > span {
   font-size: 13px;
@@ -24,12 +26,13 @@
 .analytics-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 23px;
-  margin-bottom: 23px;
+  column-gap: 6%;
+  row-gap: 30px;
+  margin-bottom: 36px;
 }
 .activity-chart,
 .mastery-distribution {
-  padding: 22px;
+  padding: 8px 0;
 }
 .activity-chart .section-title select {
   min-height: 29px;
@@ -65,7 +68,7 @@
 .bar-chart-column i {
   width: 67%;
   max-width: 28px;
-  background: #a6a0c275;
+  background: color-mix(in srgb, var(--accent) 50%, var(--bg));
   border-radius: 3px 3px 0 0;
   display: block;
 }
@@ -133,7 +136,7 @@
   color: var(--muted);
 }
 .domain-analysis {
-  padding: 23px;
+  padding: 18px 0;
   margin-bottom: 30px;
 }
 .domain-analysis-grid {
@@ -206,14 +209,14 @@
 }
 .settings-page {
   max-width: 1020px;
-  margin-left: 0;
+  margin-inline: auto;
 }
 .settings-section {
-  padding: 23px 25px;
-  margin-bottom: 24px;
+  padding: 0;
+  margin-bottom: 40px;
 }
 .settings-section h2 {
-  font-size: 15px;
+  font: 700 21px/1.5 var(--serif);
 }
 .account-heading {
   display: flex;
@@ -243,16 +246,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding-top: 21px;
-  margin-top: 21px;
+  padding: 18px 0;
+}
+.setting-row + .setting-row {
   border-top: 1px solid var(--border);
 }
 .setting-row strong {
-  font-size: 14px;
+  font-size: 16px;
 }
 .setting-row p {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--secondary);
+  font-size: 14px;
   margin-top: 5px;
   line-height: 1.9;
 }
@@ -280,7 +284,7 @@
   max-width: 630px;
 }
 .ai-form input {
-  font-family: monospace;
+  font-family: var(--mono);
   font-size: 14px;
 }
 .ai-form .field > span {
@@ -324,24 +328,4 @@
   background: var(--hover);
   border-radius: 3px;
   color: var(--secondary);
-}
-.settings-brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 2px;
-  color: var(--muted);
-}
-.settings-brand strong {
-  font-size: 18px;
-  color: var(--secondary);
-  letter-spacing: -0.7px;
-}
-.settings-brand > span {
-  font-size: 12px;
-  margin-left: 6px;
-}
-.settings-brand small {
-  font-size: 12px;
-  margin-left: auto;
 }

@@ -16,7 +16,7 @@ export function Review() {
       <div className="page-heading">
         <div>
           <h1>今日复习</h1>
-          <p>在遗忘发生前，再把关键知识想起来。</p>
+          <p>先答到期的题目，再看自己上次错在哪。</p>
         </div>
         <Button
           variant="primary"
@@ -144,7 +144,7 @@ export function Mistakes() {
       <div className="page-heading">
         <div>
           <h1>错题与薄弱点</h1>
-          <p>把一次失误，转化成下一次能讲清楚的知识。</p>
+          <p>回看上次的回答，选一个薄弱点重练。</p>
         </div>
         <Button
           icon="interview"

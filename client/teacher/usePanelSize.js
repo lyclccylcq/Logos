@@ -37,14 +37,14 @@ export function usePanelSize(panel, docked) {
   const drag = useRef(null);
   useLayoutEffect(() => {
     const root = panel.current.parentElement;
-    const nav = document.getElementById("main-nav");
+    let span;
     function measure() {
       const vertical = window.matchMedia("(max-width: 700px)").matches;
-      const left = nav?.getBoundingClientRect().right || 0;
       const space = vertical
         ? window.innerHeight
-        : document.documentElement.clientWidth - left;
+        : document.documentElement.clientWidth;
       if (!(space > 0)) return;
+      span = space;
       const range = panelRange(space, vertical);
       drag.current = null;
       setSize({ ...range, value: savedSize(range) });
@@ -52,9 +52,15 @@ export function usePanelSize(panel, docked) {
     measure();
     const observer =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(measure)
+        ? new ResizeObserver(() => {
+            if (
+              !window.matchMedia("(max-width: 700px)").matches &&
+              span !== document.documentElement.clientWidth
+            )
+              measure();
+          })
         : null;
-    if (nav) observer?.observe(nav);
+    observer?.observe(document.documentElement);
     window.addEventListener("resize", measure);
     return () => {
       observer?.disconnect();

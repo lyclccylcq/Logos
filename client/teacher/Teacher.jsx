@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { memo, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { useWorkspace } from "../context.jsx";
 import { Button, ErrorNotice, Icon } from "../ui.jsx";
@@ -69,6 +70,7 @@ const Exchange = memo(function Exchange({ entry, streaming }) {
 
 export default function Teacher({
   route,
+  toolbar,
   reading,
   available,
   open,
@@ -117,8 +119,8 @@ export default function Teacher({
     input.current?.focus({ preventScroll: true });
   }
   if (!available) return null;
-  if (!open)
-    return (
+  if (!open) {
+    const launch = (
       <button
         className="teacher-launch"
         ref={launcher}
@@ -135,9 +137,11 @@ export default function Teacher({
         ) : (
           <Icon name="spark" size={19} />
         )}
-        {selection && config.configured ? "引用提问" : "AI 老师"}
+        <span>{selection && config.configured ? "引用提问" : "AI 老师"}</span>
       </button>
     );
+    return toolbar ? createPortal(launch, toolbar) : null;
+  }
   const offlineCard = !config.configured && kind === "point";
   const turns = [...(entries || [])];
   if (active) turns.push(pending);
@@ -173,7 +177,7 @@ export default function Teacher({
           !active &&
           config.configured && (
             <div className="teacher-start">
-              <h3>哪里还没想明白？</h3>
+              <h3>想聊哪一点？</h3>
               <p>
                 {kind === "general"
                   ? "可以问一个概念，也可以把你的理解发来核对。"

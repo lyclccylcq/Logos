@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import { STAGES } from "../shared/learning.mjs";
 
 const paths = {
+  arrow: ["M4 12h16m-7-7 7 7-7 7"],
+  history: ["M4 12a8 8 0 1 0 2-5.3L3 10m0-5v5h5M12 8v4l3 2"],
+  list: ["M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"],
   questions: [
     "M3 7h15v14H3zM7 3h15v14M8 12a2.4 2.4 0 1 1 3.3 2.2q-.8.3-.8 1.3M10.5 18h.01",
   ],

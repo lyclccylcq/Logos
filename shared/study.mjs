@@ -54,13 +54,31 @@ export function studyCatalog(catalog) {
       .flatMap((subject) =>
         subjectPath(subject, catalog.foundations, sections, bank),
       )
-      .map(({ id, title, subjectId, kind }) => ({
-        id,
-        title,
-        subjectId,
-        foundation: kind === "foundation",
-        completedOn: read.get(id) || null,
-      }));
+      .map(
+        ({
+          id,
+          title,
+          subjectId,
+          kind,
+          readingMinutes,
+          summary,
+          characters,
+        }) => ({
+          id,
+          title,
+          subjectId,
+          foundation: kind === "foundation",
+          ...(!bank && {
+            minutes:
+              readingMinutes ||
+              (characters
+                ? Math.max(1, Math.ceil(characters / 250))
+                : undefined),
+            summary: kind === "foundation" ? summary : undefined,
+          }),
+          completedOn: read.get(id) || null,
+        }),
+      );
   return {
     subjects: catalog.subjects.map(({ id, title }) => ({ id, title })),
     lessons: ordered(false),

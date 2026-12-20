@@ -2,51 +2,20 @@
 .interview-setup-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 265px;
-  gap: 25px;
+  gap: 24px 6%;
 }
-.interview-config {
-  padding: 25px;
-}
-.interview-config > header {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 23px;
-  margin-bottom: 22px;
-}
-.interview-config-icon {
-  color: var(--accent);
-  width: 46px;
-  height: 46px;
-  background: var(--accent-bg);
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.interview-config header h2 {
-  font-size: 18px;
-}
-.interview-config header p {
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 5px;
-}
-.interview-config > h3 {
-  font-size: 13px;
-  margin-bottom: 12px;
-  color: var(--secondary);
+.interview-config h2 {
+  font: 700 22px/1.45 var(--serif);
+  margin-bottom: 16px;
 }
 .interview-modes {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
 }
 .interview-mode {
   display: flex;
   align-items: center;
-  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 13px 16px;
   width: 100%;
@@ -59,16 +28,19 @@
   flex: 1;
 }
 .interview-mode strong {
-  font-size: 14px;
+  font-size: 16px;
 }
 .interview-mode p {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--secondary);
+  font-size: 14px;
   margin-top: 3px;
+}
+.interview-mode:hover {
+  background: var(--subtle);
 }
 .interview-mode.selected {
   background: var(--accent-bg);
-  border-color: #8776d5a0;
+  box-shadow: inset 3px 0 var(--accent);
 }
 .interview-mode.selected > svg,
 .interview-mode.selected strong {
@@ -198,8 +170,8 @@
 .interview-room {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 65px);
-  height: calc(100dvh - 65px);
+  min-height: calc(100dvh - var(--mast-height));
+  height: calc(100dvh - var(--mast-height));
 }
 .interview-toolbar {
   height: 68px;
@@ -252,7 +224,7 @@
   place-items: center;
   width: 50px;
   height: 50px;
-  border: 1px solid #6554c01c;
+
   border-radius: 13px;
   margin: 0 auto 16px;
 }

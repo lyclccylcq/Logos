@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useWorkspace, navigate } from "../context.jsx";
-import { Button, Icon, Badge, Empty, timeAgo } from "../ui.jsx";
+import { Button, Icon, Empty, timeAgo } from "../ui.jsx";
 import { DIFFICULTIES } from "../../shared/learning.mjs";
 import PracticeSession from "./PracticeSession.jsx";
 
@@ -31,7 +31,7 @@ export default function Practice({ questionId, query }) {
       <div className="page-heading">
         <div>
           <h1>主动回忆</h1>
-          <p>先试着回答。让每一次练习，都暴露出真实的理解。</p>
+          <p>{questions.length} 道题，选一道试试，答完再看解析。</p>
         </div>
         <Button
           variant="primary"
@@ -55,6 +55,7 @@ export default function Practice({ questionId, query }) {
             ["unanswered", "还未作答"],
           ].map(([key, title]) => (
             <button
+              aria-pressed={filter === key}
               className={filter === key ? "active" : ""}
               key={key}
               onClick={() => setFilter(key)}
@@ -87,22 +88,26 @@ export default function Practice({ questionId, query }) {
       </div>
       <div className="practice-question-list">
         {questions.length ? (
-          questions.map((question) => {
+          questions.map((question, index) => {
             const { domain, point } = stats.index.context(question.pointId);
             const last = stats.byQuestion.get(question.id)?.[0];
             return (
               <button
                 key={question.id}
-                className="practice-question-row panel"
+                className="practice-question-row"
                 onClick={() => navigate("practice/" + question.id)}
               >
+                <span className="practice-index">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <div>
-                  <Badge tone={domain.tone}>{domain.name}</Badge>
-                  <Badge>{DIFFICULTIES[question.difficulty]}</Badge>
+                  <h3>{question.text}</h3>
+                  <p>
+                    {domain.name} · {point.title} ·{" "}
+                    {DIFFICULTIES[question.difficulty]}
+                  </p>
                 </div>
-                <h3>{question.text}</h3>
                 <footer>
-                  <span>{point.title}</span>
                   {last ? (
                     <span>
                       {timeAgo(last.at)} ·{" "}

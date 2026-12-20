@@ -58,6 +58,28 @@ const catalog = {
   progress: [{ id: "r0", completed: true, updatedAt: Date.parse(start) }],
 };
 const current = studyCatalog(catalog);
+
+test("the home page gets course descriptions and reading times without copying original articles", () => {
+  const data = studyCatalog({
+    ...catalog,
+    foundations: [
+      { ...catalog.foundations[0], summary: "课程导读", readingMinutes: 6 },
+    ],
+    sections: [
+      {
+        ...catalog.sections[1],
+        characters: 501,
+        summary: "原文章节",
+        markdown: "原文",
+      },
+    ],
+  });
+  assert.equal(data.lessons[0].summary, "课程导读");
+  assert.equal(data.lessons[0].minutes, 6);
+  assert.equal(data.lessons[1].minutes, 3);
+  assert.equal(data.lessons[1].summary, undefined);
+  assert.equal(data.lessons[1].markdown, undefined);
+});
 const choice = { subjectIds: ["java"], count: 10, days: 3 };
 const plan = createPlan(current, choice, start);
 
