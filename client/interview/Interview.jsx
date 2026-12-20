@@ -66,22 +66,13 @@ export default function Interview({ sessionId, query }) {
       <div className="page-heading">
         <div>
           <h1>模拟面试</h1>
-          <p>在连续的技术对话中，检验你是否真正理解。</p>
+          <p>选好面试范围和题量后开始。结束后可以回看回答和评估。</p>
         </div>
       </div>
       <div className="interview-setup-grid">
         <div>
           <section className="panel interview-config">
-            <header>
-              <span className="interview-config-icon">
-                <Icon name="interview" size={24} />
-              </span>
-              <div>
-                <h2>准备好，讲讲你的思路。</h2>
-                <p>选择范围，开始一场专注的技术面试。</p>
-              </div>
-            </header>
-            <h3>选择面试模式</h3>
+            <h2>面试模式</h2>
             <div className="interview-modes">
               {Object.entries(INTERVIEW_MODES).map(([id, item]) => (
                 <button

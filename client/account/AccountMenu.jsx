@@ -56,9 +56,14 @@ export default function AccountMenu({ initial }) {
 
   if (!config.multiUser && !API_ORIGIN)
     return (
-      <a className="toolbar-button" href="#/settings">
+      <a
+        className="toolbar-button quick-settings"
+        href="#/settings"
+        aria-label="设置"
+        title="设置"
+      >
         <Icon name="settings" size={17} />
-        设置
+        <span>设置</span>
       </a>
     );
   return (
@@ -71,6 +76,7 @@ export default function AccountMenu({ initial }) {
     >
       <button
         className="toolbar-button account-trigger"
+        aria-label="账号"
         ref={trigger}
         aria-expanded={open}
         aria-controls={open ? "account-options" : undefined}
@@ -79,7 +85,7 @@ export default function AccountMenu({ initial }) {
         <span className="topbar-avatar" aria-hidden="true">
           {initial}
         </span>
-        账号
+        <span className="account-label">账号</span>
         <Icon name="down" size={14} />
       </button>
       {open && (
@@ -99,6 +105,16 @@ export default function AccountMenu({ initial }) {
             <Icon name="settings" size={16} />
             账号设置
           </a>
+          <a className="button" href="#/ai" onClick={close}>
+            <Icon name="cpu" size={16} />
+            AI 配置
+          </a>
+          {user?.role !== "admin" && (
+            <a className="button" href="#/contributions" onClick={close}>
+              <Icon name="plus" size={16} />
+              共建资料库
+            </a>
+          )}
           <AccountActions onSelect={close} />
         </div>
       )}

@@ -21,7 +21,54 @@ function originalLink(source, section) {
 const scrollTo = (id) =>
   document
     .getElementById(id)
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    ?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+      block: "start",
+    });
+function Outline({ toc }) {
+  const [active, setActive] = useState(null);
+  useEffect(() => {
+    if (!toc.length) return;
+    const nodes = toc.map((h) => document.getElementById(h.id)).filter(Boolean);
+    let frame;
+    const update = () => {
+      frame = 0;
+      // Heading positions change when a figure loads or a reader adjusts the font.
+      let lo = 0,
+        hi = nodes.length;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (nodes[mid].getBoundingClientRect().top <= 135) lo = mid + 1;
+        else hi = mid;
+      }
+      setActive(nodes[Math.max(0, lo - 1)]?.id);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [toc]);
+  return toc.map((h) => (
+    <button
+      key={h.id}
+      className={h.level === 3 ? "is-child" : undefined}
+      aria-current={active === h.id ? "location" : undefined}
+      onClick={() => scrollTo(h.id)}
+    >
+      {h.text}
+    </button>
+  ));
+}
+
 function Annotations({ notes }) {
   return (
     notes.length > 0 && (
@@ -226,218 +273,244 @@ export function Reader({
         )
       : [];
   return (
-    <div className="page reading-page">
-      {preview && (
-        <div className="admin-preview">
-          <Icon name="eye" size={17} /> 只读预览 · 不记录学习进度
-        </div>
-      )}
-      {!preview && study && !fullSource && (
-        <div className="study-reader">
-          <button disabled={dirty} onClick={() => navigate("home")}>
-            <Icon name="home" size={15} /> 学习首页
-          </button>
-          <span>
-            {daily?.queue.length
-              ? "今日计划 · 已完成 " +
-                daily.todayDone +
-                " / " +
-                daily.goal +
-                " 节"
-              : daily?.unread.length
-                ? "提前学习"
-                : "今日学习"}
-          </span>
-          <button disabled={dirty} onClick={() => navigate("plan")}>
-            学习计划 <Icon name="chevron" size={14} />
-          </button>
-        </div>
-      )}
-      <div className="reading-breadcrumb">
-        <button
-          onClick={() =>
-            navigate(
-              subject && !preview ? subjectUrl(subject.id, interview) : path,
-            )
-          }
-        >
-          {preview ? "资料管理" : interview ? "面试题库" : "八股资料库"}
-        </button>
-        <span>/</span>
-        {subject ? (
-          <button
-            onClick={() =>
-              navigate(subjectUrl(subject.id, interview && !preview))
-            }
-          >
-            {subject.title}
-          </button>
-        ) : (
-          <button onClick={() => navigate(path + "?view=sources")}>
-            来源文章
-          </button>
-        )}
-        {stage && (
-          <>
-            <span>/</span>
-            <span>{stage.title}</span>
-          </>
-        )}
-      </div>
-      <header className="reading-title">
-        <div className="reading-eyebrow">
-          {interview
-            ? fullSource
-              ? "面试题库"
-              : `面试题库 · 第 ${meta.position || meta.sequence} 节`
-            : fullSource
-              ? handbook
-                ? "手册选读"
-                : "按原文章阅读"
-              : foundation
-                ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
-                : `第 ${meta.position || meta.sequence} 节 · ${stage.title}`}
-        </div>
-        <h1>{fullSource ? source.title : meta.title}</h1>
-        <p>
-          {interview
-            ? "先试着自己回答，再对照原文核对。"
-            : handbook
-              ? fullSource
-                ? `共 ${parts.length} 节，按手册原有顺序阅读。`
-                : "选自私有学习资料，核对原文可能需要分享密码。"
-              : fullSource
-                ? `${parts.length} 个原文章节 · 技术正文完整保留`
-                : foundation
-                  ? meta.summary
-                  : ""}
-        </p>
-        <div className="reading-source-meta">
-          {!fullSource && data.example && !interview && (
-            <button onClick={() => scrollTo("lesson-example")}>
-              随课例题 ↓
-            </button>
-          )}
-          {fullSource && parts.length !== raw.length && (
-            <button onClick={() => navigate("library/" + id + "?archive=1")}>
-              查看完整原文（含问答）
-            </button>
-          )}
-          <span>{source.repository}</span>
-          {handbook && meta?.startPage && (
-            <span>
-              原文第 {meta.startPage}
-              {meta.endPage !== meta.startPage && "–" + meta.endPage} 页
-            </span>
-          )}
-          {source.classification && (
-            <span>
-              分类已由 @{source.classification.by} 核对 ·{" "}
-              {new Date(source.classification.at).toLocaleDateString()}
-            </span>
-          )}
-          <span>
-            {characters(parts.reduce((n, p) => n + p.markdown.length, 0))}
-          </span>
-          {!foundation && source.kind !== "interview" && !source.manual && (
-            <a
-              href={originalLink(source, meta)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {source.resolution === "mirror" ? "核对公开备份 ↗" : "核对原文 ↗"}
-            </a>
-          )}
-          {source.originalUrl && source.originalUrl !== source.url && (
-            <a
-              href={source.originalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              仓库所列原文入口 ↗
-            </a>
-          )}
-          {!fullSource && !foundation && (
-            <button onClick={() => navigate(path + "/source-" + source.id)}>
-              {interview
-                ? "阅读同源题组"
-                : handbook
-                  ? "阅读本册选文"
-                  : "按来源阅读"}
-            </button>
-          )}
-        </div>
-      </header>
-      {!fullSource &&
-        !interview &&
-        ((foundation && meta.prerequisites?.length > 0) ||
-          subject.prerequisites.length > 0) && (
-          <div className="reading-learning-context">
-            {foundation && meta.prerequisites?.length > 0 && (
-              <div>
-                本课前置：
-                {meta.prerequisites.map((id) => (
-                  <button key={id} onClick={() => navigate("library/" + id)}>
-                    {lessons.find((item) => item.id === id)?.title}
-                  </button>
-                ))}
-              </div>
-            )}
-            {subject.prerequisites.length > 0 && (
-              <div>
-                前置领域：
-                {subject.prerequisites.map((id) => (
-                  <button key={id} onClick={() => navigate(subjectUrl(id))}>
-                    {catalog.subjects.find((s) => s.id === id).title}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      {introductions.length > 0 && (
-        <details
-          className="reading-foundation-context"
-          aria-label="本节前置概念"
-        >
-          <summary>复习前置知识 · {introductions.length} 节基础课</summary>
-          <div className="reading-foundation-links">
-            {introductions.map((course) => (
-              <button
-                key={course.id}
-                onClick={() => navigate("library/" + course.id)}
-              >
-                <span>基础课</span>
-                {course.title}
-                <small>约 {course.readingMinutes} 分钟 ↗</small>
-              </button>
-            ))}
-          </div>
-          {!fullSource && (
-            <dl className="reading-concepts">
-              {introductions
-                .flatMap((course) => course.concepts)
-                .slice(0, android ? undefined : 7)
-                .map(({ term, definition }) => (
-                  <div key={term}>
-                    <dt>{term}</dt>
-                    <dd>{definition}</dd>
-                  </div>
-                ))}
-            </dl>
-          )}
-        </details>
-      )}
+    <div className="page reading-page reader-page">
       <div className="reading-reader-layout">
         <article className="reading-body">
-          <details className="reading-mobile-toc">
-            <summary>本页目录 · {toc.length}</summary>
-            {toc.map((h) => (
-              <button key={h.id} onClick={() => scrollTo(h.id)}>
-                {h.text}
+          {preview && (
+            <div className="admin-preview">
+              <Icon name="eye" size={17} /> 只读预览 · 不记录学习进度
+            </div>
+          )}
+          {!preview && study && !fullSource && (
+            <div className="study-reader">
+              <button disabled={dirty} onClick={() => navigate("home")}>
+                <Icon name="home" size={15} /> 学习首页
               </button>
-            ))}
-          </details>
+              <span>
+                {daily?.queue.length
+                  ? "今日计划 · 已完成 " +
+                    daily.todayDone +
+                    " / " +
+                    daily.goal +
+                    " 节"
+                  : daily?.unread.length
+                    ? "提前学习"
+                    : "今日学习"}
+              </span>
+              <button disabled={dirty} onClick={() => navigate("plan")}>
+                学习计划 <Icon name="chevron" size={14} />
+              </button>
+            </div>
+          )}
+          <div className="reading-breadcrumb">
+            <button
+              onClick={() =>
+                navigate(
+                  subject && !preview
+                    ? subjectUrl(subject.id, interview)
+                    : path,
+                )
+              }
+            >
+              {preview ? "资料管理" : interview ? "面试题库" : "八股资料库"}
+            </button>
+            <span>/</span>
+            {subject ? (
+              <button
+                onClick={() =>
+                  navigate(subjectUrl(subject.id, interview && !preview))
+                }
+              >
+                {subject.title}
+              </button>
+            ) : (
+              <button onClick={() => navigate(path + "?view=sources")}>
+                来源文章
+              </button>
+            )}
+            {stage && (
+              <>
+                <span>/</span>
+                <span>{stage.title}</span>
+              </>
+            )}
+          </div>
+          <header className="reading-title">
+            <h1>{fullSource ? source.title : meta.title}</h1>
+            <p>
+              {interview
+                ? "先试着自己回答，再对照原文核对。"
+                : handbook
+                  ? fullSource
+                    ? `共 ${parts.length} 节，按手册原有顺序阅读。`
+                    : "选自私有学习资料，核对原文可能需要分享密码。"
+                  : fullSource
+                    ? `${parts.length} 个原文章节 · 技术正文完整保留`
+                    : foundation
+                      ? meta.summary
+                      : ""}
+            </p>
+            <div className="reading-source-meta">
+              <div className="reading-eyebrow">
+                {interview
+                  ? fullSource
+                    ? "面试题库"
+                    : `面试题库 · 第 ${meta.position || meta.sequence} 节`
+                  : fullSource
+                    ? handbook
+                      ? "手册选读"
+                      : "按原文章阅读"
+                    : foundation
+                      ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
+                      : `第 ${meta.position || meta.sequence} 节`}
+              </div>
+
+              {!fullSource && data.example && !interview && (
+                <button onClick={() => scrollTo("lesson-example")}>
+                  随课例题 ↓
+                </button>
+              )}
+              {fullSource && parts.length !== raw.length && (
+                <button
+                  onClick={() => navigate("library/" + id + "?archive=1")}
+                >
+                  查看完整原文（含问答）
+                </button>
+              )}
+              {!foundation && <span>{source.repository}</span>}
+              {handbook && meta?.startPage && (
+                <span>
+                  原文第 {meta.startPage}
+                  {meta.endPage !== meta.startPage && "–" + meta.endPage} 页
+                </span>
+              )}
+              {source.classification && (
+                <span>
+                  分类已由 @{source.classification.by} 核对 ·{" "}
+                  {new Date(source.classification.at).toLocaleDateString()}
+                </span>
+              )}
+              <span>
+                {characters(parts.reduce((n, p) => n + p.markdown.length, 0))}
+              </span>
+              {!foundation && source.kind !== "interview" && !source.manual && (
+                <a
+                  href={originalLink(source, meta)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {source.resolution === "mirror"
+                    ? "核对公开备份 ↗"
+                    : "核对原文 ↗"}
+                </a>
+              )}
+              {source.originalUrl && source.originalUrl !== source.url && (
+                <a
+                  href={source.originalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  仓库所列原文入口 ↗
+                </a>
+              )}
+              {!fullSource && !foundation && (
+                <button onClick={() => navigate(path + "/source-" + source.id)}>
+                  {interview
+                    ? "阅读同源题组"
+                    : handbook
+                      ? "阅读本册选文"
+                      : "按来源阅读"}
+                </button>
+              )}
+            </div>
+          </header>
+          <div className="reading-aids">
+            {!fullSource &&
+              !interview &&
+              ((foundation && meta.prerequisites?.length > 0) ||
+                subject.prerequisites.length > 0) && (
+                <details className="reading-learning-context">
+                  <summary>前置知识</summary>
+                  {foundation && meta.prerequisites?.length > 0 && (
+                    <div>
+                      本课前置：
+                      {meta.prerequisites.map((id) => (
+                        <button
+                          key={id}
+                          onClick={() => navigate("library/" + id)}
+                        >
+                          {lessons.find((item) => item.id === id)?.title}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {subject.prerequisites.length > 0 && (
+                    <div>
+                      前置领域：
+                      {subject.prerequisites.map((id) => (
+                        <button
+                          key={id}
+                          onClick={() => navigate(subjectUrl(id))}
+                        >
+                          {catalog.subjects.find((s) => s.id === id).title}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </details>
+              )}
+            {introductions.length > 0 && (
+              <details
+                className="reading-foundation-context"
+                aria-label="本节前置概念"
+              >
+                <summary>
+                  复习前置知识 · {introductions.length} 节基础课
+                </summary>
+                <div className="reading-foundation-links">
+                  {introductions.map((course) => (
+                    <button
+                      key={course.id}
+                      onClick={() => navigate("library/" + course.id)}
+                    >
+                      <span>基础课</span>
+                      {course.title}
+                      <small>约 {course.readingMinutes} 分钟 ↗</small>
+                    </button>
+                  ))}
+                </div>
+                {!fullSource && (
+                  <dl className="reading-concepts">
+                    {introductions
+                      .flatMap((course) => course.concepts)
+                      .slice(0, android ? undefined : 7)
+                      .map(({ term, definition }) => (
+                        <div key={term}>
+                          <dt>{term}</dt>
+                          <dd>{definition}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                )}
+              </details>
+            )}
+            {toc.length > 0 && (
+              <details className="reading-mobile-toc" key={id}>
+                <summary>本页目录 · {toc.length}</summary>
+                {toc.map((h) => (
+                  <button
+                    key={h.id}
+                    onClick={(e) => {
+                      e.currentTarget.closest("details").open = false;
+                      scrollTo(h.id);
+                    }}
+                  >
+                    {h.text}
+                  </button>
+                ))}
+              </details>
+            )}
+          </div>
           {parts.map((part) => (
             <section
               key={part.id}
@@ -562,16 +635,10 @@ export function Reader({
           )}
         </article>
         <aside className="reading-toc">
-          <strong>{fullSource ? "整篇目录" : "本节目录"}</strong>
-          {toc.map((h) => (
-            <button
-              className={h.level === 3 ? "is-child" : ""}
-              key={h.id}
-              onClick={() => scrollTo(h.id)}
-            >
-              {h.text}
-            </button>
-          ))}
+          {toc.length > 0 && (
+            <strong>{fullSource ? "整篇目录" : "本节目录"}</strong>
+          )}
+          <Outline toc={toc} />
           <div className="reading-origin-note">
             {foundation ? (
               <>

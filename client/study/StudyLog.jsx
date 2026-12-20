@@ -10,11 +10,14 @@ const describe = (d) =>
   (d.count
     ? "读完 " + d.ids.length + " 节，答题 " + d.answers + " 次"
     : "没有学习记录");
-export default function StudyLog({ data }) {
+export default function StudyLog({ data, initialDay, onNavigate }) {
   const { days, active, streak } = studyCalendar(data.activity, data.today);
-  const [selected, select] = useState(null);
+  const initialIndex = days.findIndex((d) => d.day === initialDay);
+  const [selected, select] = useState(initialIndex < 0 ? null : initialIndex);
   const [hover, setHover] = useState(null);
-  const [focus, setFocus] = useState(days.length - 1);
+  const [focus, setFocus] = useState(
+    initialIndex < 0 ? days.length - 1 : initialIndex,
+  );
   const scroller = useRef(null);
   const grid = useRef(null);
   const offset = new Date(days[0].day).getUTCDay();
@@ -51,9 +54,8 @@ export default function StudyLog({ data }) {
     grid.current.querySelectorAll("button")[next].focus();
   }
   return (
-    <section className="panel study-log" aria-labelledby="log-title">
+    <section className="modal-body study-log">
       <div className="study-row">
-        <h2 id="log-title">学习日志</h2>
         <div className="study-totals">
           <span>
             近一年学习 <b>{active}</b> 天
@@ -156,16 +158,22 @@ export default function StudyLog({ data }) {
             <button
               key={id}
               disabled={!index.has(id)}
-              onClick={() =>
-                navigate((questionIds.has(id) ? "bank/" : "library/") + id)
-              }
+              onClick={() => {
+                onNavigate();
+                navigate((questionIds.has(id) ? "bank/" : "library/") + id);
+              }}
             >
               <Icon name="check" size={15} />
               {index.get(id)?.title || "已归档章节"}
             </button>
           ))}
           {chosen.answers > 0 && (
-            <button onClick={() => navigate("overview")}>
+            <button
+              onClick={() => {
+                onNavigate();
+                navigate("overview");
+              }}
+            >
               <Icon name="practice" size={15} />
               提交了 {chosen.answers} 次回答 · 查看练习总览
             </button>

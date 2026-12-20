@@ -50,7 +50,7 @@ export default function Analytics() {
       <div className="page-heading">
         <div>
           <h1>学习分析</h1>
-          <p>从真实的回答中，观察理解如何积累。</p>
+          <p>查看答题次数、掌握程度和最近的评估。</p>
         </div>
         <select
           aria-label="学习记录来源"

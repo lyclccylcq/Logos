@@ -1,67 +1,18 @@
 /* Responsive layouts */
 @media (min-width: 1600px) {
-  .page {
-    padding: 42px 48px;
-  }
   .dashboard-columns {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: 30px;
   }
-  .task-card {
-    padding: 20px;
-  }
-  .domain-card {
-    padding: 18px;
-  }
-  .continue-card {
-    padding-top: 25px;
-  }
 }
 @media (max-width: 1250px) {
-  .sidebar {
-    width: 205px;
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .app-main {
-    margin-left: 205px;
-  }
-  .page {
-    padding: 28px;
-  }
   .dashboard-columns {
     grid-template-columns: minmax(0, 1fr) 250px;
     gap: 20px;
   }
-  .domain-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .task-grid {
-    gap: 9px;
-  }
-  .task-card {
-    padding: 14px 12px;
-  }
-  .task-card p {
-    white-space: normal;
-    min-height: 32px;
-  }
-  .continue-card {
-    padding-left: 21px;
-    padding-right: 21px;
-  }
-  .continue-card h2 {
-    font-size: 23px;
-  }
-  .continue-bottom > span {
-    display: none;
-  }
   .library-layout {
     grid-template-columns: 180px minmax(0, 1fr);
     gap: 20px;
-  }
-  .detail-main {
-    padding: 28px;
   }
   .practice-layout {
     grid-template-columns: minmax(0, 1fr) 210px;
@@ -71,24 +22,14 @@
     grid-template-columns: minmax(0, 1fr) 235px;
     gap: 18px;
   }
-  .interview-config {
-    padding: 21px;
-  }
   .date-label {
     font-size: 12px;
   }
   .overview-page .page-heading p {
     font-size: 13px;
   }
-  .toast {
-    left: calc(50% + 102px);
-  }
 }
 @media (max-width: 1080px) {
-  .topbar-search kbd,
-  .toolbar-detail {
-    display: none;
-  }
   .dashboard-columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -96,9 +37,6 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
-  }
-  .domain-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .dashboard-rail .rail-section {
     padding: 18px 15px;
@@ -113,12 +51,6 @@
   .readiness-main {
     height: 120px;
     width: 120px;
-  }
-  .page-heading {
-    align-items: flex-start;
-  }
-  .page-heading h1 {
-    font-size: 25px;
   }
   .date-label {
     margin-top: 25px;
@@ -203,94 +135,17 @@
   .report-dimensions {
     grid-template-columns: repeat(3, 1fr);
   }
-  .settings-brand > span {
-    display: none;
-  }
 }
 @media (max-width: 850px) {
-  .sidebar {
-    width: 68px;
-    padding: 24px 8px 0;
-    align-items: center;
-  }
-  .brand {
-    padding: 0;
-    margin-bottom: 28px;
-  }
-  .brand span,
-  .workspace-selector,
-  .nav-label,
-  .nav-item span,
-  .nav-item em,
-  .sidebar-profile {
-    display: none;
-  }
-  .sidebar nav {
-    gap: 5px;
-    width: 100%;
-  }
-  .nav-item {
-    justify-content: center;
-    height: 41px;
-    width: 44px;
-    padding: 0;
-    margin: 0 auto;
-  }
-  .sidebar-bottom {
-    padding-bottom: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .app-main {
-    margin-left: 68px;
-  }
-  .topbar {
-    padding: 0 25px;
-  }
-  .toast {
-    left: calc(50% + 34px);
-  }
   .date-label {
     margin-top: 25px;
   }
 }
 @media (max-width: 700px) {
-  .page {
-    padding: 25px 22px 35px;
-  }
-  .topbar {
-    padding: 0 22px;
-  }
-  .topbar-home,
-  .topbar-breadcrumb > svg,
-  .detail-crumb {
-    display: none;
-  }
-  .topbar-actions {
-    gap: 7px;
-  }
-  .toolbar-button {
-    min-height: 44px;
-    padding-inline: 9px;
-    gap: 5px;
-  }
   .account-options .button,
   .account-actions .button,
   .account-dialog .button {
     min-height: 44px;
-  }
-  .topbar-breadcrumb {
-    gap: 8px;
-    font-size: 12px;
-  }
-  .page-heading {
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 24px;
-  }
-  .page-heading h1 {
-    font-size: 24px;
   }
   .date-label {
     display: none;
@@ -312,44 +167,6 @@
   .dashboard-rail > :last-of-type {
     display: none;
   }
-  .domain-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .domain-card {
-    padding: 13px;
-  }
-  .task-card {
-    padding: 13px;
-  }
-  .task-card > strong {
-    font-size: 14px;
-  }
-  .task-card > strong small {
-    font-size: 12px;
-    margin-left: 3px;
-  }
-  .task-card p {
-    font-size: 12px;
-  }
-  .task-link {
-    font-size: 12px;
-  }
-  .task-icon {
-    width: 28px;
-    height: 28px;
-  }
-  .continue-card {
-    padding: 19px 20px 0;
-  }
-  .continue-top {
-    margin-bottom: 20px;
-  }
-  .continue-card h2 {
-    font-size: 23px;
-  }
-  .continue-card > p {
-    font-size: 13px;
-  }
   .recent-row .time {
     display: none;
   }
@@ -358,12 +175,6 @@
   }
   .recent-row strong {
     font-size: 12px;
-  }
-  .app-footer {
-    padding: 18px 22px;
-  }
-  .app-footer > span:last-child {
-    display: none;
   }
   .library-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -401,9 +212,6 @@
   .library-table-row {
     grid-template-columns: minmax(0, 1fr) 90px 15px;
   }
-  .detail-main {
-    padding: 24px;
-  }
   .detail-crumb {
     display: none;
   }
@@ -413,9 +221,6 @@
   .tabs {
     gap: 23px;
   }
-  .practice-question-list {
-    grid-template-columns: 1fr;
-  }
   .practice-list-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -424,20 +229,8 @@
   .practice-list-toolbar select {
     align-self: flex-start;
   }
-  .practice-question-row h3 {
-    font-size: 14px;
-  }
-  .question-prompt {
-    padding: 20px;
-  }
-  .question-prompt h1 {
-    font-size: 20px;
-  }
   .answer-editor {
     padding: 17px;
-  }
-  .question-prompt > p {
-    font-size: 12px;
   }
   .mistake-grid {
     grid-template-columns: 1fr;
@@ -499,9 +292,6 @@
     width: auto;
     font-size: 12px;
   }
-  .settings-section {
-    padding: 21px;
-  }
   .setting-row {
     align-items: flex-start;
     gap: 15px;
@@ -514,15 +304,6 @@
     width: 110px;
   }
   .setting-row .button {
-    font-size: 12px;
-  }
-  .interview-config {
-    padding: 21px;
-  }
-  .interview-config header h2 {
-    font-size: 17px;
-  }
-  .interview-config header p {
     font-size: 12px;
   }
   .interview-form-row {
@@ -585,90 +366,11 @@
   }
 }
 @media (max-width: 480px) {
-  .sidebar {
-    transform: translateX(-100%);
-    width: 220px;
-    align-items: initial;
-    padding: 25px 15px 0;
-    transition: transform 0.2s;
-  }
-  .sidebar.is-open {
-    transform: translateX(0);
-  }
-  .sidebar.is-open .brand {
-    padding: 0 10px;
-  }
-  .sidebar.is-open .brand span {
-    display: inline;
-  }
-  .sidebar.is-open .brand-caption {
-    display: none;
-  }
-  .sidebar.is-open .workspace-selector {
-    display: flex;
-  }
-  .sidebar.is-open .nav-label,
-  .sidebar.is-open .nav-item span {
-    display: block;
-  }
-  .sidebar.is-open .nav-item em {
-    display: inline-block;
-  }
-  .sidebar.is-open .nav-item {
-    width: 100%;
-    padding: 10px 12px;
-    justify-content: initial;
-  }
-  .sidebar.is-open nav {
-    gap: 5px;
-  }
-  .sidebar.is-open .sidebar-bottom {
-    display: block;
-  }
-  .sidebar.is-open .sidebar-profile {
-    display: flex;
-  }
-  .nav-backdrop {
-    position: fixed;
-    inset: 0;
-    background: #10101866;
-    z-index: 25;
-  }
-  .app-main {
-    margin-left: 0;
-  }
-  .mobile-menu {
-    display: inline-flex;
-  }
-  .topbar {
-    padding: 0 12px;
-    gap: 6px;
-    min-height: 64px;
-  }
-  .topbar-breadcrumb {
-    display: none;
-  }
-  .topbar-actions {
-    gap: 6px;
-  }
-  .toolbar-button {
-    padding-inline: 8px;
-    font-size: 13px;
-  }
   .account-actions {
     width: 100%;
   }
   .account-actions .button {
     flex: 1;
-  }
-  .page {
-    padding: 25px 18px 30px;
-  }
-  .page-heading h1 {
-    font-size: 23px;
-  }
-  .page-heading p {
-    font-size: 13px;
   }
   .dashboard-rail {
     display: flex;
@@ -684,42 +386,6 @@
     height: 140px;
     width: 140px;
   }
-  .continue-card h2 {
-    font-size: 22px;
-  }
-  .continue-card > p {
-    font-size: 12px;
-  }
-  .continue-top .eyebrow {
-    font-size: 12px;
-  }
-  .continue-card .learning-path > div {
-    font-size: 12px;
-  }
-  .learning-path > div:not(:last-child)::after {
-    width: 8px;
-  }
-  .task-grid {
-    gap: 7px;
-  }
-  .task-card {
-    padding: 13px 10px;
-  }
-  .task-card > strong {
-    font-size: 13px;
-  }
-  .task-card p {
-    min-height: 36px;
-    font-size: 12px;
-    margin-bottom: 10px;
-  }
-  .task-link {
-    font-size: 12px;
-    gap: 1px;
-  }
-  .task-card > strong small {
-    font-size: 12px;
-  }
   .section-title h2 {
     font-size: 15px;
   }
@@ -729,35 +395,13 @@
   .section-title .text-button {
     font-size: 12px;
   }
-  .domain-card h3 {
-    font-size: 14px;
-  }
-  .domain-card-top .muted {
-    font-size: 12px;
-  }
-  .domain-progress {
-    margin-top: 12px;
-  }
-  .domain-card {
-    padding: 14px;
-  }
   .recent-row .badge {
     display: none;
-  }
-  .toast {
-    left: 50%;
-    font-size: 13px;
-  }
-  .detail-main {
-    padding: 23px 20px;
   }
   .detail-heading h1 {
     font-size: 24px;
   }
   .detail-heading p {
-    font-size: 14px;
-  }
-  .knowledge-article {
     font-size: 14px;
   }
   .recall-invite {
@@ -784,9 +428,6 @@
   }
   .library-table-row h3 {
     font-size: 13px;
-  }
-  .question-prompt h1 {
-    font-size: 19px;
   }
   .answer-tools .button {
     font-size: 12px;
@@ -881,9 +522,6 @@
   .setting-row .button {
     margin-left: auto;
   }
-  .settings-section {
-    padding: 19px;
-  }
   .ai-config-footer > span {
     font-size: 12px;
   }
@@ -894,13 +532,6 @@
   .credential-note p {
     font-size: 12px;
     overflow-wrap: anywhere;
-  }
-  .interview-mode {
-    padding: 13px;
-    gap: 12px;
-  }
-  .interview-mode p {
-    font-size: 12px;
   }
   .interview-config > footer > span {
     font-size: 12px;
@@ -946,8 +577,8 @@
     padding: 12px 17px 18px;
   }
   .interview-room {
-    height: calc(100dvh - 59px);
-    min-height: calc(100dvh - 59px);
+    height: calc(100dvh - var(--mast-height));
+    min-height: calc(100dvh - var(--mast-height));
   }
   .report-summary {
     padding: 20px;
@@ -984,15 +615,6 @@
     display: none;
   }
 }
-@media (max-width: 370px) {
-  .topbar-avatar {
-    display: none;
-  }
-  .toolbar-button {
-    padding-inline: 6px;
-    gap: 4px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1003,20 +625,10 @@
   }
 }
 
-.knowledge-article {
-  font-size: 16px;
-}
 .knowledge-article .code-section code {
   font-size: 14px;
 }
-.answer-editor > textarea {
-  font-size: 16px;
-}
-.page-heading p {
-  font-size: 14px;
-}
-
-/* A two-week chart also gets narrow beside the sidebar on tablets. */
+/* Keep labels legible on a narrow chart. */
 @container (max-width: 500px) {
   .bar-chart[data-days="14"]
     .bar-chart-column:nth-child(even):not(:last-child)

@@ -88,9 +88,7 @@ export default function Dashboard() {
     <div className="page overview-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">答题与复习</div>
           <h1>练习总览</h1>
-          <p>从一次主动回忆开始，让知识成为自己的答案。</p>
         </div>
         <span className="date-label">
           <Icon name="clock" size={15} />
@@ -113,7 +111,9 @@ export default function Dashboard() {
               <div className="continue-top">
                 <span className="eyebrow">
                   <span className="live-dot" />
-                  继续上次的学习
+                  {resumePoint.id === latestView?.pointId
+                    ? "上次读到"
+                    : "从这张卡片开始"}
                 </span>
                 <Stage value={stats.points.get(resumePoint.id).stage} />
               </div>
@@ -128,34 +128,23 @@ export default function Dashboard() {
                 <Button
                   variant="primary"
                   icon="play"
-                  onClick={() => navigate("library/" + resumePoint.id)}
+                  onClick={() =>
+                    navigate("library/" + resumePoint.id + "?view=cards")
+                  }
                 >
-                  继续学习
+                  {resumePoint.id === latestView?.pointId
+                    ? "继续学习"
+                    : "阅读卡片"}
                 </Button>
                 <span>
                   <Icon name="book" size={14} />
                   知识讲解与主动回忆
                 </span>
               </div>
-              <div className="learning-path" aria-label="学习流程">
-                {["理解概念", "主动回忆", "追问检验", "间隔复习"].map(
-                  (text, i) => (
-                    <div key={text} className={i === 0 ? "active" : ""}>
-                      <span>
-                        {i === 0 ? <Icon name="book" size={13} /> : <i />}
-                      </span>
-                      {text}
-                    </div>
-                  ),
-                )}
-              </div>
             </section>
           )}
           <section className="today-section">
-            <SectionTitle
-              title="今天的练习建议"
-              detail="优先解决值得投入的下一步"
-            />
+            <SectionTitle title="今天练什么" />
             <div className="task-grid">
               <button className="task-card" onClick={() => navigate("review")}>
                 <span className="task-icon amber">
@@ -165,7 +154,11 @@ export default function Dashboard() {
                   {stats.due.length}
                   <small>项待复习</small>
                 </strong>
-                <p>唤醒快要遗忘的知识</p>
+                <p>
+                  {stats.due.length
+                    ? "按复习时间和回答情况排序"
+                    : "今天没有到期的题目"}
+                </p>
                 <span className="task-link">
                   开始复习
                   <Icon name="chevron" size={13} />
@@ -185,7 +178,7 @@ export default function Dashboard() {
                 <strong>主动回忆</strong>
                 <p>
                   {diagnostics.length
-                    ? diagnostics.length + " 个知识点等待首次检验"
+                    ? diagnostics.length + " 道题还没答过"
                     : "用自己的语言讲清楚"}
                 </p>
                 <span className="task-link">
@@ -201,7 +194,7 @@ export default function Dashboard() {
                   <Icon name="interview" size={20} />
                 </span>
                 <strong>模拟面试</strong>
-                <p>在连续追问中验证理解</p>
+                <p>选个方向，试一轮面试追问</p>
                 <span className="task-link">
                   进入面试
                   <Icon name="chevron" size={13} />
@@ -212,7 +205,6 @@ export default function Dashboard() {
           <section className="domains-section">
             <SectionTitle
               title="知识领域"
-              detail="从掌握程度找到学习的重点"
               action={
                 <button
                   className="text-button"
@@ -230,12 +222,11 @@ export default function Dashboard() {
                   <button
                     key={domain.id}
                     className="domain-card"
-                    onClick={() => navigate("library?domain=" + domain.id)}
+                    onClick={() =>
+                      navigate("library?view=cards&domain=" + domain.id)
+                    }
                   >
                     <div className="domain-card-top">
-                      <span className={"domain-icon " + domain.tone}>
-                        <Icon name={domain.icon} size={19} />
-                      </span>
                       <span className="muted">
                         {assessed}/{total} 已作答
                       </span>

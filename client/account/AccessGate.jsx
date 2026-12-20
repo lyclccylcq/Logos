@@ -1,3 +1,4 @@
+import Folio from "../Folio.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
   API_ORIGIN,
@@ -200,97 +201,109 @@ export default function AccessGate({ app: App }) {
     );
   return (
     <main className="access-screen">
-      <section className="access-card" aria-labelledby="access-title">
-        <img src="./mark.svg" alt="" width="44" height="44" />
-        <span className="access-eyebrow">共享知识，独立学习</span>
-        <h1 id="access-title">
-          {register ? "受邀加入 Logos" : "欢迎回到 Logos"}
-        </h1>
-        <p>
-          {register
-            ? invitation
-              ? "邀请已填好。请设置自己的用户名和密码，加入小组共享资料库。"
-              : "使用管理员提供的邀请码，创建自己的学习账号。"
-            : "登录后继续学习。登录状态保留 30 天，可随时退出。"}
-        </p>
-        {!options ? (
-          <>
-            <p role="alert" className="access-error">
-              {error}
-            </p>
-            <Button onClick={() => initialize()}>重新连接</Button>
-          </>
-        ) : (
-          <form className="form-stack" onSubmit={submit}>
-            <Field
-              label="用户名"
-              hint={
-                register
-                  ? "3–32 位字母、数字、下划线或短横线，以字母开头。"
-                  : undefined
-              }
-            >
-              <input
-                name="username"
-                autoFocus={register || options.multiUser}
-                autoComplete="username"
-                required
-                maxLength={32}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </Field>
-            <Field label="密码" hint={register ? "10–128 个字符。" : undefined}>
-              <input
-                name="password"
-                type="password"
-                autoComplete={register ? "new-password" : "current-password"}
-                autoFocus={!register && !options.multiUser}
-                required
-                minLength={register ? 10 : 1}
-                maxLength={128}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </Field>
-            {register && (
-              <Field label="邀请码">
-                <input
-                  name="invite"
-                  required
-                  maxLength={200}
-                  value={invite}
-                  onChange={(e) => setInvite(e.target.value)}
-                  autoComplete="off"
-                />
-              </Field>
-            )}
-            {error && (
-              <p className="access-error" role="alert">
+      <div className="access-layout">
+        <div className="access-identity">
+          <div className="brand">
+            <img src="./mark.svg" alt="" width="38" height="38" />
+            <span>Logos</span>
+          </div>
+          <Folio />
+        </div>
+        <section className="access-card" aria-labelledby="access-title">
+          <h1 id="access-title">
+            {register ? "受邀加入 Logos" : "欢迎回到 Logos"}
+          </h1>
+          <p>
+            {register
+              ? invitation
+                ? "邀请已填好。请设置自己的用户名和密码，加入小组共享资料库。"
+                : "使用管理员提供的邀请码，创建自己的学习账号。"
+              : "登录后继续学习。登录状态保留 30 天，可随时退出。"}
+          </p>
+          {!options ? (
+            <>
+              <p role="alert" className="access-error">
                 {error}
               </p>
-            )}
-            <Button type="submit" variant="primary" busy={busy}>
-              {register ? "注册并进入" : "进入工作台"}
-            </Button>
-            {options.multiUser && (
-              <Button
-                type="button"
-                onClick={() => {
-                  setRegister(!register);
-                  setInvitation("");
-                  setUsername("");
-                  setPassword("");
-                  setError("");
-                }}
+              <Button onClick={() => initialize()}>重新连接</Button>
+            </>
+          ) : (
+            <form className="form-stack" onSubmit={submit}>
+              <Field
+                label="用户名"
+                hint={
+                  register
+                    ? "3–32 位字母、数字、下划线或短横线，以字母开头。"
+                    : undefined
+                }
               >
-                {register ? "已有账号，返回登录" : "使用邀请码注册"}
+                <input
+                  name="username"
+                  autoFocus={register || options.multiUser}
+                  autoComplete="username"
+                  required
+                  maxLength={32}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
+              </Field>
+              <Field
+                label="密码"
+                hint={register ? "10–128 个字符。" : undefined}
+              >
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete={register ? "new-password" : "current-password"}
+                  autoFocus={!register && !options.multiUser}
+                  required
+                  minLength={register ? 10 : 1}
+                  maxLength={128}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </Field>
+              {register && (
+                <Field label="邀请码">
+                  <input
+                    name="invite"
+                    required
+                    maxLength={200}
+                    value={invite}
+                    onChange={(e) => setInvite(e.target.value)}
+                    autoComplete="off"
+                  />
+                </Field>
+              )}
+              {error && (
+                <p className="access-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <Button type="submit" variant="primary" busy={busy}>
+                {register ? "注册并进入" : "进入工作台"}
               </Button>
-            )}
-          </form>
-        )}
-        <div className="access-footnote">学习记录和 AI 配置按账户独立保存</div>
-      </section>
+              {options.multiUser && (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setRegister(!register);
+                    setInvitation("");
+                    setUsername("");
+                    setPassword("");
+                    setError("");
+                  }}
+                >
+                  {register ? "已有账号，返回登录" : "使用邀请码注册"}
+                </Button>
+              )}
+            </form>
+          )}
+          <div className="access-footnote">
+            学习记录和 AI 配置按账号独立保存
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
