@@ -119,7 +119,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #302e68;
+  background: #313235;
   display: flex;
   flex-direction: column;
   min-height: 258px;
@@ -138,9 +138,9 @@
   z-index: -1;
   background: linear-gradient(
     90deg,
-    #29285d 0%,
-    #373276ee 32%,
-    #343071a1 57%,
+    #2c2d30 0%,
+    #333538f2 32%,
+    #303236b0 57%,
     transparent 83%
   );
 }
@@ -154,7 +154,7 @@
   max-width: 70%;
 }
 .study-today .study-next small {
-  color: #dfdffb;
+  color: #dedfe1;
   font-size: 13px;
 }
 .today-label {
@@ -167,27 +167,27 @@
 }
 .study-today .study-link {
   color: var(--light-ink);
-  background: #25204f99;
+  background: #22232699;
   padding: 5px 10px;
   border-radius: 20px;
 }
 .study-today .study-link:hover {
-  background: #25204f;
+  background: #222326;
 }
 .study-today .button {
   min-height: 40px;
   border-radius: 12px;
   color: var(--light-ink);
-  background: #302856a8;
+  background: #202124a8;
   border: 0;
 }
 .study-today .button.primary {
   background: #fff1d6;
-  color: #29264d;
+  color: #303135;
 }
 .study-today .button:hover:not(:disabled) {
   background: var(--light-ink);
-  color: #322778;
+  color: #28292c;
 }
 .study-today :focus-visible {
   outline-color: var(--light-ink);
@@ -694,7 +694,7 @@ button.study-square:focus-visible {
 
 @media (max-width: 1050px) {
   .study-today::before {
-    background: linear-gradient(90deg, #272458f5, #302965b8 60%, #30296522);
+    background: linear-gradient(90deg, #282a2cf7, #292b2ec9 60%, #292b2e30);
   }
   .study-today .study-next {
     max-width: 80%;

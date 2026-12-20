@@ -451,6 +451,17 @@
   color: var(--accent);
   font-size: inherit;
 }
+.reading-source-meta a,
+.reading-source-meta button,
+.reading-learning-context button {
+  text-decoration: underline;
+  text-decoration-color: var(--strong-border);
+  text-underline-offset: 3px;
+}
+.reading-source-meta :is(a, button):hover,
+.reading-learning-context button:hover {
+  text-decoration-color: currentColor;
+}
 .reading-learning-context {
   border-left: 2px solid var(--accent);
   padding: 15px 19px;
@@ -518,6 +529,9 @@
 .reading-toc > button[aria-current="location"],
 .reading-toc > button:hover {
   color: var(--accent);
+}
+.reading-toc > button[aria-current="location"] {
+  font-weight: 650;
 }
 .reading-origin-note {
   font-size: 12px;
@@ -1220,8 +1234,8 @@ details.reading-foundation-context:not([open]) {
 }
 .reading-destinations .button:first-child,
 .catalog-tools > button[aria-pressed="true"] {
-  color: var(--light-ink);
-  background: #5d51c9;
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .reading-destinations .button:hover,
 .catalog-tools > button:hover {

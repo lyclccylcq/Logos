@@ -20,7 +20,7 @@
 
 ## 维护位置
 
-- [侧栏和顶栏](../client/app/Shell.jsx)负责导航、搜索和外观切换。浅色和深色的背景、卡片、文字及日志色阶在[全站样式](../client/styles/base.css)中定义。
+- [侧栏和顶栏](../client/app/Shell.jsx)负责导航、搜索和外观切换。两处沿用蓝紫色，正文、页脚和 AI 老师单独用炭灰色。调整阅读配色时，改[全站样式](../client/styles/base.css)中以 `#main-content` 开头的那组变量。首页山景的颜色在[插画](../client/study/Landscape.jsx)和[卡片渐变](../client/study/study.css)里。
 - [学习首页](../client/study/StudyHome.jsx)组合[山景插画](../client/study/Landscape.jsx)、学习概况、[日志](../client/study/StudyLog.jsx)和列表。日期及计划进度按[学习规则](../shared/study.mjs)计算。
 - [阅读页](../client/reading/Reader.jsx)和[阅读样式](../client/reading/reading.css)负责正文和目录。[排版设置](../client/app/ReaderOptions.jsx)只将字号和字体写入浏览器的 `logos:typography`。
 - [分屏宽度](../client/teacher/usePanelSize.js)按实际可用空间计算。改动侧栏时，记得试一下已对半分屏时收起、展开侧栏，再关闭和重开老师的情况。
