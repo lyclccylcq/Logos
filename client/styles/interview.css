@@ -2,20 +2,51 @@
 .interview-setup-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 265px;
-  gap: 24px 6%;
+  gap: 25px;
 }
-.interview-config h2 {
-  font: 700 22px/1.45 var(--serif);
-  margin-bottom: 16px;
+.interview-config {
+  padding: 25px;
+}
+.interview-config > header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 23px;
+  margin-bottom: 22px;
+}
+.interview-config-icon {
+  color: var(--accent);
+  width: 46px;
+  height: 46px;
+  background: var(--accent-bg);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.interview-config header h2 {
+  font-size: 18px;
+}
+.interview-config header p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 5px;
+}
+.interview-config > h3 {
+  font-size: 13px;
+  margin-bottom: 12px;
+  color: var(--secondary);
 }
 .interview-modes {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
 }
 .interview-mode {
   display: flex;
   align-items: center;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 13px 16px;
   width: 100%;
@@ -28,19 +59,16 @@
   flex: 1;
 }
 .interview-mode strong {
-  font-size: 16px;
+  font-size: 14px;
 }
 .interview-mode p {
-  color: var(--secondary);
-  font-size: 14px;
+  color: var(--muted);
+  font-size: 12px;
   margin-top: 3px;
-}
-.interview-mode:hover {
-  background: var(--subtle);
 }
 .interview-mode.selected {
   background: var(--accent-bg);
-  box-shadow: inset 3px 0 var(--accent);
+  border-color: #8776d5a0;
 }
 .interview-mode.selected > svg,
 .interview-mode.selected strong {
@@ -170,8 +198,8 @@
 .interview-room {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--mast-height));
-  height: calc(100dvh - var(--mast-height));
+  min-height: calc(100dvh - 65px);
+  height: calc(100dvh - 65px);
 }
 .interview-toolbar {
   height: 68px;
@@ -224,7 +252,7 @@
   place-items: center;
   width: 50px;
   height: 50px;
-
+  border: 1px solid #6554c01c;
   border-radius: 13px;
   margin: 0 auto 16px;
 }
@@ -351,8 +379,8 @@
 }
 .demo-note {
   font-size: 12px;
-  color: var(--warning);
-  background: var(--warning-bg);
+  color: var(--amber);
+  background: var(--amber-bg);
   padding: 10px;
   border-radius: 5px;
   margin-top: 22px;
@@ -424,8 +452,8 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  color: var(--success);
-  background: var(--success-bg);
+  color: var(--green);
+  background: var(--green-bg);
 }
 .report-summary h2 {
   font-size: 18px;

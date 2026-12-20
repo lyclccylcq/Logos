@@ -100,7 +100,6 @@ function Workspace({ admin, reading }) {
   const { state, notify } = useWorkspace();
   const { route, navigation, home } = useRoute(admin);
   const review = useTeacherReview(notify);
-  const [toolbar, setToolbar] = useState(null);
   const [teacherOpen, setTeacherOpen] = useState(false);
   const isDetail = ["library", "bank"].includes(route.page) && route.id;
   const activeInterview =
@@ -121,7 +120,6 @@ function Workspace({ admin, reading }) {
   return (
     <>
       <Shell
-        toolbar={setToolbar}
         admin={admin}
         route={route}
         navigation={navigation}
@@ -133,7 +131,6 @@ function Workspace({ admin, reading }) {
       </Shell>
       {!admin && (
         <Teacher
-          toolbar={toolbar}
           route={route}
           reading={reading}
           available={showTeacher}

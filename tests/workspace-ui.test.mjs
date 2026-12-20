@@ -28,9 +28,13 @@ test("reading controls remember typography only and stay open until dismissed", 
   });
   ui.render(1);
   const size = () => find("#text").style.getPropertyValue("--reading-size");
-  assert.equal(size(), "18px");
+  assert.equal(size(), "14px");
   ui.click(find(".menu-trigger"));
-  ui.click(find('[aria-label="增大字号"]'));
+  assert.equal(find('[aria-label="减小字号"]').disabled, true);
+  for (const size of [16, 18, 20]) {
+    ui.click(find('[aria-label="增大字号"]'));
+    assert.equal(find("output").textContent, size + " px");
+  }
   ui.click(find(".font-row:last-child button:last-child"));
   assert.deepEqual(JSON.parse(data.get("logos:typography")), {
     size: 20,
@@ -57,7 +61,7 @@ test("reading controls remember typography only and stay open until dismissed", 
   await until(() => !find(".menu-sheet"));
 });
 
-test("home separates today's reading from upcoming courses, with one week linking to the annual log", async (t) => {
+test("home displays today's lesson, progress, recommendations and the interactive year together", async (t) => {
   const lessons = Array.from({ length: 6 }, (_, i) => ({
     id: "course" + i,
     title: "课文" + i,
@@ -98,19 +102,24 @@ test("home separates today's reading from upcoming courses, with one week linkin
   });
   ui.render();
   await until(() => find(".study-today"));
-  assert.equal(find(".study-today h1").textContent, "课文0");
-  assert.equal(find(".study-lesson strong").textContent, "课文1");
-  assert.equal(document.querySelectorAll(".study-week-strip button").length, 7);
-  assert.equal(find(".study-grid"), null);
-  ui.click(find('.study-week-strip button[aria-current="date"]'));
+  assert.ok(find(".study-today .study-landscape"));
+  assert.equal(find(".study-today h2").textContent, "课文0");
+  assert.equal(find(".study-summary progress").getAttribute("max"), "6");
+  assert.equal(document.querySelectorAll(".study-kpis button").length, 3);
+  assert.equal(find(".study-lesson strong").textContent, "课文0");
+  assert.equal(document.querySelectorAll(".study-lesson").length, 4);
+  assert.ok(find(".study-categories"));
   assert.equal(document.querySelectorAll(".study-grid button").length, 365);
+  ui.click(find('.study-grid button[aria-current="date"]'));
   assert.equal(
     find('.study-grid button[aria-pressed="true"]')
       .getAttribute("aria-label")
       .startsWith("2026-12-31"),
     true,
   );
-  ui.click(find(".modal header button"));
+  assert.ok(find(".study-history"));
+  ui.click(find('[aria-label="收起当天记录"]'));
+  assert.equal(find(".study-history"), null);
   ui.click(find(".study-today .primary"));
   assert.equal(window.location.hash, "/library/course0?study=1");
 });

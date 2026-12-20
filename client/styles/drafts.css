@@ -9,7 +9,7 @@
 }
 .draft-status.error,
 .draft-status.conflict {
-  color: var(--warning);
+  color: var(--amber);
 }
 .draft-problem {
   padding: 12px;

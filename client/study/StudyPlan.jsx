@@ -180,7 +180,7 @@ function Planner({ data, status, save, close, busy }) {
   );
 }
 
-export function LessonList({ title, items, subjects, destination }) {
+export function LessonList({ title, items, subjects }) {
   const [limit, show] = useState(6);
   if (!items.length) return null;
   const names = new Map(subjects.map((s) => [s.id, s.title]));
@@ -188,14 +188,7 @@ export function LessonList({ title, items, subjects, destination }) {
     <section className="panel study-block study-list">
       <div className="study-row">
         <h2>{title}</h2>
-        {destination ? (
-          <a className="study-link" href={"#/" + destination}>
-            {destination === "plan" ? "查看计划" : "全部课程"}
-            <Icon name="chevron" size={14} />
-          </a>
-        ) : (
-          <span>{items.length} 节</span>
-        )}
+        <span>{items.length} 节</span>
       </div>
       {items.slice(0, limit).map((item, i) => (
         <button
@@ -205,13 +198,12 @@ export function LessonList({ title, items, subjects, destination }) {
         >
           <span className="study-index">{String(i + 1).padStart(2, "0")}</span>
           <span>
-            <strong>{item.title}</strong>
             <small>
               {names.get(item.subjectId)} ·{" "}
               {item.foundation ? "基础课" : "原文章节"}
             </small>
+            <strong>{item.title}</strong>
           </span>
-          <small>{item.minutes ? item.minutes + " 分钟" : ""}</small>
           <Icon name="chevron" size={15} />
         </button>
       ))}

@@ -1,86 +1,84 @@
-/* Text and control colors are independent of the five-step chart scale. */
 :root {
   --sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --serif:
-    "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC",
-    "Source Han Serif SC", "Noto Serif CJK SC", "STSong", "SimSun", serif;
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  color-scheme: light;
-  --bg: #f9f9fa;
-  --surface: #fefefe;
-  --subtle: #f0f0f2;
-  --hover: #e6e6e9;
-  --ink: #252629;
-  --text: #35363a;
-  --secondary: #53545a;
-  --muted: #616268;
-  --border: #e1e1e4;
-  --strong-border: #cacacf;
-  --accent: #323337;
-  --accent-hover: #202124;
-  --accent-bg: #e9e9ec;
-  --on-accent: #fafafb;
-  --backdrop: #19191d52;
-  --shadow: 0 10px 34px #19191d14, 0 2px 5px #19191d08;
-  --level-0: #e8e8eb;
-  --level-1: #c1c2c7;
-  --level-2: #999ba1;
-  --level-3: #696a70;
-  --level-4: #38393e;
-  --warning: #414247;
-  --warning-bg: #ececef;
-  --success: #313236;
-  --success-bg: #e4e4e8;
-  --gutter: clamp(24px, 5vw, 78px);
-  --mast-height: 72px;
-  --wide: 1320px;
-  accent-color: var(--accent);
+    -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --serif: "Iowan Old Style", Georgia, "Songti SC", "Source Han Serif SC",
+    "Noto Serif CJK SC", "STSong", "SimSun", serif;
   font-family: var(--sans);
+  color-scheme: light;
   color: var(--text);
   background: var(--bg);
+  --light-ink: #f7f7fc;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  scroll-padding-top: calc(var(--mast-height) + 10px);
+  --bg: #f1f3f9;
+  --surface: #fcfcfe;
+  --sidebar: #262945;
+  --subtle: #f3f5fa;
+  --hover: #e9ecf6;
+  --text: #303449;
+  --muted: #5e677f;
+  --secondary: #535d77;
+  --border: #e4e7f1;
+  --strong-border: #d2d7e6;
+  --accent: #5d51c9;
+  --accent-hover: #4b40ad;
+  --accent-bg: #eceafd;
+  --indigo-bg: #eceafd;
+  --indigo: #6e5bc4;
+  --green-bg: #edf5ef;
+  --green: #3f7556;
+  --amber-bg: #fbf2e3;
+  --amber: #926b2c;
+  --blue-bg: #edf1f8;
+  --blue: #526f9b;
+  --cyan-bg: #eaf4f3;
+  --cyan: #467977;
+  --violet-bg: #f2edf7;
+  --violet: #816196;
+  --on-accent: #f8f8fe;
+  --level-0: #eceff6;
+  --level-1: #a6e4ca;
+  --level-2: #5ac69d;
+  --level-3: #299976;
+  --level-4: #166855;
+  --shadow: 0 6px 24px #313a710c;
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1c1c1e;
-  --surface: #232325;
-  --subtle: #2c2c2f;
-  --hover: #37373b;
-  --ink: #e9e9eb;
-  --text: #d6d6d9;
-  --secondary: #c0c0c5;
-  --muted: #acacb2;
-  --border: #39393d;
-  --strong-border: #515156;
-  --accent: #dbdbde;
-  --accent-hover: #f0f0f1;
-  --accent-bg: #343438;
-  --on-accent: #252527;
-  --backdrop: #12121499;
-  --shadow: 0 14px 36px #10101261;
-  --level-0: #39393e;
-  --level-1: #606066;
-  --level-2: #898990;
-  --level-3: #afafb5;
-  --level-4: #dedee1;
-  --warning: #c7c7ce;
-  --warning-bg: #303034;
-  --success: #e1e1e4;
-  --success-bg: #39393e;
-}
-@media (max-width: 700px) {
-  :root {
-    --gutter: clamp(16px, 5vw, 26px);
-    --mast-height: 60px;
-  }
-}
-::selection {
-  background: color-mix(in srgb, var(--accent) 17%, transparent);
+  --bg: #1c1e2e;
+  --surface: #26293d;
+  --sidebar: #191c2f;
+  --subtle: #2d3148;
+  --hover: #373b55;
+  --text: #dcdee9;
+  --muted: #acb4cb;
+  --secondary: #c2c8da;
+  --border: #353b57;
+  --strong-border: #484f71;
+  --accent: #b5a8f4;
+  --accent-hover: #b6a7f6;
+  --accent-bg: #322c48;
+  --indigo-bg: #332e47;
+  --indigo: #b1a1ed;
+  --green-bg: #23362c;
+  --green: #91c3a1;
+  --amber-bg: #3c3221;
+  --amber: #d6b071;
+  --blue-bg: #263144;
+  --blue: #98b5dd;
+  --cyan-bg: #233839;
+  --cyan: #8cc0bf;
+  --violet-bg: #362b41;
+  --violet: #c1a4d6;
+  --on-accent: #23253a;
+  --level-0: #35394c;
+  --level-1: #285848;
+  --level-2: #28765c;
+  --level-3: #38a578;
+  --level-4: #79d6a3;
+  --shadow: 0 6px 24px #0002;
 }
 * {
   box-sizing: border-box;
@@ -154,13 +152,12 @@ h1,
 h2,
 h3,
 h4 {
-  color: var(--ink);
   font-weight: 600;
   line-height: 1.5;
 }
 h1 {
-  font: 700 clamp(28px, 2.5vw, 36px)/1.38 var(--serif);
-  letter-spacing: -0.025em;
+  font-size: 28px;
+  letter-spacing: -0.7px;
 }
 h2 {
   font-size: 16px;
@@ -224,7 +221,7 @@ select {
 code,
 pre,
 .code-input {
-  font-family: var(--mono);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 code {
   font-size: 0.9em;
@@ -233,33 +230,33 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* These class names are stored in existing domains and learning stages. */
 .indigo {
-  --tone: var(--accent);
-  --tone-bg: var(--accent-bg);
-  --series: var(--level-3);
+  --tone: var(--indigo);
+  --tone-bg: var(--indigo-bg);
 }
 .green {
-  --tone: var(--success);
-  --tone-bg: var(--success-bg);
-  --series: var(--level-4);
+  --tone: var(--green);
+  --tone-bg: var(--green-bg);
 }
 .amber {
-  --tone: var(--warning);
-  --tone-bg: var(--warning-bg);
-  --series: var(--level-1);
+  --tone: var(--amber);
+  --tone-bg: var(--amber-bg);
 }
-.blue,
-.cyan,
+.blue {
+  --tone: var(--blue);
+  --tone-bg: var(--blue-bg);
+}
+.cyan {
+  --tone: var(--cyan);
+  --tone-bg: var(--cyan-bg);
+}
 .violet {
-  --tone: var(--text);
-  --tone-bg: var(--hover);
-  --series: var(--level-2);
+  --tone: var(--violet);
+  --tone-bg: var(--violet-bg);
 }
 .neutral {
   --tone: var(--secondary);
   --tone-bg: var(--subtle);
-  --series: var(--level-0);
 }
 .muted {
   color: var(--muted);
@@ -270,8 +267,8 @@ pre {
   justify-content: center;
   gap: 7px;
   white-space: nowrap;
-  min-height: 39px;
-  padding: 8px 15px;
+  min-height: 35px;
+  padding: 7px 13px;
   border-radius: 6px;
   border: 1px solid var(--strong-border);
   background: var(--surface);
@@ -286,15 +283,15 @@ pre {
   color: var(--text);
 }
 .button.primary {
-  color: var(--on-accent);
-  background: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
+  color: var(--light-ink);
+  background: #5d51c9;
+  border-color: #5d51c9;
+  box-shadow: 0 1px 2px #3628761f;
 }
 .button.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--on-accent);
+  background: #4b40ad;
+  border-color: #4b40ad;
+  color: var(--light-ink);
 }
 .button.ghost {
   border-color: transparent;
@@ -328,12 +325,9 @@ pre {
   font-size: 14px;
 }
 .text-button:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
   color: var(--accent);
 }
 .text-button.active {
-  font-weight: 600;
   color: var(--accent);
 }
 .badge {
@@ -377,7 +371,9 @@ pre {
   transition: width 0.4s;
 }
 .panel {
-  min-width: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: 16px;
 }
 .panel-heading {
   display: flex;
@@ -387,7 +383,8 @@ pre {
 }
 .panel-heading h2 {
   color: var(--text);
-  font: 700 19px/1.45 var(--serif);
+  font-size: 14px;
+  font-weight: 550;
 }
 .eyebrow {
   font-size: 13px;
@@ -403,7 +400,7 @@ pre {
   margin: 0 0 14px;
 }
 .section-title h2 {
-  font: 700 22px/1.45 var(--serif);
+  font-size: 16px;
 }
 .section-title p {
   color: var(--muted);
@@ -440,10 +437,10 @@ pre {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--ink);
-  background: var(--warning-bg);
+  color: #b14c49;
+  background: #c7544b0b;
   padding: 12px;
-  border-inline-start: 3px solid var(--ink);
+  border: 1px solid #c7544b36;
   border-radius: 6px;
   font-size: 14px;
 }
@@ -503,6 +500,62 @@ pre {
     transform: rotate(360deg);
   }
 }
+.access-screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 28px 20px;
+}
+.access-card {
+  width: min(100%, 400px);
+  padding: 36px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.access-card > img {
+  display: block;
+  margin-bottom: 24px;
+}
+.access-eyebrow {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.access-card h1 {
+  font-size: 25px;
+  letter-spacing: -0.7px;
+  margin: 6px 0;
+}
+.access-card > p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 28px;
+}
+.access-card form {
+  display: grid;
+  gap: 18px;
+}
+.access-card .button {
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+}
+.access-error {
+  color: #af3c46;
+  margin: 0;
+  font-size: 13px;
+}
+.access-footnote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 24px;
+}
 .boot-screen {
   min-height: 100vh;
   display: flex;
@@ -522,7 +575,7 @@ pre {
 .skip-link {
   position: fixed;
   top: -100px;
-  left: 15px;
+  left: 250px;
   z-index: 100;
   padding: 10px;
   background: var(--surface);

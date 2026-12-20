@@ -1,11 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { applyTheme } from "./theme.js";
-import { useWorkspace } from "../context.jsx";
+import { navigate, useWorkspace } from "../context.jsx";
 import AccountMenu from "../account/AccountMenu.jsx";
 import { Icon } from "../ui.jsx";
 import Search from "./Search.jsx";
-import Menu from "./Menu.jsx";
-import { useTypography } from "./ReaderOptions.jsx";
 
 function useMedia(query) {
   const [matches, setMatches] = useState(
@@ -21,65 +19,6 @@ function useMedia(query) {
   return matches;
 }
 
-const primary = ["home", "library", "bank", "plan", "teacher"];
-const practice = [
-  "overview",
-  "practice",
-  "interview",
-  "review",
-  "mistakes",
-  "analytics",
-];
-const labels = { home: "首页", library: "资料库" };
-function Navigation({ admin, navigation, page, compact, stats, config }) {
-  const items = new Map(navigation.map((item) => [item[0], item]));
-  const groups = admin
-    ? [navigation.map((item) => item[0])]
-    : [primary, practice, ["contributions"]];
-  items.set("settings", ["settings", "设置", "settings"]);
-  items.set("ai", ["ai", "AI 配置", "cpu"]);
-  const link = (id, icon = true) => {
-    const [, text, name] = items.get(id);
-    return (
-      <a
-        href={"#/" + id}
-        key={id}
-        aria-current={id === page ? "page" : undefined}
-        aria-label={text}
-      >
-        {icon && <Icon name={name} size={17} />}{" "}
-        {admin || icon ? text : labels[id] || text}
-        {id === "review" && stats.due.length > 0 && <em>{stats.due.length}</em>}
-        {id === "ai" && config.configured && (
-          <span className="connected" title="密钥已配置" />
-        )}
-      </a>
-    );
-  };
-  if (compact)
-    return (
-      <nav className="site-links compact" aria-label="主导航">
-        <Menu label="导航菜单" trigger={<Icon name="menu" size={21} />}>
-          {[...groups, ["settings", "ai"]].map((group) => (
-            <div className="link-group" key={group[0]}>
-              {group.map((id) => link(id))}
-            </div>
-          ))}
-        </Menu>
-      </nav>
-    );
-  return (
-    <nav className="site-links" aria-label="主导航">
-      {groups[0].map((id) => link(id, false))}
-      {!admin && (
-        <Menu label="练习" active={practice.includes(page)}>
-          {practice.map((id) => link(id))}
-        </Menu>
-      )}
-    </nav>
-  );
-}
-
 export default function Shell({
   admin,
   route,
@@ -88,106 +27,237 @@ export default function Shell({
   docked,
   activeInterview,
   children,
-  toolbar,
 }) {
   const { state, stats, config, action } = useWorkspace();
   const [searching, setSearching] = useState(false);
-  const small = useMedia("(max-width: 980px)");
+  const [mobileNav, setMobileNav] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("logos:collapse-nav") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const isMobile = useMedia("(max-width: 480px)");
   const systemDark = useMedia("(prefers-color-scheme: dark)");
   const theme = state.preferences.theme;
   const dark = theme === "system" ? systemDark : theme === "dark";
-  const typography = useTypography();
-  const { page, id } = route;
-  const reading = !!(id && ["library", "bank"].includes(page));
-  const focused = reading || activeInterview || !!(id && page === "practice");
+  useEffect(() => {
+    setMobileNav(false);
+  }, [route, isMobile]);
   useEffect(() => {
     const keyboard = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (
-          document.querySelector('[role="dialog"],dialog:modal') &&
-          !searching
-        )
-          return;
+        if (document.querySelector('[role="dialog"]') && !searching) return;
         setSearching((value) => !value);
       }
     };
     window.addEventListener("keydown", keyboard);
+
     return () => window.removeEventListener("keydown", keyboard);
   }, [searching]);
   useLayoutEffect(() => applyTheme(dark), [dark]);
   const name =
     state.preferences.displayName || config.user?.username || "个人工作区";
   const initial = Array.from(name)[0].toUpperCase();
-  const themeLabel = dark ? "切换到浅色模式" : "切换到深色模式";
+  const title =
+    navigation.find((item) => item[0] === route.page)?.[1] ||
+    (route.page === "settings" ? "设置" : "AI 配置");
+  const isDetail = ["library", "bank"].includes(route.page) && route.id;
+
   return (
     <>
       <a
         className="skip-link"
         href="#main-content"
-        onClick={(e) => {
-          e.preventDefault();
+        onClick={(event) => {
+          event.preventDefault();
           document.getElementById("main-content")?.focus();
         }}
       >
         跳转至主要内容
       </a>
-      <div
+      {mobileNav && (
+        <div className="nav-backdrop" onClick={() => setMobileNav(false)} />
+      )}
+      <aside
+        id="main-nav"
         className={
-          "app-main" +
-          (docked ? " teacher-open" : "") +
-          (focused ? " focused" : "")
+          "sidebar " +
+          (mobileNav ? "is-open " : "") +
+          (collapsed ? "is-collapsed" : "")
         }
-        style={typography.style}
+        inert={isMobile && !mobileNav ? true : undefined}
       >
-        <header className="masthead">
-          <div className="topbar">
+        <a
+          className="brand"
+          href={"#/" + home}
+          aria-label={admin ? "Logos 管理首页" : "Logos 学习首页"}
+          onClick={() => setMobileNav(false)}
+        >
+          <img src="./mark.svg" alt="" width="31" height="31" />
+          <span>Logos</span>
+          <span className="brand-caption">
+            {admin ? "管理台" : config.multiUser ? "小组版" : "个人版"}
+          </span>
+        </a>
+        <button
+          className="workspace-selector"
+          title="打开设置"
+          onClick={() => {
+            setMobileNav(false);
+            navigate("settings");
+          }}
+        >
+          <span className="workspace-avatar">{initial}</span>
+          <div>
+            <strong>{name}</strong>
+            <small>
+              {admin
+                ? "管理员"
+                : config.multiUser
+                  ? "个人工作区"
+                  : "技术面试准备"}
+            </small>
+          </div>
+          <Icon name="chevron" size={13} />
+        </button>
+        <div className="nav-label">{admin ? "小组管理" : "学习空间"}</div>
+        <nav aria-label="主导航">
+          {navigation.map(([id, text, icon]) => (
             <a
-              className="brand"
-              href={"#/" + home}
-              aria-label={admin ? "Logos 管理首页" : "Logos 学习首页"}
+              href={"#/" + id}
+              onClick={() => setMobileNav(false)}
+              aria-label={text}
+              title={text}
+              key={id}
+              className={"nav-item " + (route.page === id ? "active" : "")}
+              aria-current={route.page === id ? "page" : undefined}
             >
-              <img src="./mark.svg" alt="" width="36" height="36" />
-              <span>Logos</span>
-              {admin && <small>管理台</small>}
+              <Icon name={icon} size={19} />
+              <span>{text}</span>
+              {id === "review" && stats.due.length > 0 && (
+                <em>{stats.due.length}</em>
+              )}
             </a>
-            <Navigation
-              admin={admin}
-              navigation={navigation}
-              compact={small || focused}
-              page={page}
-              stats={stats}
-              config={config}
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <a
+            className={
+              "nav-item " + (route.page === "settings" ? "active" : "")
+            }
+            href="#/settings"
+            onClick={() => setMobileNav(false)}
+            aria-label="设置"
+            title="设置"
+          >
+            <Icon name="settings" size={18} />
+            <span>设置</span>
+          </a>
+          <a
+            className={"nav-item " + (route.page === "ai" ? "active" : "")}
+            href="#/ai"
+            onClick={() => setMobileNav(false)}
+            aria-label="AI 配置"
+            title="AI 配置"
+          >
+            <Icon name="cpu" size={18} />
+            <span>AI 配置</span>
+            <span
+              className={
+                "connection-dot " + (config.configured ? "connected" : "")
+              }
+              title={config.configured ? "密钥已配置" : "示例模式"}
             />
-            <div className="topbar-actions">
-              <button
-                className="toolbar-button topbar-search"
-                aria-label="搜索知识与问题"
-                title="搜索知识与问题"
-                aria-keyshortcuts="Meta+k Control+k"
-                onClick={() => setSearching(true)}
-              >
-                <Icon name="search" size={18} />
-                <span>搜索</span>
-                <kbd>{/Mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>
-              </button>
-              {reading && typography.controls}
-              <button
-                className="toolbar-button theme-toggle"
-                aria-label={themeLabel}
-                title={themeLabel}
-                onClick={() =>
-                  action({
-                    type: "preferences",
-                    value: { theme: dark ? "light" : "dark" },
-                  }).catch(() => {})
-                }
-              >
-                <Icon name={dark ? "sun" : "moon"} size={18} />
-              </button>
-              <div className="teacher-slot" ref={toolbar} />
-              <AccountMenu initial={initial} />
+          </a>
+          <div className="sidebar-profile">
+            <span className="profile-avatar">
+              {admin ? <Icon name="shield" size={16} /> : "我"}
+            </span>
+            <div>
+              <strong>{admin ? "受邀小组" : "我的学习旅程"}</strong>
+              <small>{admin ? "个人记录相互独立" : "后端数据库保存"}</small>
             </div>
+            {!admin && <Icon name="shield" size={16} />}
+          </div>
+        </div>
+      </aside>
+      <div className={"app-main" + (docked ? " teacher-open" : "")}>
+        <header className="topbar">
+          <button
+            className="icon-button nav-toggle"
+            aria-controls="main-nav"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "展开左侧菜单" : "收起左侧菜单"}
+            title={collapsed ? "展开左侧菜单" : "收起左侧菜单"}
+            onClick={() => {
+              setCollapsed(!collapsed);
+              try {
+                localStorage.setItem(
+                  "logos:collapse-nav",
+                  collapsed ? "0" : "1",
+                );
+              } catch {}
+            }}
+          >
+            <Icon name="sidebar" size={19} />
+          </button>
+          <button
+            className="toolbar-button mobile-menu"
+            aria-label="打开导航菜单"
+            aria-expanded={mobileNav}
+            onClick={() => setMobileNav(!mobileNav)}
+          >
+            <Icon name="menu" />
+            菜单
+          </button>
+          <div className="topbar-breadcrumb">
+            <span className="topbar-home">{name}</span>
+            <Icon name="chevron" size={12} />
+            <span className="topbar-title">{title}</span>
+            {isDetail && (
+              <>
+                <Icon name="chevron" size={12} />
+                <span className="detail-crumb">
+                  {stats?.index.points.get(route.id)?.title ||
+                    (route.id.startsWith("source-") ? "来源全文" : "章节阅读")}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="topbar-actions">
+            <button
+              className="toolbar-button topbar-search"
+              aria-label="搜索知识与问题"
+              aria-keyshortcuts="Meta+k Control+k"
+              onClick={() => setSearching(true)}
+            >
+              <Icon name="search" size={17} />
+              <span>
+                搜索<span className="toolbar-detail">知识与问题</span>
+              </span>
+              <kbd>{/Mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>
+            </button>
+            <button
+              className="toolbar-button"
+              aria-label={dark ? "切换到浅色模式" : "切换到深色模式"}
+              onClick={() =>
+                action({
+                  type: "preferences",
+                  value: { theme: dark ? "light" : "dark" },
+                }).catch(() => {})
+              }
+            >
+              <Icon name={dark ? "sun" : "moon"} size={17} />
+              <span>
+                {dark ? "浅色" : "深色"}
+                <span className="toolbar-detail">模式</span>
+              </span>
+            </button>
+            <AccountMenu initial={initial} />
           </div>
         </header>
         {config.preview && !admin && (
@@ -202,13 +272,14 @@ export default function Shell({
         >
           {children}
         </main>
-        {!focused && (
+        {!activeInterview && !isDetail && (
           <footer className="app-footer">
             <span>Logos</span>
-            {!admin && <a href="#/contributions">共建资料库</a>}
-            <a href="#/settings">设置</a>
-            <a href="#/ai">AI 配置</a>
-            {admin && <span>资料预览不计入学习记录</span>}
+            {!admin && <p>Understand deeply. Answer confidently.</p>}
+            <span>
+              <Icon name="shield" size={12} />
+              {admin ? "资料预览不计入学习记录" : "学习记录已保存至后端"}
+            </span>
           </footer>
         )}
       </div>

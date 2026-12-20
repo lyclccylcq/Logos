@@ -81,18 +81,10 @@ export default function Settings({ ai = false }) {
                 : "管理登录凭据、昵称和外观。"
               : ai
                 ? "为导师、面试官、评估者和学习规划选择模型。"
-                : "调整外观、讲解深度和复习偏好。"}
+                : "按自己的节奏，安排学习与工作台。"}
           </p>
         </div>
       </div>
-      <nav className="section-tabs" aria-label="设置分类">
-        <a href="#/settings" aria-current={!ai ? "page" : undefined}>
-          通用设置
-        </a>
-        <a href="#/ai" aria-current={ai ? "page" : undefined}>
-          AI 配置
-        </a>
-      </nav>
       {!ai && config.multiUser && <AccountPanel />}
       {!ai && (
         <>
@@ -101,7 +93,7 @@ export default function Settings({ ai = false }) {
             <div className="setting-row">
               <div>
                 <strong>界面主题</strong>
-                <p>可跟随系统切换深浅色。</p>
+                <p>选择适合当前环境的阅读方式。</p>
               </div>
               <select
                 aria-label="界面主题"
@@ -316,6 +308,12 @@ export default function Settings({ ai = false }) {
           </div>
         </section>
       )}
+      <div className="settings-brand">
+        <img src="./mark.svg" alt="" width="26" height="26" />
+        <strong>Logos</strong>
+        <span>Understand deeply. Answer confidently.</span>
+        <small>{admin ? "小组管理台" : "个人学习工作台 · v0.1"}</small>
+      </div>
       {clearing && (
         <Modal title="移除示例学习记录" onClose={() => setClearing(false)}>
           <div className="modal-body">

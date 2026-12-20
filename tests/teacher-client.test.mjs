@@ -177,7 +177,7 @@ test("a slow lesson history cannot displace new answers or carry them to another
   assert.deepEqual(ui.read().entries, []);
 });
 
-test("the teacher cannot take more than half of the available width", () => {
+test("the teacher cannot take more than half of the space left after the sidebar", () => {
   for (const space of [400, 600, 633, 933, 1203, 1710, 2600]) {
     const { min, max, initial } = panelRange(space, false);
     assert.ok(min <= initial && initial <= max);
@@ -190,7 +190,7 @@ test("the teacher cannot take more than half of the available width", () => {
   );
 });
 
-test("the divider uses the full reading width and remembers the split on reopen", async (t) => {
+test("the divider uses the actual navigation width and remembers the split on reopen", async (t) => {
   const { ui, window, find, until } = await mountClient(
     t,
     `
@@ -200,7 +200,7 @@ test("the divider uses the full reading width and remembers the split on reopen"
     function App(){
       const ref=useRef(null);
       size=usePanelSize(ref,true);
-      return <div ref={ref}/>;
+      return <><aside id="main-nav"/><div ref={ref}/></>;
     }
     export const render=show=>flushSync(()=>root.render(show?<App/>:null));
     export const current=()=>size;
@@ -228,9 +228,16 @@ test("the divider uses the full reading width and remembers the split on reopen"
   Object.defineProperty(document.documentElement, "clientWidth", {
     value: 1425,
   });
+  const el = Object.getPrototypeOf(document.createElement("aside"));
+  const before = el.getBoundingClientRect;
+  let sidebarWidth = 222;
+  el.getBoundingClientRect = () => ({ right: sidebarWidth });
+  t.after(() => {
+    el.getBoundingClientRect = before;
+  });
   ui.render(true);
   const width = () => ui.current()?.handle["aria-valuenow"];
-  assert.equal(width(), 420);
+  assert.equal(width(), 397);
   const pointer = (x) => ({
     pointerId: 1,
     isPrimary: true,
@@ -240,19 +247,25 @@ test("the divider uses the full reading width and remembers the split on reopen"
   });
   ui.current().handle.onPointerDown(pointer(800));
   ui.current().handle.onPointerMove(pointer(680));
-  await until(() => width() === 540);
+  await until(() => width() === 517);
   ui.current().handle.onPointerUp(pointer(280));
-  await until(() => width() === 712);
+  await until(() => width() === 601);
   ui.render(false);
   assert.equal(
     find("#root").style.getPropertyValue("--teacher-width") || "",
     "",
   );
   ui.render(true);
-  assert.equal(width(), 712);
+  assert.equal(width(), 601);
+  sidebarWidth = 0;
+  window.dispatchEvent(new window.Event("resize"));
+  await until(() => width() === 712);
+  sidebarWidth = 222;
+  window.dispatchEvent(new window.Event("resize"));
+  await until(() => width() === 601);
   ui.current().handle.onKeyDown({ key: "ArrowRight", preventDefault() {} });
-  await until(() => width() === 702);
+  await until(() => width() === 591);
   ui.current().handle.onDoubleClick();
-  await until(() => width() === 420);
+  await until(() => width() === 397);
   assert.equal(saved.size, 0);
 });
