@@ -36,6 +36,21 @@ public class StreamLesson {
 
 调试输出也要谨慎：Stream 实现可以在不影响结果的前提下省略一些计算，因此不能依赖中间操作中的副作用作为业务协议。上面的日志是教学观察，不是审计或消息发送方案。
 
+## 限制的是第一个输入，还是第一个符合条件的输出？
+
+想象最后的收集器只需要一个结果。它向上游要一个值，map 要从 filter 取得一个通过的值。第一个 1 在 filter 被挡下，map 还没有收到东西，只好继续找。遇到 2 才能乘以 10。得到 20 后，limit 已经够数，可以停止。于是出现先打印两次 filter、再打印一次 map 的顺序。这里讨论的是例子中的顺序流，日志用来观察这次执行。
+
+保持同一份输入，把限制移到不同位置。为了让排序真的改变结果，再用一次乱序输入。
+
+| 从左到右的操作 | 输入 | 结果 |
+| --- | --- | --- |
+| 先取一个，再筛偶数、乘十 | 1、2、3、4、5 | 空列表 |
+| 筛偶数、乘十、取一个 | 1、2、3、4、5 | [20] |
+| 筛偶数、乘十、取一个 | 5、4、3、2、1 | [40] |
+| 筛偶数、乘十、升序排序、取一个 | 5、4、3、2、1 | [20] |
+
+最后一行看见 40 时不能立刻交出去，因为后面可能还有更小的数。一般的排序需要先收齐上游输出。若把 limit 移到排序之前，它只会给一个数排序。需求若是“第一条合格记录”，遇到 4 就足够。需求若是“最小的一条”，还可以直接用 `min` 逐项比较当前最小值，省去对所有结果排序的成本。
+
 ## map、flatMap 与排序
 
 `map` 为每个元素产生一个结果；`flatMap` 把每个元素产生的流展开到同一层。课程对应多个标签时，`map` 会得到多个标签集合，`flatMap` 则得到标签序列。`distinct` 根据相等语义去重，`sorted` 要为有序输出保存或处理足够数据；它们与简单无状态映射的成本不同。
@@ -46,6 +61,10 @@ public class StreamLesson {
 
 把例子中的 `limit(1)` 分别放在筛选前、映射后、排序后，写出每个结果和需要处理的元素范围。再构造两门课程的标签列表，用 `flatMap` 去重后收集。最后解释为何对一个已终止的流再次 `count()` 会失败。
 
+两门课的标签列表分别是 `[Java, JVM]` 和 `[JVM, GC]`。用 `courses.stream().flatMap(List::stream).distinct().collect(Collectors.toList())`，其中 courses 的类型为 `List<List<String>>`。展开得到四个标签，按首次出现次序去重后剩 Java、JVM、GC。再统计时从 courses 创建新流，已经执行过终止操作的那条流不能倒回去重新消费。
+
 ## 延伸核对
+
+参考菜鸟教程的 [Stream](https://www.runoob.com/java/java8-streams.html)。
 
 [Java 8 Stream API](https://docs.oracle.com/javase/8/docs/api/java/util/stream/Stream.html) · [Stream 操作与流水线](https://docs.oracle.com/javase/8/docs/api/java/util/stream/package-summary.html)

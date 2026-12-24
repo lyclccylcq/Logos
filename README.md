@@ -88,7 +88,7 @@ Java 全文按用户确认的个人使用授权存放在私有后端，不随公
 
 服务默认仅监听 `127.0.0.1`，面向本机单用户。请求会检查 Host 和 Origin，独立前端仅允许明确配置的 Pages 来源访问 API。邀请注册模式下，Caddy 转发请求，后端核验账号会话。配置接口只返回模型、地址和配置状态，不回传已保存的密钥。`.env`、数据库、依赖和构建输出均已加入 `.gitignore`。
 
-独立前端登录后使用后端签发的 30 天随机会话，刷新可恢复，退出会撤销。浏览器不持久化访问密码。学习记录继续保存在 SQLite。新账户从零开始，系统不注入示例答题或掌握状态。完整原文之外提供 [57 节基础课程](content/foundations/README.md)，按概念、示例、自检进入原文学习。
+独立前端登录后使用后端签发的 30 天随机会话，刷新可恢复，退出会撤销。浏览器不持久化访问密码。学习记录继续保存在 SQLite。新账户从零开始，系统不注入示例答题或掌握状态。完整原文之外提供 [67 节基础课程](content/foundations/README.md)，按概念、示例、自检进入原文学习。
 
 <code>PORT</code> 可修改端口，<code>LOGOS_DB_PATH</code> 指定数据库路径。<code>HOST</code> 配置监听地址，<code>PUBLIC_ORIGIN</code> 配置服务器公开访问地址，<code>PAGES_ORIGIN</code> 允许额外的前端来源。构建时的 <code>LOGOS_API_ORIGIN</code> 指定独立前端连接的 HTTPS API 地址。
 

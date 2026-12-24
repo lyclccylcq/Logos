@@ -44,6 +44,27 @@ fun main() {
 
 `data class` 自动生成基于主构造参数的相等比较和 `copy` 等操作。copy 默认是浅复制。示例主动用 `+` 产生了一个新列表。若改为两个 Note 共用同一个 MutableList，并在外部修改该列表，旧记录看到的内容也会改变。即便字段类型写成只读的 List，持有可变引用的其他代码仍然可以修改它。
 
+## 给同一个标签列表取两个名字
+
+把下一段放到上例 main 的末尾。笔记类的 tags 声明为只读列表，调用方不能通过 tags 直接添加标签。我们故意留一个可写入口，观察历史记录为什么会变。
+
+```kotlin
+val labels = mutableListOf("draft")
+val old = Note(7, "Android", labels)
+val renamed = old.copy(title = "Android 入门")
+val snapshot = old.copy(tags = old.tags.toList())
+labels.add("saved")
+println(old.tags)
+println(renamed.tags)
+println(snapshot.tags)
+```
+
+先画图。创建 old 时，labels 与 old.tags 都连到同一份列表 L。copy 只改标题时，构造新对象用的仍是旧 tags，renamed 的箭头也连到 L。第三次复制明确取出当时的元素另存一份，snapshot 只有 draft。最后从 labels 这个入口追加 saved，所以前两行都会打印 `[draft, saved]`，第三行只打印 `[draft]`。
+
+如果还没习惯箭头，试把 `labels.add` 移到创建 snapshot 之前，这时三行都能看到 saved。决定差别的是复制时刻和复制到了哪一层。本例元素是不可变字符串。如果每个元素都是能修改颜色的 Tag 对象，复制列表后两份列表仍能指向相同的 Tag。修改 Tag 的颜色仍可能同时改变两份记录。
+
+界面做新旧列表比较时尤其怕这个问题。旧列表已经跟着变，新旧两份都写着 saved，界面便没有证据说明需要画出一个新标签。
+
 ## 自检与推演
 
 把第一条标题改成 `"Candy"`，第一次打印什么？仍是 `[7]`，因为程序做的是包含判断。把 `contains` 改成 `startsWith` 才会得到空列表。再想一步，若产品要求空输入不搜索，应在归一化后显式判断空键，此时第二行才应变为 0。

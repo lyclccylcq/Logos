@@ -21,6 +21,38 @@ try (var reader = Files.newBufferedReader(Path.of("notes.txt"))) {
 
 同步调用关注调用何时返回，阻塞关注等待期间线程是否被占住；二者描述不同维度。读取文件返回空行与到达文件末尾也不同，例如 `readLine()` 返回 `null` 才表示末尾。
 
+## 导入三行签到记录，空行会让循环停下来吗？
+
+约定文件用 UTF-8 编码，每个非空行记一个名字，空行只分组。用文本编辑器建一个 `notes.txt`，第一行“小林”，第二行留空，第三行“Bo”。将下面的类放到同目录下的 `ImportNotes.java`，用 `javac -encoding UTF-8 ImportNotes.java` 编译，再用 `java ImportNotes` 运行。本例用 Java 8 已有的 `Paths.get`。上面简写片段用的 `Path.of` 从 JDK 11 开始提供。
+
+```java
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+
+public class ImportNotes {
+    public static void main(String[] args) {
+        int count = 0;
+        try (BufferedReader in = Files.newBufferedReader(
+                Paths.get("notes.txt"), StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = in.readLine()) != null) {
+                if (line.isEmpty()) continue;
+                count++;
+            }
+        } catch (IOException e) {
+            System.err.println("导入失败");
+            return;
+        }
+        System.out.println(count);
+    }
+}
+```
+
+第一次读取得到“小林”。这两个字的 UTF-8 编码共六个字节，读取器按编码把它们还原成字符，再把行末的换行符去掉。第二次读，两个换行之间没有内容，所以得到长度为零的字符串。它仍是一个字符串，能通过 `!= null`，随后 `continue` 跳回循环条件。第三次计入 Bo，第四次已经无字可读，得到 `null`。即使最后一行末尾没写换行，Bo 也会被计入。离开 try 时关闭文件，最后输出 2。
+
+做两个对照。清空文件再运行，第一次就读到末尾，输出 0。把文件改名再运行，打开失败，直接进入 catch，打印“导入失败”并返回。若读第三行时才出现 I/O 错误，已打开的资源先尝试关闭，随后进入 catch。把成功输出放在 try 之后并让失败分支返回，可以避免把中途累加的 1 当成完整统计。若每读一行就写数据库，关闭文件也撤不回已写的行，还要另行考虑事务。
+
 ## 序列化在跨越什么边界
 
 序列化把结构化数据编码成字节或文本，以便存储、传输和恢复；它必须处理字段、类型、版本与信任边界。不要把“对象保存到文件”理解为复制内存布局。Java 原生反序列化不可信数据有额外安全风险，外部接口常使用明确 schema 的 JSON 或其他协议，并验证大小、字段和权限。
@@ -34,5 +66,7 @@ try (var reader = Files.newBufferedReader(Path.of("notes.txt"))) {
 若文件读取成功但后续解析失败，资源还会关闭吗？上例的 try-with-resources 会关闭。若你捕获异常后只返回空列表，调用方还能区分“文件真为空”和“读取失败”吗？为这两种结果设计不同的返回或错误路径，再去阅读原文异常处理和 I/O 问答。
 
 ## 延伸核对
+
+参考菜鸟教程的[文件与 I/O](https://www.runoob.com/java/java-files-io.html)和[异常处理](https://www.runoob.com/java/java-exceptions.html)。
 
 [dev.java：异常](https://dev.java/learn/exceptions/) · [Java I/O 学习入口](https://dev.java/learn/java-io/)
