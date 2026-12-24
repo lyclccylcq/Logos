@@ -6,10 +6,10 @@ Predicate 接收值并返回真假；Function 将一个值转换成另一个值�
 
 | 接口 | 抽象方法 | 一个具体用途 |
 | --- | --- | --- |
-| Predicate<T> | boolean test(T value) | 检查课程是否已发布 |
-| Function<T,R> | R apply(T value) | 将课程转换为标题 |
-| Consumer<T> | void accept(T value) | 输出或保存课程 |
-| Supplier<T> | T get() | 按需创建一个对象 |
+| `Predicate<T>` | boolean test(T value) | 检查课程是否已发布 |
+| `Function<T,R>` | R apply(T value) | 将课程转换为标题 |
+| `Consumer<T>` | void accept(T value) | 输出或保存课程 |
+| `Supplier<T>` | T get() | 按需创建一个对象 |
 
 ## 一个可运行的组合例子
 
@@ -44,6 +44,23 @@ Predicate 的 `and`、`or` 会按短路规则决定是否需要第二个条件�
 
 Supplier 的“按需”指调用 `get()` 时执行行为，不表示它自动缓存结果。`Supplier<List<String>> factory = ArrayList::new` 每次调用通常创建新列表；如果写成返回某个已有列表，则会反复返回同一引用。是否复用来自你的实现，不能从 Supplier 类型推导。
 
+## 为什么换个组合顺序，编译器就找不到方法了？
+
+输入来自文本框，是字符串“12”，目标是把两倍的数字打印出来。为了看清每个接口负责哪一步，在上例 main 末尾加上这几行。
+
+```java
+Supplier<String> read = () -> "12";
+Predicate<String> valid = s -> s != null && s.matches("[0-9]{1,3}");
+Function<String, Integer> parse = Integer::valueOf;
+Function<Integer, Integer> twice = n -> n * 2;
+String raw = read.get();
+if (valid.test(raw)) output.accept(parse.andThen(twice).apply(raw));
+```
+
+调用 get 拿到文本，调用 test 得到 true，此时字符串还没有变成数字。接着 `parse.apply("12")` 给出整数 12，刚好能交给 twice，得到 24。最后 output.accept 只负责打印，没有一个新的 24 可以接着调用。先写下各步的输入和输出，就可以看出 `parse.andThen(twice)` 接收字符串、返回整数。`twice.andThen(parse)` 则试图把整数递给只接受字符串的 parse，连接处的类型对不上。
+
+现在让 read 提供 `null`。这里的 valid 会在左侧判断为假时停止，连 matches 都不调用。上面旧例的 `nonempty` 只排除空字符串，它先调用 `isEmpty()`，若输入 null 仍会抛异常。要尝试交换条件次序，应以 `s -> s != null` 作为第一道检查。把长度判断放在它之前，短路就来不及了。
+
 ## 特化接口与装箱
 
 `IntPredicate` 接收基本类型 `int`，`IntUnaryOperator` 对整数进行一元变换；它们可减少某些装箱开销，但要结合具体场景。`UnaryOperator<T>` 的输入和输出是同一类型，`BinaryOperator<T>` 接收两个同类型参数并返回同类型结果。不要把 BinaryOperator 写成任意两个类型输入、任意第三种类型输出，那更接近 BiFunction 的一般模型。
@@ -52,6 +69,10 @@ Supplier 的“按需”指调用 `get()` 时执行行为，不表示它自动�
 
 分别用 Function 表达“字符串转整数”“整数乘二”，写出组合后的类型与结果。给非空检查和长度检查交换顺序，使用 `null` 解释差异。最后画出两次 `factory.get()` 的对象关系，确认你要的是新对象还是共享对象。
 
+验证工厂是否共享列表时，可先保存两次 get 的结果，只往第一份里加一个元素，再检查第二份的大小。每次创建新列表得到 0，返回同一个初始空列表则得到 1。测试要点是两次调用间的状态是否互相影响。
+
 ## 延伸核对
+
+参考菜鸟教程的 [函数式接口](https://www.runoob.com/java/java8-functional-interfaces.html)。
 
 [Java 8 java.util.function](https://docs.oracle.com/javase/8/docs/api/java/util/function/package-summary.html) · [Function 组合规则](https://docs.oracle.com/javase/8/docs/api/java/util/function/Function.html)

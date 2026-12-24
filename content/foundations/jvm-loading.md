@@ -21,6 +21,37 @@ System.out.println(Config.port);
 
 首次主动使用这里的非编译期常量静态字段时，需要初始化 `Config`，因此先输出初始化信息再读到 `8080`。再次读取不会每次重做同一个类的初始化。常量内联、数组类型和反射操作又有各自规则，读原文问题时要看触发条件，而不是把“提到类名”都当成初始化。
 
+## 做一次只改库、不改调用者的实验
+
+一个工具把默认端口打印了两遍。升级配置库后，第一行还在显示旧端口。为缩小问题，在空目录创建两个文件。两次读取的字段都写了 `final`，先猜哪次读取会触发打印。
+
+```java
+// Config.java
+class Config {
+    static final int FIXED = 8080;
+    static final int LIVE = load();
+    static int load() {
+        System.out.println("load");
+        return 8080;
+    }
+}
+```
+
+```java
+// Main.java
+class Main {
+    public static void main(String[] args) {
+        System.out.println(Config.FIXED);
+        System.out.println(Config.LIVE);
+        System.out.println(Config.LIVE);
+    }
+}
+```
+
+运行 `javac Config.java Main.java` 和 `java Main`，得到 8080、load、8080、8080。第一行引用的是由常量表达式初始化的基本类型常量，编译 Main 时已经把数字放进了调用者。第二行需要真正读字段，JVM 先执行 Config 的初始化，调用 load 取得值。第三行直接读已初始化的字段。
+
+现在把 Config 里的两个 8080 都改成 9090，只运行 `javac Config.java`，再启动 `java Main`。第一行仍然是 8080，后面变成 load、9090、9090。进程已经重启，旧数却没消失。用 `javap -c Main` 找第一处的数字和后两处的 `getstatic`，就能定位旧数保存在谁的文件里。重新编译 Main 再试，第一行才跟着变。由此还可以判断，单凭没看到 load，无法证明 JVM 从未加载过 Config。
+
 ## 父加载器委派在解决什么
 
 常见加载器先把请求交给父加载器，再在父加载器无法处理时尝试自行定义，目的是让基础类保持一致，并减少重复定义。委派不是 Java 类继承：父加载器通常是协作关系中的引用。自定义容器可以采用不同策略；线程上下文加载器还常被用来跨越基础框架与应用实现的可见性边界。
@@ -34,6 +65,8 @@ System.out.println(Config.port);
 ## 自检与推演
 
 设计两个插件，分别包含同名但版本不同的类。如果它们通过应用层统一接口返回对象，哪些类型必须由共同加载器定义？先回答这个问题，再阅读原文中委派被改变、SPI 和类加载边界的问答。
+
+共同接口和穿过接口、需要双方按同一类型解释的参数及返回类型，应共享同一份类型定义。比如接口返回 `Report`，若插件带了自己的 Report 且独立定义它，两边即使看到相同的全名，也可能无法完成链接或类型转换。只在插件内部使用的解析器则可各自隔离。
 
 ## 延伸核对
 

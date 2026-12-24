@@ -1,4 +1,5 @@
 import { handbookExample } from "../content/foundations/handbook-examples.mjs";
+import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
 import { studyDay } from "../shared/study.mjs";
 import { communityLibrary } from "./community-library.mjs";
 import { storedHandbooks, withHandbooks } from "./handbooks.mjs";
@@ -139,6 +140,7 @@ export function readingStore(database, { personal = () => database } = {}) {
             markdown: row.markdown,
             source: sources.get(meta.sourceId),
             example: handbookExample(meta, sources.get(meta.sourceId)),
+            guide: handbookGuide(meta),
           }
         : null;
     },
@@ -174,6 +176,8 @@ export function readingStore(database, { personal = () => database } = {}) {
             (!track || section.track === track) &&
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
+              handbookGuide(section)?.title.toLowerCase().includes(normalized) ||
+              handbookGuide(section)?.body.toLowerCase().includes(normalized) ||
               section.notes?.some((note) =>
                 [note.text, note.code].some((value) =>
                   value?.toLowerCase().includes(normalized),

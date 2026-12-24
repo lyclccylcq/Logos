@@ -21,7 +21,46 @@ import {
 } from "../server/reading-library.mjs";
 import { communityLibrary } from "../server/community-library.mjs";
 import { studyCatalog } from "../shared/study.mjs";
-import { sectionMarkdown } from "../shared/reading-markdown.mjs";
+import {
+  markdownHeadings,
+  sectionMarkdown,
+} from "../shared/reading-markdown.mjs";
+import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
+import { foundationDocument } from "../server/foundations.mjs";
+
+test("all handbook introductions follow the pinned source blocks, outside the original reading", () => {
+  const bodies = new Set();
+  for (const [name, rows] of Object.entries(concepts)) {
+    for (const [startLine] of rows) {
+      const part = {
+        kind: "handbook",
+        sourceId: "hb-" + name,
+        startLine,
+        markdown: "### Original\n\nUnchanged text",
+      };
+      const guide = handbookGuide(part);
+      assert.ok(
+        guide && foundationDocument(guide.foundationId),
+        name + startLine,
+      );
+      bodies.add(guide.body);
+      const lesson = { ...part, guide };
+      const single = sectionMarkdown(lesson);
+      assert.ok(single.includes(guide.body) && single.endsWith(part.markdown));
+      assert.ok(single.includes("#/library/" + guide.foundationId));
+      assert.deepEqual(
+        markdownHeadings(single).map((h) => h.text),
+        ["Logos 讲解 · " + guide.title, "手册原文", "Original"],
+      );
+      assert.equal(sectionMarkdown(lesson, true), part.markdown);
+      assert.equal(
+        handbookGuide({ ...part, kind: "handbook-question" }),
+        undefined,
+      );
+    }
+  }
+  assert.equal(bodies.size, 70);
+});
 
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 const setup = (t) => {
@@ -191,6 +230,14 @@ test(
     assert.equal(courses.length, 70);
     assert.equal(bank.length, 348);
     assert.equal(courses.length + bank.length, sections);
+    for (const item of courses)
+      assert.ok(store.section(item.id).guide, item.id);
+    assert.ok(
+      store
+        .search("东馆周日的闭馆时间", "rag", "lesson")
+        .some((item) => item.sourceId === "hb-rag" && item.startLine === 3),
+    );
+    assert.deepEqual(store.search("东馆周日的闭馆时间", "rag", "bank"), []);
     const examples = courses.map((s) => store.section(s.id).example);
     assert.equal(new Set(examples.map((e) => e[0])).size, 70);
     for (const pair of examples)
@@ -198,8 +245,10 @@ test(
         pair.length === 2 &&
           pair.every((x) => x.trim().length > 3 && x.length < 150),
       );
-    for (const item of bank)
+    for (const item of bank) {
       assert.equal(store.section(item.id).example, undefined);
+      assert.equal(store.section(item.id).guide, undefined);
+    }
     assert.ok(
       store
         .search("Harness", "agents")
@@ -216,6 +265,7 @@ test(
         /手把手|实战项目|编码实战|完整项目|智能化云盘|环境搭建步骤|\(cid:\d+\)/,
       );
       for (const section of article.sections) {
+        assert.equal(section.guide, undefined);
         assert.ok(Number.isInteger(section.codeBlocks));
         assert.equal(hash(store.section(section.id).markdown), section.sha256);
         const next = section.nextId && store.section(section.nextId);

@@ -33,6 +33,17 @@ const sourceParser = unified().use(remarkParse).use(remarkMath);
 // The single-question reader already shows the question as its page title.
 // Keep the document heading and numbered questions in full-article mode.
 export function sectionMarkdown(part, fullSource = false) {
+  if (!fullSource && part.kind === "handbook" && part.guide) {
+    const { title, body, foundationId } = part.guide;
+    return [
+      "## Logos 讲解 · " + title,
+      body,
+      "[继续阅读相关基础课](#/library/" + foundationId + ")",
+      "---",
+      "## 手册原文",
+      part.markdown,
+    ].join("\n\n");
+  }
   if (!fullSource && part.kind === "foundation") {
     const first = part.markdown.match(/^# (.+)\r?\n\s*/);
     if (first && first[1] === part.title)
