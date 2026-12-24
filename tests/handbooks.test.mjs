@@ -46,11 +46,15 @@ test("all handbook introductions follow the pinned source blocks, outside the or
       bodies.add(guide.body);
       const lesson = { ...part, guide };
       const single = sectionMarkdown(lesson);
-      assert.ok(single.includes(guide.body) && single.endsWith(part.markdown));
+      assert.ok(
+        single.includes(guide.body) &&
+          single.indexOf(part.markdown) >= 0 &&
+          single.indexOf(part.markdown) < single.indexOf(guide.body),
+      );
       assert.ok(single.includes("#/library/" + guide.foundationId));
       assert.deepEqual(
         markdownHeadings(single).map((h) => h.text),
-        ["Logos 讲解 · " + guide.title, "手册原文", "Original"],
+        ["手册原文", "Original", "配套示例 · " + guide.title],
       );
       assert.equal(sectionMarkdown(lesson, true), part.markdown);
       assert.equal(

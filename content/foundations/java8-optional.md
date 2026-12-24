@@ -1,6 +1,6 @@
-# Optional：把可能缺失的值变成明确分支
+# Optional 与缺失值处理
 
-## 缺失是什么，和异常有什么区别
+## 缺失值与异常
 
 查询用户可能找不到，这是正常业务结果；数据库无法连接则是失败。Optional 主要用于明确表达“可能存在一个非空结果”，不能把所有异常吞掉再返回 empty，否则调用方分不清不存在和读取失败。它是一个容器契约，不是替代全部 `null` 和错误处理的万能方案。
 
@@ -25,11 +25,11 @@ public class OptionalLesson {
 
 输出是 `ADA`、`unknown`、`Ada`，不会打印 `creating fallback`。`map` 只对有值情况转换，`filter` 在不满足条件时变为空容器，`orElseGet` 只在缺失时调用 Supplier。目标是让“没有结果怎么办”出现在类型和分支中。
 
-## of、ofNullable、get 的不同约束
+## of、ofNullable 与 get
 
 `Optional.of(value)` 要求值非空；`ofNullable` 根据是否为空构造有值或空容器；`empty` 表达缺失。未检查直接 `get()` 仍可能抛异常，因此“换成 Optional”不自动消除错误。根据业务选择默认值、执行替代动作或抛出明确异常，比机械 `isPresent()` 后 `get()` 更能表达意图。
 
-## map 和 flatMap 为什么都需要
+## map 与 flatMap
 
 若 `user.profile()` 本身就返回 `Optional<Profile>`，对一个 `Optional<User>` 使用 `map` 会得到嵌套容器。`flatMap` 接收返回 Optional 的转换并展开一层。先写出函数签名，再判断需要 map 还是 flatMap，不要凭感觉增删方法直到编译通过。
 
@@ -39,7 +39,7 @@ public class OptionalLesson {
 
 本课示例仅使用 Java 8 API。`ifPresentOrElse`、`or` 和 `stream` 是后续版本增加的方法，`isEmpty` 也不属于 Java 8。不要从新版本示例直接复制到 JDK 8 项目后，误以为环境或依赖出了问题。Optional 通常适合返回值设计；把它放进字段、参数或序列化模型要结合 API 约束判断。
 
-## 把“查到了”和“调用了备用查询”分开观察
+### 示例 · 备用查询的调用时机
 
 在上例的类中、main 方法之外增加一个能打印日志的备用方法。然后在 main 里分别运行下面两种表达式。先用 id 为 1 的用户，再把它改成 2。
 

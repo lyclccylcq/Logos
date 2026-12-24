@@ -1,0 +1,51 @@
+# Iterator 迭代器与遍历
+
+打包前清点小票，店员要按顺序查看书号，又不想把看过的书号从小票上拿走。读一项，就在当前位置做个记号。这个记号跟随阅读过程移动，小票本身可以保持不变。Java 的迭代器就负责记录这一次遍历走到了哪里。
+
+## hasNext 和 next
+
+调用 `scans.iterator()` 得到一次新的遍历。此时还没有读过任何元素。`hasNext()` 只回答“还能再读一个吗”，而 `next()` 取回接下来的一项并向前推进。对 `[A17, B04, A17]` 连问两遍 hasNext，得到的都是 true。随后第一次 next 仍返回 A17。
+
+如果只是打印元素，`for (String code : scans)` 已经能完成遍历。需要在遍历时删除刚读过的元素，可以显式拿到迭代器。本例假设整批 A17 暂停销售，需要从本次订单里移除所有 A17。
+
+## 使用迭代器删除当前元素
+
+保存为 `CheckScans.java`，运行 `javac CheckScans.java` 和 `java CheckScans`。观察删除第一项后，下一次读取会不会漏掉 B04。
+
+```java
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+public class CheckScans {
+    public static void main(String[] args) {
+        List<String> scans = new ArrayList<>();
+        scans.add("A17");
+        scans.add("B04");
+        scans.add("A17");
+        Iterator<String> it = scans.iterator();
+        while (it.hasNext()) {
+            String code = it.next();
+            System.out.println(code);
+            if (code.equals("A17")) it.remove();
+        }
+        System.out.println(scans);
+    }
+}
+```
+
+第一次读到 A17，`it.remove()` 删除刚才返回的元素，迭代器知道下一项仍然是 B04。第二次读 B04，不删除。第三次读到另一本 A17，删除后已到末尾。输出依次为 `A17`、`B04`、`A17` 和 `[B04]`。
+
+直接按下标递增并删掉当前位置时，原来的下一项会向前补位，下标再加一就跳过了它。上例让同一个迭代器同时掌握读取和删除的位置。
+
+## 哪些操作有先后要求
+
+在第一次成功调用 next 之前，没有“刚读过的元素”可以删除。一次 next 后也只能删除一次。这里的 ArrayList 迭代器支持删除，有些不可修改的容器会拒绝这种操作。遍历时绕过迭代器直接修改 ArrayList 的长度还可能使遍历失效，不能依靠一定会抛异常来发现错误。
+
+## 自检与推演
+
+**把输入换成连续两本 A17，最后会剩一本吗？** 两次 next 各自返回一项，每次之后都可以删除刚读到的这项，最后输出空列表 `[]`。继续调用 next 会抛出异常，所以每次读取前都要先判断还有没有下一项。
+
+## 延伸核对
+
+[菜鸟教程 · Iterator](https://www.runoob.com/java/java-iterator.html) · [Iterator 的操作约定](https://docs.oracle.com/javase/8/docs/api/java/util/Iterator.html)

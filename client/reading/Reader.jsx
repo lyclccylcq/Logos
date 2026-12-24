@@ -1,4 +1,9 @@
-import { isQuestion, isSupplement } from "../../shared/reading-tracks.mjs";
+import {
+  isQuestion,
+  isSupplement,
+  readingArea,
+  readingAreas,
+} from "../../shared/reading-tracks.mjs";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
 import { navigate } from "../context.jsx";
@@ -20,14 +25,12 @@ function originalLink(source, section) {
   return source.url + `#L${section.startLine}-L${section.endLine}`;
 }
 const scrollTo = (id) =>
-  document
-    .getElementById(id)
-    ?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-      block: "start",
-    });
+  document.getElementById(id)?.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+    block: "start",
+  });
 function Outline({ toc }) {
   const [active, setActive] = useState(null);
   useEffect(() => {
@@ -68,6 +71,35 @@ function Outline({ toc }) {
       {h.text}
     </button>
   ));
+}
+
+function ChapterNav({ lessons, current, go, mobile = false }) {
+  if (lessons.length < 2) return null;
+  const index = lessons.findIndex((item) => item.id === current.id);
+  return (
+    <details
+      className={
+        mobile ? "reading-chapter reading-mobile-toc" : "reading-chapter"
+      }
+      open={!mobile}
+    >
+      <summary>
+        {current.chapter} · {index + 1} / {lessons.length}
+      </summary>
+      <nav aria-label="本章课程">
+        {lessons.map((lesson, i) => (
+          <button
+            key={lesson.id}
+            aria-current={lesson.id === current.id ? "page" : undefined}
+            onClick={() => go(lesson)}
+          >
+            <span>{i + 1}</span>
+            {lesson.title}
+          </button>
+        ))}
+      </nav>
+    </details>
+  );
 }
 
 function Annotations({ notes }) {
@@ -145,6 +177,15 @@ export function Reader({
     meta && isSupplement(meta)
       ? { title: "延伸阅读" }
       : subject?.stages.find((s) => s.id === meta.stage);
+  const area = meta && readingArea(meta);
+  const chapter = meta?.chapter || stage?.title;
+  const siblings =
+    foundation && meta.chapter
+      ? (catalog.foundations || []).filter(
+          (item) =>
+            item.subjectId === meta.subjectId && item.chapter === meta.chapter,
+        )
+      : [];
   const completed = catalog.progress.some((p) => p.id === id && p.completed);
   useEffect(() => {
     const controller = new AbortController();
@@ -194,13 +235,32 @@ export function Reader({
 
   const handbook = source?.kind === "handbook";
 
+  const plannedNext =
+    daily?.queue[0]?.id === id ? daily.queue[1] : daily?.queue[0];
+  const neighborLabel = (item, forward) => {
+    const areaChange = readingArea(item) !== area;
+    const direction = interview
+      ? forward
+        ? "下一题"
+        : "上一题"
+      : forward
+        ? "下一节"
+        : "上一节";
+    if (areaChange)
+      return (forward ? "进入" : "返回") + readingAreas[readingArea(item)];
+    if (item.chapter && item.chapter !== chapter)
+      return direction + " · " + item.chapter;
+    return direction;
+  };
   const introductions =
     !meta || foundation || interview || isSupplement(meta)
       ? []
       : (catalog.foundations || []).filter(
           (course) =>
             meta.subjectId === course.subjectId &&
-            course.stages.includes(meta.stage),
+            (meta.guide
+              ? course.id === meta.guide.foundationId
+              : course.stages.includes(meta.stage)),
         );
   const toc = useMemo(
     () =>
@@ -317,7 +377,7 @@ export function Reader({
         {subject ? (
           <button
             onClick={() =>
-              navigate(subjectUrl(subject.id, interview && !preview))
+              navigate(subjectUrl(subject.id, interview && !preview, area))
             }
           >
             {subject.title}
@@ -327,10 +387,20 @@ export function Reader({
             来源文章
           </button>
         )}
-        {stage && (
+        {chapter && (
           <>
             <span>/</span>
-            <span>{stage.title}</span>
+            {preview ? (
+              <span>{chapter}</span>
+            ) : (
+              <button
+                onClick={() =>
+                  navigate(subjectUrl(subject.id, interview, area, chapter))
+                }
+              >
+                {chapter}
+              </button>
+            )}
           </>
         )}
       </div>
@@ -346,7 +416,7 @@ export function Reader({
                 : "按原文章阅读"
               : foundation
                 ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
-                : `第 ${meta.position || meta.sequence} 节 · ${stage.title}`}
+                : `${readingAreas[area]} · 第 ${meta.position || meta.sequence} 节`}
         </div>
         <h1>{fullSource ? source.title : meta.title}</h1>
         <p>
@@ -480,10 +550,15 @@ export function Reader({
       )}
       <div className="reading-reader-layout">
         <article className="reading-body" style={style}>
+          <ChapterNav mobile lessons={siblings} current={meta} go={go} />
           <details className="reading-mobile-toc" key={id}>
             <summary>本页目录 · {toc.length}</summary>
             {toc.map((h) => (
-              <button key={h.id} onClick={() => scrollTo(h.id)}>
+              <button
+                key={h.id}
+                className={h.level === 3 ? "is-child" : undefined}
+                onClick={() => scrollTo(h.id)}
+              >
                 {h.text}
               </button>
             ))}
@@ -535,6 +610,11 @@ export function Reader({
               {!preview && (
                 <>
                   <ErrorNotice message={error} />
+                  {study && plannedNext && plannedNext.id !== next?.id && (
+                    <p className="reading-planned-next">
+                      计划下一节 · {plannedNext.title}
+                    </p>
+                  )}
                   <div className="reading-end">
                     {study && (
                       <Button
@@ -545,8 +625,8 @@ export function Reader({
                       >
                         {completed
                           ? "继续学习"
-                          : daily && daily.queue.length > 1
-                            ? "完成并学习下一节"
+                          : plannedNext
+                            ? "完成并继续计划"
                             : "完成并返回首页"}
                       </Button>
                     )}
@@ -574,7 +654,7 @@ export function Reader({
               <nav className="reading-pagination" aria-label="学习顺序">
                 {previous ? (
                   <button onClick={() => go(previous)}>
-                    <small>{interview ? "上一题" : "上一节"}</small>
+                    <small>{neighborLabel(previous, false)}</small>
                     {previous.title}
                   </button>
                 ) : (
@@ -582,7 +662,7 @@ export function Reader({
                 )}
                 {next && (
                   <button onClick={() => go(next)}>
-                    <small>{interview ? "下一题" : "下一节"}</small>
+                    <small>{neighborLabel(next, true)}</small>
                     {next.title}
                   </button>
                 )}
@@ -612,6 +692,7 @@ export function Reader({
           )}
         </article>
         <aside className="reading-toc">
+          <ChapterNav lessons={siblings} current={meta} go={go} />
           <strong>{fullSource ? "整篇目录" : "本节目录"}</strong>
           <Outline toc={toc} />
           <div className="reading-origin-note">

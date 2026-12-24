@@ -1,4 +1,4 @@
-import { isQuestion } from "../../shared/reading-tracks.mjs";
+import { readingArea, readingAreas } from "../../shared/reading-tracks.mjs";
 import { readingUrl } from "../reading/format.js";
 import { Fragment, useState } from "react";
 import { navigate } from "../context.jsx";
@@ -34,16 +34,14 @@ export default function Search({ state, stats, admin, onClose }) {
             正在查找正文…
           </div>
         )}
-        {[false, true].map((bank) => {
+        {Object.entries(readingAreas).map(([area, label]) => {
           const hits = reading
-            .filter((s) => isQuestion(s) === bank)
+            .filter((s) => readingArea(s) === area)
             .slice(0, 5);
           if (!hits.length) return null;
           return (
-            <Fragment key={String(bank)}>
-              <div className="search-group-label">
-                {bank ? "面试题库" : "基础课与原文"}
-              </div>
+            <Fragment key={area}>
+              <div className="search-group-label">{label}</div>
               {hits.map((section) => (
                 <button
                   key={section.id}
@@ -51,10 +49,13 @@ export default function Search({ state, stats, admin, onClose }) {
                     open(admin ? "library/" + section.id : readingUrl(section))
                   }
                 >
-                  <Icon name={bank ? "questions" : "book"} size={18} />
+                  <Icon
+                    name={area === "bank" ? "questions" : "book"}
+                    size={18}
+                  />
                   <div>
                     <strong>{section.title}</strong>
-                    <small>{section.sourceTitle}</small>
+                    <small>{section.chapter || section.sourceTitle}</small>
                   </div>
                   <Icon name="chevron" size={13} />
                 </button>

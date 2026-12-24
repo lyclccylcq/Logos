@@ -176,7 +176,10 @@ export function readingStore(database, { personal = () => database } = {}) {
             (!track || section.track === track) &&
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
-              handbookGuide(section)?.title.toLowerCase().includes(normalized) ||
+              section.chapter?.toLowerCase().includes(normalized) ||
+              handbookGuide(section)
+                ?.title.toLowerCase()
+                .includes(normalized) ||
               handbookGuide(section)?.body.toLowerCase().includes(normalized) ||
               section.notes?.some((note) =>
                 [note.text, note.code].some((value) =>
@@ -199,16 +202,29 @@ export function readingStore(database, { personal = () => database } = {}) {
           (item) =>
             track !== "bank" &&
             (!subject || item.subjectId === subject) &&
-            foundationDocument(item.id)
-              .markdown.toLowerCase()
-              .includes(normalized),
+            (item.chapter?.toLowerCase().includes(normalized) ||
+              foundationDocument(item.id)
+                .markdown.toLowerCase()
+                .includes(normalized)),
         )
         .map((item) => ({
           ...item,
           sequence: 0,
           sourceTitle: "基础课程 · 概念与示例",
         }));
-      return [...foundations, ...results].slice(0, 100);
+      // A chapter or lesson named by the query should precede incidental
+      // mentions in code samples or in a long original article.
+      const rank = (item) =>
+        !normalized
+          ? 0
+          : item.title.toLowerCase().includes(normalized)
+            ? 0
+            : item.chapter?.toLowerCase().includes(normalized)
+              ? 1
+              : 2;
+      return [...foundations, ...results]
+        .sort((a, b) => rank(a) - rank(b))
+        .slice(0, 100);
     },
     asset(id) {
       return /^[a-f0-9]{64}$/.test(id)

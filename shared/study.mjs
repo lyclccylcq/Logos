@@ -1,4 +1,4 @@
-import { isQuestion, isSupplement } from "./reading-tracks.mjs";
+import { isQuestion, readingArea, readingAreas } from "./reading-tracks.mjs";
 const DAY = 86400000;
 // Plans and activity use a single calendar, even when a device is travelling.
 export function studyDay(at = Date.now()) {
@@ -8,27 +8,46 @@ export function shiftDay(day, offset) {
   return new Date(Date.parse(day) + offset * DAY).toISOString().slice(0, 10);
 }
 
-// Keep the catalog, reader and planner in the same order. Resource lists
-// and career guidance remain available after the last technical stage.
+// Within a subject, finish each kind of reading before starting the next.
+// Keep pinned stage IDs for original references and use them as the fallback
+// for new submissions without a curated chapter.
 export function subjectGroups(subject, foundations, sections, bank = false) {
-  const inSubject = (item) => item.subjectId === subject.id;
-  const articles = sections
-    .filter((item) => inSubject(item) && isQuestion(item) === bank)
-    .sort((a, b) => a.sequence - b.sequence);
-  const courses = bank ? [] : foundations.filter(inSubject);
-  const groups = subject.stages.map((stage) => ({
-    ...stage,
-    items: [
-      ...courses.filter((item) => item.stage === stage.id),
-      ...articles.filter(
-        (item) => item.stage === stage.id && !isSupplement(item),
-      ),
-    ],
-  }));
-  const extra = articles.filter(isSupplement);
-  if (extra.length)
-    groups.push({ id: "extra", title: "延伸阅读", items: extra });
-  return groups.filter((group) => group.items.length);
+  const stages = new Map(
+    subject.stages.map((stage, i) => [stage.id, { ...stage, order: i }]),
+  );
+  const byStage = (a, b) =>
+    (stages.get(a.stage)?.order ?? Infinity) -
+      (stages.get(b.stage)?.order ?? Infinity) || a.sequence - b.sequence;
+  const local = (row) => row.subjectId === subject.id;
+  const rows = [
+    ...(bank ? [] : foundations.filter(local)),
+    ...sections
+      .filter((row) => local(row) && isQuestion(row) === bank)
+      .sort(byStage),
+  ];
+  const areas = new Map(
+    Object.keys(readingAreas).map((key) => [key, new Map()]),
+  );
+  for (const row of rows) {
+    const area = readingArea(row);
+    const chapters = areas.get(area);
+    const stage = stages.get(row.stage);
+    const title =
+      area === "extra"
+        ? readingAreas.extra
+        : row.chapter || stage?.title || subject.title;
+    if (!chapters.has(title))
+      chapters.set(title, {
+        id: area + "-" + row.id,
+        area,
+        title,
+        description:
+          !row.chapter && area === "article" ? stage?.description : undefined,
+        items: [],
+      });
+    chapters.get(title).items.push(row);
+  }
+  return Array.from(areas.values()).flatMap((groups) => [...groups.values()]);
 }
 
 export function subjectPath(subject, foundations, sections, bank = false) {
@@ -60,6 +79,7 @@ export function studyCatalog(catalog) {
           title,
           subjectId,
           kind,
+          chapter,
           readingMinutes,
           summary,
           characters,
@@ -69,6 +89,7 @@ export function studyCatalog(catalog) {
           subjectId,
           foundation: kind === "foundation",
           ...(!bank && {
+            chapter,
             minutes:
               readingMinutes ||
               (characters
@@ -86,9 +107,14 @@ export function studyCatalog(catalog) {
   };
 }
 
-export function candidates(lessons, subjectIds) {
+export function candidates(lessons, subjectIds, tutorialsOnly = false) {
   const selected = new Set(subjectIds);
-  return lessons.filter((l) => !l.completedOn && selected.has(l.subjectId));
+  return lessons.filter(
+    (l) =>
+      !l.completedOn &&
+      selected.has(l.subjectId) &&
+      (!tutorialsOnly || l.foundation),
+  );
 }
 
 export function createPlan(catalog, input, today = studyDay()) {
@@ -101,7 +127,8 @@ export function createPlan(catalog, input, today = studyDay()) {
     subjectIds.some((id) => !catalog.subjects.some((s) => s.id === id))
   )
     return null;
-  const eligible = candidates(catalog.lessons, subjectIds);
+  const tutorialsOnly = input.tutorialsOnly === true;
+  const eligible = candidates(catalog.lessons, subjectIds, tutorialsOnly);
   if (
     !Number.isSafeInteger(count) ||
     count < 1 ||
@@ -113,6 +140,7 @@ export function createPlan(catalog, input, today = studyDay()) {
     return null;
   return {
     subjectIds,
+    ...(tutorialsOnly && { tutorialsOnly }),
     start: today,
     days,
     ids: eligible.slice(0, count).map((l) => l.id),

@@ -28,12 +28,12 @@ function run(command, args, cwd) {
 test("Java fundamentals build on each other before the Java 8 lessons", () => {
   const courses = foundationMetadata.filter((s) => s.subjectId === "java");
   assert.deepEqual(
-    courses.slice(0, 15).map((s) => s.file),
-    "values numbers control arrays methods classes objects dispatch text collections generics exceptions resources reflection functions"
+    courses.slice(0, 26).map((s) => s.file),
+    "values numbers operators branches control arrays methods classes objects dispatch text collections list set map queue iteration list-storage hash generics exceptions resources serialization reflection proxy functions"
       .split(" ")
       .map((name) => "java-" + name),
   );
-  assert.equal(courses.length, 20);
+  assert.equal(courses.length, 31);
   for (const item of courses.slice(1)) assert.ok(item.prerequisites.length);
 });
 
@@ -45,6 +45,8 @@ test("every introductory Java lesson provides a runnable Java 8 example with che
   const programs = {
     values: ["36"],
     numbers: ["6.0", "6.5", "3250", "32元50分"],
+    operators: ["0", "true", "true", "false"],
+    branches: ["600"],
     control: [
       "1 1200 1200",
       "2 1200 2400",
@@ -59,14 +61,23 @@ test("every introductory Java lesson provides a runnable Java 8 example with che
     objects: ["100", "17"],
     dispatch: ["4400", "3650", "member", "pricing"],
     text: ["空岛 1200", "空岛 待补价"],
-    collections: ["2", "1", "2"],
+    collections: ["[A17, B04, A17]", "3"],
+    list: ["A17", "[A17, B04]", "[B04, A17]"],
+    set: ["A17 true", "B04 true", "A17 false", "2", "false"],
+    map: ["2", "2", "1"],
+    queue: ["A17", "A17", "2", "B04", "A17", "null"],
+    iteration: ["A17", "B04", "A17", "[B04]"],
+    "list-storage": ["[A17, C09, B04, A17]", "[A17, C09, B04, A17]"],
+    hash: ["2", "11", "20"],
     generics: ["海边", "800", "2000"],
     exceptions: ["2 金额格式错误", "3 负金额", "4 2000"],
     resources: ["2"],
+    serialization: ["13", "A17 2"],
+    proxy: ["1200", "before cents", "after cents", "1200"],
     reflection: ["1200", "空岛", "未知列"],
-    functions: ["[4, 8]"],
+    functions: ["[4, 8]", "[6, 8]"],
   };
-  writeFileSync(join(dir, "notes.txt"), "小林\n\nBo");
+  writeFileSync(join(dir, "notes.txt"), "空岛\n\n海边");
   const outputs = new Map();
   for (const [lesson, expected] of Object.entries(programs)) {
     const source = blocks("java-" + lesson, "java").find((s) =>
@@ -76,7 +87,7 @@ test("every introductory Java lesson provides a runnable Java 8 example with che
     writeFileSync(join(dir, name + ".java"), source);
     outputs.set(name, expected);
   }
-  assert.equal(outputs.size, 15);
+  assert.equal(outputs.size, 26);
   const target = /javac 1\.8/.test(version.stdout + version.stderr)
     ? ["-source", "8", "-target", "8"]
     : ["--release", "8"];

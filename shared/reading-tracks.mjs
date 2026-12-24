@@ -63,3 +63,18 @@ export function readingTrack(item, source) {
 export function isSupplement(item) {
   return item.sourceId === "j-roadmap" || item.sourceId === "j-resources";
 }
+
+export const readingAreas = {
+  tutorial: "基础教程",
+  handbook: "手册精读",
+  article: "技术文章",
+  extra: "延伸阅读",
+  bank: "面试题库",
+};
+
+export function readingArea(item) {
+  if (isQuestion(item)) return "bank";
+  if (item.kind === "foundation") return "tutorial";
+  if (item.kind === "handbook") return "handbook";
+  return isSupplement(item) ? "extra" : "article";
+}
