@@ -23,20 +23,6 @@
   width: fit-content;
   border-radius: 14px;
 }
-.reading-prior-courses {
-  margin: 0 0 18px;
-  color: var(--secondary);
-  font-size: 12px;
-}
-.reading-prior-courses button {
-  display: block;
-  margin: 10px 0;
-  color: var(--accent);
-}
-.reading-prior-courses small {
-  display: block;
-  color: var(--muted);
-}
 .reading-series-collection > section {
   margin: 0 0 34px;
 }
@@ -1289,10 +1275,7 @@ details.reading-foundation-context:not([open]) {
 .catalog-page .reading-stage header p {
   font-size: 14px;
 }
-.reading-stage .reading-prior-courses {
-  margin: 0 0 8px 50px;
-  font-size: 13px;
-}
+
 .reading-lesson.is-course {
   background: var(--subtle);
   margin: 5px 0;
@@ -1417,5 +1400,125 @@ details.reading-foundation-context:not([open]) {
   }
   .lesson-example {
     padding: 16px;
+  }
+}
+
+.reading-areas,
+.reading-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 16px;
+}
+.reading-areas {
+  border-bottom: 1px solid var(--border);
+  gap: 4px 22px;
+}
+.reading-areas button {
+  padding: 9px 0;
+  color: var(--secondary);
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+}
+.reading-areas small {
+  font-variant-numeric: tabular-nums;
+  margin-left: 3px;
+}
+.reading-areas button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+  font-weight: 650;
+}
+.reading-chapters {
+  gap: 4px;
+}
+.reading-chapters button {
+  padding: 7px 10px;
+  color: var(--secondary);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.reading-chapters button:hover,
+.reading-areas button:hover {
+  color: var(--accent);
+}
+.reading-chapters button[aria-pressed="true"] {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 650;
+}
+.reading-hits h4 {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.reading-toc .reading-chapter {
+  padding-bottom: 14px;
+  margin-bottom: 17px;
+  border-bottom: 1px solid var(--border);
+}
+.reading-chapter summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--secondary);
+  font-weight: 650;
+  line-height: 1.65;
+}
+.reading-chapter nav {
+  padding-top: 8px;
+}
+.reading-chapter nav button {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  gap: 8px;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+  padding: 6px 0;
+}
+.reading-chapter nav span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.reading-chapter nav button[aria-current="page"],
+.reading-chapter nav button:hover {
+  color: var(--accent);
+  font-weight: 650;
+}
+.reading-chapter.reading-mobile-toc {
+  margin-bottom: 8px;
+}
+.reading-mobile-toc button.is-child {
+  padding-inline-start: 14px;
+}
+.reading-planned-next {
+  color: var(--secondary);
+  font-size: 14px;
+  margin-top: 24px;
+}
+
+.reading-chapter-select {
+  display: none;
+}
+@container reading (max-width: 690px) {
+  .reading-chapters {
+    display: none;
+  }
+  .reading-chapter-select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--text);
+    background-color: var(--surface);
+  }
+  .reading-areas {
+    column-gap: 14px;
   }
 }

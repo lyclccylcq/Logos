@@ -718,3 +718,19 @@ button.study-square:focus-visible {
     font-size: 19px;
   }
 }
+
+.study-tutorials-only {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--secondary);
+  font-size: 14px;
+  margin: 16px 0 8px;
+  cursor: pointer;
+}
+.study-tutorials-only input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}

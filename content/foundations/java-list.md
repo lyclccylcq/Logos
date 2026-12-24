@@ -1,0 +1,58 @@
+# List 接口与 ArrayList
+
+小票上有三条记录 `[A17, B04, A17]`。顾客只想退掉最后扫码的那一本。若告诉收银机“删掉 A17”，它能分清是第一本还是第三本吗？这正是列表中位置和元素值的区别。
+
+## 下标与元素个数
+
+`List` 给每个元素一个从 0 开始的位置，允许同一个值出现在不同位置。常用实现 `ArrayList` 支持按位置读取、替换、插入和删除。先把小票展开，再看操作。
+
+| 下标 | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| 书号 | A17 | B04 | A17 |
+
+`get(2)` 读第三项，不会取走它。`size()` 返回 3，末项下标是 `size() - 1`。空列表没有末项，所以在处理撤销请求前要先问 `isEmpty()`。
+
+## 删除位置和删除值
+
+保存为 `ReceiptList.java`，用 `javac ReceiptList.java` 编译，再运行 `java ReceiptList`。两个列表从相同的三次扫码开始，先预测哪一行会以 B04 开头。
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class ReceiptList {
+    public static void main(String[] args) {
+        List<String> scans = new ArrayList<>();
+        scans.add("A17");
+        scans.add("B04");
+        scans.add("A17");
+        List<String> copy = new ArrayList<>(scans);
+        if (!scans.isEmpty()) {
+            int last = scans.size() - 1;
+            System.out.println(scans.get(last));
+            scans.remove(last);
+        }
+        copy.remove("A17");
+        System.out.println(scans);
+        System.out.println(copy);
+    }
+}
+```
+
+第一行打印 `A17`。`last` 的类型是 int，`remove(last)` 删除下标 2，第二行得到 `[A17, B04]`。另一份列表传入字符串，`remove("A17")` 从头找到第一个匹配项就删除，后面的元素向前补位，第三行得到 `[B04, A17]`。
+
+这里特意用构造方法复制一份列表。两个列表各自维护位置，删除其中一个的元素不会让另一个变短。若写成 `copy = scans`，两个变量操作同一个列表，第二次删除后两边看到的都只剩 B04。
+
+## 修改已有元素与插入新元素
+
+回到撤销后的 `[A17, B04]`。若第二本扫错了，执行 `scans.set(1, "C09")` 把 B04 改成 C09，长度仍是 2。若漏扫了一本，执行 `scans.add(1, "D02")`，原来的 C09 向右移动，变成 `[A17, D02, C09]`。两种操作都写下标 1，一个替换，一个插入。
+
+## 自检与推演
+
+**两项的列表能否使用下标 2？** `get(2)` 和 `set(2, value)` 都要求原先有第三项，因此越界。`add(2, value)` 指定的却是最后一个元素后面的空位，可以追加。
+
+**只想知道小票里出现过几种书号，还需要知道每个位置吗？** 不需要。下一节把三条记录放入 Set，观察第三次添加的返回值。
+
+## 延伸核对
+
+[菜鸟教程 · ArrayList](https://www.runoob.com/java/java-arraylist.html) · [List 的两种 remove 方法](https://docs.oracle.com/javase/8/docs/api/java/util/List.html)

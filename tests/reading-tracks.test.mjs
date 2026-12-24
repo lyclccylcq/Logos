@@ -27,7 +27,7 @@ test("the catalog, per-subject neighbors and assignments partition all pinned se
     export {selectTrack}
  `,
   );
-  assert.equal(study.lessons.length, 67 + 276);
+  assert.equal(study.lessons.length, 99 + 276);
   assert.equal(study.questions.length, 304);
   const originals = new Set(
     [...catalog.foundations, ...catalog.sections].map((s) => s.id),
@@ -35,7 +35,7 @@ test("the catalog, per-subject neighbors and assignments partition all pinned se
   for (const bank of [false, true]) {
     const current = ui.selectTrack(catalog, bank);
     const selected = new Set(current.sections.map((s) => s.id));
-    assert.equal(current.foundations.length, bank ? 0 : 67);
+    assert.equal(current.foundations.length, bank ? 0 : 99);
     assert.deepEqual(
       new Set(current.sources.flatMap((s) => s.sectionIds)),
       selected,

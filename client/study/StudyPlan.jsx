@@ -15,25 +15,35 @@ export function learn(id) {
 
 function Planner({ data, status, save, close, busy }) {
   const { subjects, lessons, plan, today } = data;
-  const available = subjects
-    .map((s) => ({ ...s, count: candidates(lessons, [s.id]).length }))
-    .filter((s) => s.count);
+  const hasTutorials = lessons.some(
+    (lesson) => lesson.foundation && !lesson.completedOn,
+  );
+  const [tutorialsOnly, setTutorialsOnly] = useState(
+    () =>
+      hasTutorials &&
+      (status?.unread.length ? Boolean(plan.tutorialsOnly) : true),
+  );
+  const subjectsFor = (only) =>
+    subjects
+      .map((s) => ({ ...s, count: candidates(lessons, [s.id], only).length }))
+      .filter((s) => s.count);
+  const available = subjectsFor(tutorialsOnly);
   const all = available.map((s) => s.id);
   const [ids, setIds] = useState(() =>
     status?.unread.length
       ? plan.subjectIds.filter((id) => all.includes(id))
       : all,
   );
-  const pool = candidates(lessons, ids);
+  const pool = candidates(lessons, ids, tutorialsOnly);
   const [count, setCount] = useState(() =>
     Math.min(status?.unread.length || 30, pool.length),
   );
   const [days, setDays] = useState(() =>
     status?.unread.length ? Math.max(1, plan.days - status.elapsed + 1) : 14,
   );
-  function choose(next) {
+  function choose(next, only = tutorialsOnly) {
     setIds(next);
-    const max = candidates(lessons, next).length;
+    const max = candidates(lessons, next, only).length;
     if (!count || count > max || count === pool.length) setCount(max || "");
   }
   const n = Number(count),
@@ -58,7 +68,8 @@ function Planner({ data, status, save, close, busy }) {
       className="panel study-block study-form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid && !busy) save({ subjectIds: ids, count: n, days: duration });
+        if (valid && !busy)
+          save({ subjectIds: ids, count: n, days: duration, tutorialsOnly });
       }}
     >
       <div className="study-row">
@@ -71,8 +82,30 @@ function Planner({ data, status, save, close, busy }) {
           {ids.length === all.length ? "清空选择" : "选择全部"}
         </button>
       </div>
+      {hasTutorials && (
+        <label className="study-tutorials-only">
+          <input
+            type="checkbox"
+            checked={tutorialsOnly}
+            onChange={(event) => {
+              const only = event.target.checked;
+              const choices = subjectsFor(only).map((s) => s.id);
+              setTutorialsOnly(only);
+              choose(
+                ids.length === all.length
+                  ? choices
+                  : ids.filter((id) => choices.includes(id)),
+                only,
+              );
+            }}
+          />
+          只学基础教程
+        </label>
+      )}
       <p>
-        按资料库的学习顺序，从未读的基础课和原文章节中选取。面试题单独放在题库中，不占每日阅读量。
+        {tutorialsOnly
+          ? "按知识点顺序选择未读基础课。取消勾选后也可安排手册和技术文章。"
+          : "每个领域先学基础教程，再读手册和文章。面试题单独放在题库中。"}
       </p>
       <div className="study-subjects" role="group" aria-label="计划分类">
         {available.map((s) => (
@@ -200,7 +233,7 @@ export function LessonList({ title, items, subjects }) {
           <span>
             <small>
               {names.get(item.subjectId)} ·{" "}
-              {item.foundation ? "基础课" : "原文章节"}
+              {item.chapter || (item.foundation ? "基础课" : "原文章节")}
             </small>
             <strong>{item.title}</strong>
           </span>
@@ -315,6 +348,7 @@ export default function StudyPlan({ data, status, onChange }) {
                         " 天"}
               </h2>
               <span>
+                {data.plan.tutorialsOnly && "基础教程 · "}
                 {data.plan.start} 至 {status.end}
               </span>
             </div>

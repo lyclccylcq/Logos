@@ -1,5 +1,6 @@
+import { readingChapter } from "../content/reading-library/chapters.mjs";
 import { lessonExamples } from "../content/foundations/examples.mjs";
-import { readingTrack } from "../shared/reading-tracks.mjs";
+import { isSupplement, readingTrack } from "../shared/reading-tracks.mjs";
 import { subjectPath } from "../shared/study.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -18,7 +19,7 @@ const documents = new Map(
       title,
       kind: "foundation",
       stage: item.stages[0],
-      topicTitle: "概念入门与示例推演",
+      chapter: readingChapter({ kind: "foundation", file: item.file }),
       characters: markdown.length,
       readingMinutes: Math.max(4, Math.ceil(markdown.length / 250)),
       sha256: createHash("sha256").update(markdown).digest("hex"),
@@ -50,12 +51,18 @@ export const foundationDocument = (id) => documents.get(id) || null;
 
 export function curriculumWithFoundations(catalog, available) {
   const sources = new Map(catalog.sources.map((source) => [source.id, source]));
-  const sections = catalog.sections.map((item) => ({
-    ...item,
-    track: readingTrack(item, sources.get(item.sourceId)),
-    previousId: null,
-    nextId: null,
-  }));
+  const sections = catalog.sections.map((item) => {
+    const track = readingTrack(item, sources.get(item.sourceId));
+    return {
+      ...item,
+      track,
+      chapter: isSupplement(item)
+        ? "延伸阅读"
+        : readingChapter({ ...item, track }),
+      previousId: null,
+      nextId: null,
+    };
+  });
   const readable = available
     ? sections.filter((item) => available.has(item.sourceId))
     : sections;

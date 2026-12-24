@@ -1,6 +1,10 @@
 import { isQuestion } from "../../shared/reading-tracks.mjs";
-export const subjectUrl = (id, bank = false) =>
-  (bank ? "bank" : "library") + "?subject=" + encodeURIComponent(id);
+export const subjectUrl = (id, bank = false, area, chapter) => {
+  const query = new URLSearchParams({ subject: id });
+  if (area && !bank) query.set("area", area);
+  if (chapter) query.set("chapter", chapter);
+  return (bank ? "bank" : "library") + "?" + query;
+};
 export const characters = (count) =>
   count >= 10000
     ? (count / 10000).toFixed(1) + " 万字符"

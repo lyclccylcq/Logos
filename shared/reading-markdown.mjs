@@ -36,12 +36,12 @@ export function sectionMarkdown(part, fullSource = false) {
   if (!fullSource && part.kind === "handbook" && part.guide) {
     const { title, body, foundationId } = part.guide;
     return [
-      "## Logos 讲解 · " + title,
-      body,
-      "[继续阅读相关基础课](#/library/" + foundationId + ")",
-      "---",
       "## 手册原文",
       part.markdown,
+      "---",
+      "## 配套示例 · " + title,
+      body,
+      "[继续阅读相关基础课](#/library/" + foundationId + ")",
     ].join("\n\n");
   }
   if (!fullSource && part.kind === "foundation") {
@@ -173,7 +173,7 @@ export function markdownHeadings(markdown, source) {
   readingMarkdown(markdown, source)
     .split("\n")
     .forEach((line, index) => {
-      const boundary = line.match(/^\s*(`{3,}|~{3,})/);
+      const boundary = line.match(/^\s*(`{3,}|`{3,})/);
       if (boundary) {
         if (!fence) fence = boundary[1][0];
         else if (boundary[1][0] === fence) fence = null;

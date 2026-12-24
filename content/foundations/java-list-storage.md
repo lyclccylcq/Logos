@@ -1,0 +1,53 @@
+# ArrayList 与 LinkedList 的存储方式
+
+已经能用 List 在小票中间补一行了。现在把 `[A17, B04, A17]` 的第二个位置留给漏扫的 C09。无论选择哪个支持插入的列表，结果都应当相同。要解释速度上的区别，可以分别数一数，找到这个位置需要走几步，留出这个空位又需要移动什么。
+
+## 数组中的连续位置
+
+把 ArrayList 的底层数组画成一排格子，每格保存一个元素引用。下标 1 直接指出第二格。假设末尾还有空位，可以从右往左移动，先把末尾 A17 移到下标 3，再把 B04 移到下标 2，最后在下标 1 存入 C09。这里移动了两个已有引用，书号字符串本身没有被复制。
+
+| 时刻 | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| 插入前 | A17 | B04 | A17 | 空 |
+| 腾出位置后 | A17 | 待写 | B04 | A17 |
+| 插入后 | A17 | C09 | B04 | A17 |
+
+如果末尾没有空位，还要分配更大的数组并复制已有引用。连续在末尾追加时，这项代价只发生在部分操作上，所以常说尾部追加的均摊时间是常数级。
+
+## 双向链表中的前后关系
+
+LinkedList 把元素放在节点里，每个节点记住前一个和后一个节点。若已经走到第一项和 B04 之间，插入只需要让这两个节点与新节点相互连接，后面的 A17 无需移动。但只有一个下标时，要先从较近的一端沿节点找到位置。要在很长的链表中定位正中间，仍要走过许多节点。
+
+## 用同一段程序比较行为
+
+保存为 `InsertBook.java`，运行 `javac InsertBook.java` 和 `java InsertBook`。方法参数声明为 List，两种实现都可以传入。
+
+```java
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+
+public class InsertBook {
+    static void insert(List<String> items) {
+        items.add("A17");
+        items.add("B04");
+        items.add("A17");
+        items.add(1, "C09");
+        System.out.println(items);
+    }
+    public static void main(String[] args) {
+        insert(new ArrayList<>());
+        insert(new LinkedList<>());
+    }
+}
+```
+
+两次都打印 `[A17, C09, B04, A17]`。运行结果能验证接口的行为。要估计代价，再把列表长度记作 n。ArrayList 从开头插入要移动 n 个引用。LinkedList 从开头插入可以直接改头部链接，但每个节点还要占用保存前后关系的空间。
+
+## 自检与推演
+
+**为什么按下标从头到尾调用 `get(i)` 可能很慢？** 对 LinkedList，每次 get 都要重新从一端定位。越靠近中间需要走的步数越多，总步数会随 n 的平方增长。改为上节的迭代器后，可以接着当前位置向后走，完整遍历只需线性步数。
+
+## 延伸核对
+
+[菜鸟教程 · LinkedList](https://www.runoob.com/java/java-linkedlist.html) · [ArrayList 的操作代价](https://docs.oracle.com/javase/8/docs/api/java/util/ArrayList.html) · [LinkedList 的定位方式](https://docs.oracle.com/javase/8/docs/api/java/util/LinkedList.html)

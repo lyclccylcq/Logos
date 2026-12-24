@@ -139,8 +139,8 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
   const subject = catalog.subjects.find((s) => s.id === "android");
   const path = subjectPath(subject, catalog.foundations, catalog.sections);
   const foundations = catalog.foundations.filter(forAndroid);
-  assert.equal(foundations.length, 16);
-  assert.equal(foundations.flatMap((f) => f.concepts).length, 64);
+  assert.equal(foundations.length, 18);
+  assert.equal(foundations.flatMap((f) => f.concepts).length, 72);
   assert.equal(subject.stages.length, 12);
   assert.equal(catalog.topics.filter(forAndroid).length, 35);
   const bank = subjectPath(
@@ -149,9 +149,9 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
     catalog.sections,
     true,
   );
-  assert.equal(path.length, 29);
+  assert.equal(path.length, 31);
   assert.equal(bank.length, 127);
-  assert.equal(new Set([...path, ...bank].map((s) => s.id)).size, 156);
+  assert.equal(new Set([...path, ...bank].map((s) => s.id)).size, 158);
   for (const [index, item] of bank.entries()) {
     const answer = store.section(item.id);
     assert.ok(answer.markdown.length, item.id);
@@ -178,7 +178,13 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
     assert.ok(bank.some((s) => s.stage === stage.id && s.kind === "interview"));
   }
   assert.equal(path[0].id, "read-foundation-android-app");
-  assert.equal(path.at(-1).id, "read-foundation-android-interview");
+  assert.equal(
+    path.at(foundations.length - 1).id,
+    "read-foundation-android-interview",
+  );
+  assert.ok(
+    path.slice(foundations.length).every((s) => s.kind !== "foundation"),
+  );
   assert.equal(bank.at(-1).id, "read-android-cases-6");
   const study = studyCatalog(catalog);
   const plan = createPlan(study, {
