@@ -111,7 +111,9 @@ function Today({ data, status, remaining }) {
 
 function Summary({ data, done, status }) {
   const { stats, state } = useWorkspace();
-  const answers = state.attempts.filter((a) => a.source !== "example").length;
+  const answers =
+    stats.answers ??
+    state.attempts.filter((a) => a.source !== "example").length;
   const total = data.lessons.length;
   return (
     <section className="panel study-summary">
@@ -151,11 +153,11 @@ function Summary({ data, done, status }) {
           <Icon name="chevron" size={12} />
         </button>
         <button onClick={() => navigate("review")}>
-          <b>{stats.due.length}</b>待复习
+          <b>{stats.dueCount ?? stats.due.length}</b>待复习
           <Icon name="chevron" size={12} />
         </button>
         <button onClick={() => navigate("mistakes")}>
-          <b>{stats.weak?.length ?? 0}</b>薄弱点
+          <b>{stats.weakCount ?? stats.weak?.length ?? 0}</b>薄弱点
           <Icon name="chevron" size={12} />
         </button>
       </div>

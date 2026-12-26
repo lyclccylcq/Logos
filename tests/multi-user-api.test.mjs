@@ -258,6 +258,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         for (const path of [
           "study",
           "export",
+          "history",
           "draft?kind=practice&targetId=q-hashmap",
           "library/note?id=" + id,
           "teacher/notes",
@@ -266,6 +267,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
           assert.equal((await admin(path)).status, 403, path);
         for (const path of [
           "draft",
+          "view",
           "library/note",
           "library/progress",
           "practice",

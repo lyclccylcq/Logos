@@ -138,8 +138,8 @@ export default function Shell({
             >
               <Icon name={icon} size={19} />
               <span>{text}</span>
-              {id === "review" && stats.due.length > 0 && (
-                <em>{stats.due.length}</em>
+              {id === "review" && (stats.dueCount ?? stats.due.length) > 0 && (
+                <em>{stats.dueCount ?? stats.due.length}</em>
               )}
             </a>
           ))}

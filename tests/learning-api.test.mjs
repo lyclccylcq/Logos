@@ -181,6 +181,12 @@ test("interviews return assessments only after completion and keep the unfinishe
       assert.equal(key in part, false, key);
   const exported = async () => (await (await api("export")).json()).workspace;
   assert.deepEqual(await exported(), state);
+  assert.deepEqual((await (await api("history")).json()).items, []);
+  assert.equal(
+    (await (await api("workspace?mode=analytics")).json()).summary.groups.all
+      .count,
+    0,
+  );
   const replay = await (await api("interview/respond", reply)).json();
   assert.deepEqual(replay.state, state);
   assert.equal(
@@ -211,6 +217,7 @@ test("interviews return assessments only after completion and keep the unfinishe
   assert.equal(ended.attempts[0].answer, "first");
   assert.ok(ended.sessions[0].turns[1].result);
   assert.deepEqual(await exported(), ended);
+  assert.deepEqual((await (await api("history")).json()).items, ended.attempts);
 });
 
 test(
@@ -357,4 +364,36 @@ test("malformed scores and interrupted follow-ups do not commit an interview tur
   assert.equal(ended.attempts[0].score, 80);
   assert.equal(ended.sessions[0].turns.at(-1).text, "next");
   assert.equal(replies.length, 0);
+});
+
+test("small reads preserve search and revisions and support legacy clients", async (t) => {
+  const api = await fixture(t);
+  const get = async (path) => (await api(path)).json();
+  const before = await get("workspace");
+  const id = before.points[0].id;
+  const change = await (await api("view", { id, type: "mastery" })).json();
+  assert.ok(Buffer.byteLength(JSON.stringify(change)) < 2048);
+  assert.equal(change.revision, before.revision + 1);
+  const current = await get("workspace?since=" + before.revision);
+  assert.deepEqual(current.views[0], change.view);
+  assert.deepEqual(await get("workspace?since=" + current.revision), {
+    unchanged: true,
+    revision: current.revision,
+  });
+  const legacy = await (await api("action", { type: "view", id })).json();
+  const summary = await get("workspace?mode=summary");
+  assert.equal(summary.revision, legacy.revision);
+  assert.deepEqual(
+    summary.points.map((p) => p.title),
+    legacy.points.map((p) => p.title),
+  );
+  assert.deepEqual(
+    summary.questions.map((q) => q.text),
+    legacy.questions.map((q) => q.text),
+  );
+  for (const field of ["sessions", "notes", "attempts", "views"])
+    assert.equal(field in summary, false);
+  assert.equal((await api("history?limit=101")).status, 400);
+  assert.equal((await api("history?offset=1")).status, 400);
+  assert.equal((await api("history?revision=" + current.revision)).status, 409);
 });
