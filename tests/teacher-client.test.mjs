@@ -19,9 +19,7 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
     createdAt: Date.now(),
     entries: [entry],
     content: {
-      gaps: [],
-      pitfalls: [],
-      checks: [{ questionId: entry.id, text: "如何自测？" }],
+      gaps: [{ questionId: entry.id, text: "局部变量需要先赋值再读取。" }],
     },
   };
   let feed;
@@ -51,7 +49,22 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
       case "/api/teacher/notes":
         return Response.json({
           items:
-            url.searchParams.get("view") === "summaries" ? [summary] : [entry],
+            url.searchParams.get("view") === "summaries"
+              ? [
+                  summary,
+                  {
+                    ...summary,
+                    id: 1,
+                    content: {
+                      gaps: [],
+                      pitfalls: [],
+                      checks: [
+                        { questionId: entry.id, text: "旧问题还在吗？" },
+                      ],
+                    },
+                  },
+                ]
+              : [entry],
           pending: 0,
           more: false,
         });
@@ -114,9 +127,13 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
   await until(() => reviewed);
   assert.deepEqual(requests.at(-1).body, { auto: true });
   ui.render({ notes: true });
-  await until(() => find(".teacher-record"));
-  find(".tabs button:last-child").click();
-  (await until(() => find(".teacher-summary p button"))).click();
+  const gap = await until(() => find(".teacher-summary"));
+  assert.match(gap.textContent, /局部变量需要先赋值/);
+  assert.doesNotMatch(gap.textContent, /自测题|易错|容易混淆|没有足够/);
+  const old = find(".teacher-summary details");
+  assert.equal(old.hasAttribute("open"), false);
+  assert.match(old.textContent, /旧问题还在吗/);
+  find(".teacher-summary p button").click();
   await until(() =>
     find(".teacher-answer")?.textContent.includes("第一段和第二段"),
   );
@@ -125,7 +142,7 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
     find(".teacher-answer a").getAttribute("href"),
     "#/library/read-example",
   );
-  find(".tabs button:first-child").click();
+  find(".tabs button:last-child").click();
   await until(() => find(".teacher-record:not(.linked)"));
   assert.equal(find(".teacher-summary"), null);
 });

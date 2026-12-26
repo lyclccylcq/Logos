@@ -84,7 +84,13 @@ export function teacherNotes(personal) {
       const rows = summaries
         ? db
             .prepare(
-              "SELECT * FROM teacher_summaries WHERE id < ? ORDER BY id DESC LIMIT ?",
+              // Empty reviews close a batch without adding a blank note. Filter
+              // before LIMIT so older notes (including legacy reviews) stay reachable.
+              `SELECT * FROM teacher_summaries WHERE id < ?
+               AND (json_array_length(content, '$.gaps') > 0
+                 OR json_array_length(content, '$.pitfalls') > 0
+                 OR json_array_length(content, '$.checks') > 0)
+               ORDER BY id DESC LIMIT ?`,
             )
             .all(before, limit + 1)
         : db
@@ -103,7 +109,12 @@ export function teacherNotes(personal) {
           "SELECT * FROM teacher_questions WHERE summaryId=? ORDER BY id",
         );
         for (const row of rows) {
-          row.content = JSON.parse(row.content);
+          // Older open tabs read .length on all three fields. New notes only store gaps.
+          row.content = {
+            pitfalls: [],
+            checks: [],
+            ...JSON.parse(row.content),
+          };
           row.entries = sources.all(row.id);
         }
       }

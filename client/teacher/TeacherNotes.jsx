@@ -54,54 +54,52 @@ function Summary({ item }) {
   return (
     <article className="teacher-summary panel">
       <header>
-        <h2>第 {item.id} 次总结</h2>
+        <h2>{item.content.gaps.length ? "待补知识点" : "历史总结"}</h2>
         <small>
           {when(item.createdAt)} · {item.entries.length} 次提问
         </small>
       </header>
-      {Object.entries(reviewSections).map(([key, label]) => (
-        <section key={key}>
-          <h3>
-            <Icon
-              name={
-                { gaps: "layers", pitfalls: "alert", checks: "target" }[key]
-              }
-              size={16}
-            />
-            {label}
-          </h3>
-          {!item.content[key].length && <p>本次提问中没有足够的依据。</p>}
-          {item.content[key].map(({ text, questionId }, i) => {
-            const index = item.entries.findIndex(
-              (entry) => entry.id === questionId,
-            );
-            const id = key + i;
-            return (
-              <div key={i}>
-                <p>
-                  {text}{" "}
-                  <button
-                    aria-expanded={selected === id}
-                    onClick={() => setSelected(selected === id ? null : id)}
-                  >
-                    {selected === id ? "收起依据" : "提问 " + (index + 1)}
-                  </button>
-                </p>
-                {selected === id && (
-                  <Question entry={item.entries[index]} linked />
-                )}
-              </div>
-            );
-          })}
-        </section>
-      ))}
+      {Object.entries(reviewSections).map(([key, label]) => {
+        const items = item.content[key];
+        if (!items?.length) return null;
+        const rows = items.map(({ text, questionId }, i) => {
+          const index = item.entries.findIndex(
+            (entry) => entry.id === questionId,
+          );
+          const id = key + i;
+          return (
+            <div key={i}>
+              <p>
+                {text}{" "}
+                <button
+                  aria-expanded={selected === id}
+                  onClick={() => setSelected(selected === id ? null : id)}
+                >
+                  {selected === id ? "收起依据" : "提问 " + (index + 1)}
+                </button>
+              </p>
+              {selected === id && (
+                <Question entry={item.entries[index]} linked />
+              )}
+            </div>
+          );
+        });
+        return key === "gaps" ? (
+          <section key={key}>{rows}</section>
+        ) : (
+          <details key={key}>
+            <summary>历史总结 · {label}</summary>
+            {rows}
+          </details>
+        );
+      })}
     </article>
   );
 }
 
 export default function TeacherNotes({ review }) {
   const { state, config, action } = useWorkspace();
-  const [view, setView] = useState("questions");
+  const [view, setView] = useState("summaries");
   const [search, setSearch] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -146,7 +144,7 @@ export default function TeacherNotes({ review }) {
       <header className="page-heading">
         <div>
           <h1>AI 笔记</h1>
-          <p>回看你问过的问题，找出值得再练一次的知识点。</p>
+          <p>只记录明确没弄懂的知识点，每条一句。</p>
         </div>
       </header>
       <section className="teacher-batch panel">
@@ -154,7 +152,7 @@ export default function TeacherNotes({ review }) {
           <h2>{page ? page.pending + " 个问题待总结" : "阶段总结"}</h2>
           <p>
             每次从最早的待总结问题中选取最多 {stageSize}{" "}
-            个，整理知识缺口、易错点和自测题。
+            个。没有明确疑点就不新增笔记。
           </p>
           <label>
             <input
@@ -194,16 +192,16 @@ export default function TeacherNotes({ review }) {
       <ErrorNotice message={review.error} />
       <div className="tabs">
         <button
+          className={summaries ? "active" : ""}
+          onClick={() => show("summaries")}
+        >
+          待补知识点
+        </button>
+        <button
           className={!summaries ? "active" : ""}
           onClick={() => show("questions")}
         >
           问答记录
-        </button>
-        <button
-          className={summaries ? "active" : ""}
-          onClick={() => show("summaries")}
-        >
-          阶段总结
         </button>
       </div>
       {!summaries && (
@@ -231,14 +229,13 @@ export default function TeacherNotes({ review }) {
           icon="notebook"
           title={
             summaries
-              ? "还没有阶段总结"
+              ? "暂无待补知识点"
               : search
                 ? "没有匹配的问答"
                 : "还没有问答记录"
           }
           action={
-            !search &&
-            !summaries && (
+            !search && (
               <a className="button" href="#/library">
                 打开八股资料库
               </a>
@@ -246,7 +243,7 @@ export default function TeacherNotes({ review }) {
           }
         >
           {summaries
-            ? "有完整问答后，就可以生成总结。"
+            ? "完整问答可在「问答记录」中查看。"
             : search
               ? "换一个关键词试试。"
               : "在学习页点右下角的「AI 老师」，完整问答会自动保存在这里。"}

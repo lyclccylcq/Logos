@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -118,32 +118,61 @@ test("single-head attention example masks the future and matches the hand calcul
   assert.deepEqual(lines, ["2.0", "3.076", "3.491", "3.076"]);
 });
 
-test("every teaching section starts with an independent case before applying it", () => {
-  let sections = 0,
-    count = 0;
-  for (const { id } of foundationMetadata) {
+test("each reviewed concept has its own case before the combined example", () => {
+  const inventory = readFileSync(
+    new URL("../docs/foundation-concepts.md", import.meta.url),
+    "utf8",
+  );
+  const expected = new Map();
+  for (const row of inventory
+    .split("\n")
+    .filter((line) => line.startsWith("| ["))) {
+    const [link, title, topics] = row.slice(2, -2).split(" | ");
+    const file = link.match(
+      /\(\.\.\/content\/foundations\/([\w-]+)\.md\)$/,
+    )?.[1];
+    assert.ok(file && title && topics, row);
+    const key = file + " / " + title;
+    assert.ok(!expected.has(key), "重复的小节 " + key);
+    expected.set(key, topics.split(" / "));
+  }
+  for (const { id, file } of foundationMetadata) {
     const { markdown } = foundationDocument(id);
     const [, ...parts] = markdown.split("## 自检与推演")[0].split(/^## /m);
     assert.ok(parts.length, id);
     for (const part of parts) {
       const [title, ...lines] = part.split("\n");
-      const context = id + " / " + title;
+      const context = file + " / " + title;
       const text = lines.join("\n").trim();
-      const bridge = text.search(/^\*\*回到.+?\*\*/m);
+      const bridge = text.search(/^\*\*回到.+?\*\*　\S/m);
       assert.ok(bridge > 0, context);
-      const cases = text.slice(0, bridge);
-      assert.match(cases, /^\*\*小案例 · /, context);
-      assert.doesNotMatch(
-        cases,
-        /上例|上一[节课]|回看前文|如上所示|第一课算过/,
-        context,
-      );
       assert.doesNotMatch(text.slice(bridge), /^\*\*小案例 · /m, context);
-      count += cases.match(/^\*\*小案例 · /gm).length;
-      sections++;
+      const bodies = new Set();
+      const labels = text
+        .slice(0, bridge)
+        .trim()
+        .split(/(?=^\*\*小案例 · )/m)
+        .map((example) => {
+          const match = example
+            .trim()
+            .match(/^\*\*小案例 · (.+?)\*\*　(\S[\s\S]*)$/);
+          assert.ok(match, context + " 缺少案例或说明");
+          const [, label, body] = match;
+          assert.doesNotMatch(
+            body,
+            /上例|上一[节课]|回看前文|如上所示|第一课算过|前述代码|上面的代码|沿用上|见前文/,
+            context + " / " + label,
+          );
+          assert.ok(!bodies.has(body), context + " 重复使用同一案例");
+          bodies.add(body);
+          return label;
+        });
+      assert.equal(new Set(labels).size, labels.length, context);
+      assert.deepEqual(labels, expected.get(context), context);
+      expected.delete(context);
     }
   }
-  assert.ok(sections >= 295 && count >= sections);
+  assert.deepEqual([...expected.keys()], [], "检查表中存在未找到的小节");
 });
 
 test("string operations are shown separately before the receipt program", () => {
@@ -171,32 +200,38 @@ test("Java fragments compile in isolation and print their documented results", (
   for (const { id, subjectId } of foundationMetadata) {
     const { markdown } = foundationDocument(id);
     const snippets = [
-      ...markdown.matchAll(/^```java snippet\n([\s\S]+?)\n```\n\n([^\n]+)/gm),
+      ...markdown.matchAll(
+        /^```java (snippet|program)\n([\s\S]+?)\n```\n\n([^\n]+)/gm,
+      ),
     ];
     assert.equal(
       snippets.length,
-      markdown.match(/^```java snippet/gm)?.length ?? 0,
+      markdown.match(/^```java (?:snippet|program)/gm)?.length ?? 0,
       id,
     );
     if (subjectId === "java") assert.ok(snippets.length, id);
-    for (const [, source, line] of snippets) {
+    for (const [, format, source, line] of snippets) {
       const expected = line.match(/^输出 `([^`\n]+)`。/);
       assert.ok(expected, id + "\n" + source);
       const imports = Array.from(
         line.matchAll(/`(java\.[a-z.]+\.\*)`/g),
         ([, name]) => "import " + name + ";",
       );
-      const name = "Example" + checks.length;
-      writeFileSync(
-        join(dir, name + ".java"),
-        [
-          ...imports,
-          "class " + name + " {",
-          "public static void main(String[] args) throws Exception {",
-          source,
-          "}}",
-        ].join("\n"),
-      );
+      const name =
+        format === "program"
+          ? source.match(/^class (\w+)/m)?.[1]
+          : "Example" + checks.length;
+      assert.ok(name && !checks.some((check) => check.name === name), id);
+      const code =
+        format === "program"
+          ? source
+          : [
+              "class " + name + " {",
+              "public static void main(String[] args) throws Exception {",
+              source,
+              "}}",
+            ].join("\n");
+      writeFileSync(join(dir, name + ".java"), [...imports, code].join("\n"));
       checks.push({ name, expected: expected[1], id, source });
     }
   }

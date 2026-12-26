@@ -2,7 +2,26 @@
 
 ## 数据源与操作链
 
-**小案例 · 只给偶数加一**　让每个元素依次经过筛选和变换。
+**小案例 · 数据源**　`java.util.stream.Stream.of("南", "北").count()` 产生两个元素并计数，得到 2。源头也可以是一份现成列表。
+
+**小案例 · filter 筛选**　只让大于 2 的数通过。
+
+```java snippet
+long n = Stream.of(1, 3, 4).filter(x -> x > 2).count();
+System.out.println(n);
+```
+
+输出 `2`。1 被排除，3 和 4 留下，原值没有被改写。（需导入 `java.util.stream.*`）
+
+**小案例 · map 转换**　把每个数变成它的平方。
+
+```java snippet
+Stream.of(2, 3).map(x -> x * x).forEach(System.out::print);
+```
+
+输出 `49`。2 变成 4，3 变成 9，输出仍有两项。（需导入 `java.util.stream.*`）
+
+**小案例 · 操作链**　让每个元素依次经过筛选和变换。
 
 ```java snippet
 List<Integer> out = Stream.of(1, 2, 4)
@@ -46,7 +65,7 @@ public class StreamLesson {
 
 ## 惰性求值与一次消费
 
-**小案例 · 什么时候开始干活**　先保存操作链，稍后才请求第一个结果。
+**小案例 · 惰性求值**　先保存操作链，稍后才请求第一个结果。
 
 ```java snippet
 Stream<Integer> s = Stream.of(2, 4).filter(n -> {
@@ -58,11 +77,17 @@ s.findFirst();
 
 输出 `开始2`。filter 在终止操作开始后才执行。找到 2 即可停下，不能再拿同一个流跑第二次。（需导入 `java.util.stream.*`）
 
+**小案例 · 一次消费**　`java.util.stream.Stream<Integer> s = java.util.stream.Stream.of(1);` 第一次调用 s.count() 得 1。再次调用 s.count() 会抛 IllegalStateException。重新取一个流才可以再次遍历。
+
+**小案例 · limit 截断**　`java.util.stream.Stream.of(7, 8, 9).limit(2).count()` 得 2。limit 只允许前两个值继续向下游传递。
+
+**小案例 · 操作先后**　输入 [1, 2, 4]。先 limit(1) 再筛偶数，留下空集。先筛偶数再 limit(1)，就能得到 2。截断的是当时走到该步骤的序列。
+
 **回到计数日志**　输入 1 到 5，若只要首个偶数乘 10，读到 2 就能得到 20。把上限设为两个，则需要读到 4。
 
 `filter`、`map` 等中间操作建立计算描述，`collect`、`count`、`forEach`、匹配等终止操作触发计算。流完成终止操作后，不能再把同一个流当作可重复读的集合。要重新计算，应从数据源建立新的流，或在需要时显式保存结果。
 
-调试输出也要谨慎：Stream 实现可以在不影响结果的前提下省略一些计算，因此不能依赖中间操作中的副作用作为业务协议。上面的日志是教学观察，不是审计或消息发送方案。
+调试输出也要谨慎：Stream 实现可以在不影响结果的前提下省略一些计算，因此不能依赖中间操作中的副作用作为业务协议。打印每次筛选和映射的日志是教学观察，不是审计或消息发送方案。
 
 ### 示例 · limit 与 filter 的顺序
 
@@ -81,7 +106,27 @@ s.findFirst();
 
 ## map、flatMap 与排序
 
-**小案例 · 拆开两袋号码**　把袋子里的号码拿出来，再排大小。
+**小案例 · map 一对一**　输入两个单词“猫”和“小鸟”，各自调用 length，得到 [1, 2]。两项输入对应两项输出。
+
+**小案例 · flatMap 展开**　把两组学生合成一个流。
+
+```java snippet
+long n = Stream.of(Arrays.asList("林"), Arrays.asList("柳", "陈"))
+    .flatMap(List::stream).count();
+System.out.println(n);
+```
+
+输出 `3`。每个子流的成员都进入结果，统计的是三个人。（需导入 `java.util.*`、`java.util.stream.*`）
+
+**小案例 · distinct 去重**　`java.util.stream.Stream.of(3, 3, 2).distinct().count()` 得到 2。两个相等的 3 只保留一个。
+
+**小案例 · sorted 排序**　`java.util.stream.Stream.of(3, 1, 2).sorted().forEach(System.out::print);` 在顺序流中打印 123，排序决定了输出顺序。
+
+**小案例 · findFirst 首项**　`java.util.stream.Stream.of(7, 2).findFirst().get()` 得到 7。已知流非空且有顺序，返回的是排在最前面的那项。
+
+**小案例 · findAny 任意项**　`java.util.stream.Stream.of(7, 2).findAny().get()` 可以得到 7，也允许得到 2。即使多次运行都看到 7，调用方也不能要求它总是第一个。
+
+**小案例 · 展开后排序**　把袋子里的号码拿出来，再排大小。
 
 ```java snippet
 Stream.of(Arrays.asList(3, 1), Arrays.asList(2))

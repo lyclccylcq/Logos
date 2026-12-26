@@ -22,7 +22,11 @@ export function useTeacherReview(notify) {
       );
       if (result.skipped) return;
       setVersion((v) => v + 1);
-      notify("阶段总结已保存到 AI 笔记");
+      notify(
+        result.count === 0
+          ? "本次没有明确需要补习的知识点"
+          : "待补知识点已保存到 AI 笔记",
+      );
       return true;
     } catch (e) {
       if (e.name !== "AbortError") {

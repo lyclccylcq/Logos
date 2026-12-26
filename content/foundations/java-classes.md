@@ -2,7 +2,11 @@
 
 ## 实例字段与局部变量
 
-**小案例 · 计数器记住什么**　按两次按钮，哪一个数会留下来？
+**小案例 · 实例字段**　新建两只计数器，各有 `int count;`。只给第一只的 count 加 1，就得到 1 和 0。每个实例各自保留一份值。
+
+**小案例 · 局部变量**　方法 `int next() { int n = 0; return ++n; }` 连续调用两次都返回 1。每次调用都会重新创建并初始化 n。
+
+**小案例 · 字段和局部量对照**　按两次按钮，哪一个数会留下来？
 
 ```java snippet
 class Counter {
@@ -67,7 +71,9 @@ public class Shop {
 
 ## 构造方法与 new
 
-**小案例 · 制作两块名牌**　同一个构造方法能做出两块不同的名牌。
+**小案例 · 对象创建**　`Object a = new Object(); Object b = new Object();` 创建两个对象。即使两者没有可见的业务字段，`a == b` 仍为 false。
+
+**小案例 · 构造方法**　同一个构造方法能做出两块不同的名牌。
 
 ```java snippet
 class Tag {
@@ -81,17 +87,35 @@ System.out.println(a.name + b.name);
 
 输出 `甲乙`。每次 new 分配一个对象，构造方法给这个对象的字段赋初值。
 
+**小案例 · 静态字段**　把下面的完整程序存为 Boxes.java，编译后运行 `java Boxes`。
+
+```java program
+class Boxes {
+    static int made;
+    Boxes() { made++; }
+    public static void main(String[] args) {
+        new Boxes();
+        new Boxes();
+        System.out.println(Boxes.made);
+    }
+}
+```
+
+输出 `2`。made 属于类，创建两只盒子更新的是同一份总数。
+
+**小案例 · 默认构造方法**　`class Tag {}` 没写构造方法，可以直接 `new Tag()`。若只声明 `Tag(String s) {}`，编译器就不再补无参版本，必须传入文字或自己添加无参构造方法。
+
 **回到购物车**　甲乙各建一个 Cart，owner 记顾客名，count 记已扫码数量，静态字段 created 统计创建次数。
 
-第一次创建 Cart 时，一份新的对象有自己的 owner、count、total。整数实例字段具有默认值 0。接着执行 `Cart(String owner)`，它与类同名，没有返回类型，称为构造方法。`this` 指当前正在初始化的对象。`this.owner = owner` 左边指定这个对象的字段，右边使用传入的形参。构造完成后，变量 a 得到这份对象的引用。
+执行 `Cart a = new Cart("甲");` 时，一份新的对象有自己的 owner、count、total。整数实例字段具有默认值 0。接着执行 `Cart(String owner)`，它与类同名，没有返回类型，称为构造方法。`this` 指当前正在初始化的对象。`this.owner = owner` 左边指定这个对象的字段，右边使用传入的形参。构造完成后，变量 a 得到这份对象的引用。
 
-第二次 new 得到另外一个对象，它的 count 也从 0 开始。created 前面有 static，表示这个字段属于类，两个构造过程访问同一份值。第二次做完它已经是 2。这里假设单线程、同一份类定义，只数创建过几个对象。如果需要统计仍然营业的窗口，还得在关闭时另记状态。
+`Cart b = new Cart("乙");` 得到另外一个对象，它的 count 也从 0 开始。created 前面有 static，表示这个字段属于类，两个构造过程访问同一份值。第二次做完它已经是 2。这里假设单线程、同一份类定义，只数创建过几个对象。如果需要统计仍然营业的窗口，还得在关闭时另记状态。
 
 若现在写 `new Cart()`，编译器找不到无参构造方法。普通类没有显式声明构造方法时编译器才会提供默认构造方法。想支持未具名顾客，可以在类中再写 `Cart() { this("访客"); }`，把设置名字和计数的工作委托给已有构造方法。
 
 ## this 与实例字段的访问
 
-**小案例 · 两个同名的 x**　一个点要保存调用者传入的坐标。
+**小案例 · this 区分同名变量**　一个点要保存调用者传入的坐标。
 
 ```java snippet
 class Point {
@@ -104,6 +128,10 @@ System.out.println(p.x);
 ```
 
 输出 `4`。等号左边的 this.x 属于 p，右边的 x 是本次收到的参数。
+
+**小案例 · 接收对象**　两个计数器 a 和 b 各有初值 0，方法 `void hit() { this.count++; }` 给当前对象加 1。调用 b.hit() 后，a 的值仍为 0，b 变成 1。
+
+**小案例 · private 访问边界**　独立顶层类 Wallet 将余额声明为 `private int balance = 8;`，并提供 `public int read() { return balance; }`。其他顶层类可调用 read 得 8，但直接读 balance 无法编译。
 
 **回到扫码**　甲乙的购物车分别叫 a 和 b，scan 每次给当前车的 count 加一。
 

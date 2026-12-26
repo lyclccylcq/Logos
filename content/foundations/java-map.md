@@ -2,7 +2,19 @@
 
 ## 键、值和映射
 
-**小案例 · 衣柜钥匙**　用号码 8 一步找到衣服的颜色。
+**小案例 · 键与值**　一个门牌只能登记一个当前住户，但 1 号和 2 号都可以登记为“小林”。这样有两个不同的键，映射数量为 2，即使值完全相同。
+
+**小案例 · put 覆盖**　把同一张桌的座位数改掉。
+
+```java snippet
+Map<String, Integer> seats = new HashMap<>();
+seats.put("A", 2);
+System.out.println(seats.put("A", 4) + " " + seats.size());
+```
+
+输出 `2 1`。第二次 put 返回旧值 2。新值为 4，键仍只有一个。（需导入 `java.util.*`）
+
+**小案例 · get 查值**　用号码 8 一步找到衣服的颜色。
 
 ```java snippet
 Map<Integer, String> coats = new HashMap<>();
@@ -20,7 +32,16 @@ System.out.println(coats.get(8));
 
 ## 先查旧值，再写新值
 
-**小案例 · 给一组加分**　第一次加分时表中还没有组名。
+**小案例 · 缺省值**　查询尚未登记的票数。
+
+```java snippet
+Map<String, Integer> votes = new HashMap<>();
+System.out.println(votes.getOrDefault("甲", 0) + " " + votes.size());
+```
+
+输出 `0 0`。找不到键就返回给定的默认值，表里没有写入记录。（需导入 `java.util.*`）
+
+**小案例 · 读改写计数**　第一次加分时表中还没有组名。
 
 ```java snippet
 Map<String, Integer> score = new HashMap<>();
@@ -68,7 +89,27 @@ public class Copies {
 
 ## 什么时候要删除键
 
-**小案例 · 售完就下架**　把余量写成零，键会消失吗？
+**小案例 · 删除键**　茶单里只剩“乌龙”一项。
+
+```java snippet
+Map<String, Integer> teas = new HashMap<>();
+teas.put("乌龙", 1);
+System.out.println(teas.remove("乌龙") + " " + teas.size());
+```
+
+输出 `1 0`。remove 交回旧值，并把映射从表中取走。（需导入 `java.util.*`）
+
+**小案例 · 缺键与 null**　把“到货日”登记为未知。
+
+```java snippet
+Map<String, String> info = new HashMap<>();
+info.put("到货日", null);
+System.out.println(info.get("到货日") + " " + info.containsKey("到货日"));
+```
+
+输出 `null true`。这个键存在，只是值为 null。单看 get 区分不了这两种情况。（需导入 `java.util.*`）
+
+**小案例 · 零值与删除对照**　把余量写成零，键会消失吗？
 
 ```java snippet
 Map<String, Integer> stock = new HashMap<>();

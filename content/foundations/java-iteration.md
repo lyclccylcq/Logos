@@ -2,7 +2,25 @@
 
 ## hasNext 和 next
 
-**小案例 · 翻到下一页**　连续问两次“还有吗”，会翻过两页吗？
+**小案例 · hasNext 检查**　一张清单只有一项。
+
+```java snippet
+Iterator<Integer> it = Arrays.asList(8).iterator();
+System.out.println(it.hasNext() + " " + it.hasNext());
+```
+
+输出 `true true`。两次都只是询问，还有一项没读。（需导入 `java.util.*`）
+
+**小案例 · next 前进**　按顺序读两格。
+
+```java snippet
+Iterator<Integer> it = Arrays.asList(5, 7).iterator();
+System.out.println(it.next() + " " + it.next());
+```
+
+输出 `5 7`。每次调用都会消耗迭代器的一个位置，原列表仍有两项。（需导入 `java.util.*`）
+
+**小案例 · 检查与读取配合**　连续问两次“还有吗”，会翻过两页吗？
 
 ```java snippet
 Iterator<String> it = Arrays.asList("甲", "乙").iterator();
@@ -13,13 +31,13 @@ System.out.println(it.hasNext() + " " + it.hasNext() + " " + it.next());
 
 **回到小票**　打包前清点小票，店员要按顺序查看书号，又不想把看过的书号从小票上拿走。读一项，就在当前位置做个记号。这个记号跟随阅读过程移动，小票本身可以保持不变。Java 的迭代器就负责记录这一次遍历走到了哪里。
 
-调用 `scans.iterator()` 得到一次新的遍历。此时还没有读过任何元素。`hasNext()` 只回答“还能再读一个吗”，而 `next()` 取回接下来的一项并向前推进。对 `[A17, B04, A17]` 连问两遍 hasNext，得到的都是 true。随后第一次 next 仍返回 A17。
+假定 scans 是依次存放 A17、B04、A17 的列表。调用 `scans.iterator()` 得到一次新的遍历。此时还没有读过任何元素。`hasNext()` 只回答“还能再读一个吗”，而 `next()` 取回接下来的一项并向前推进。对 `[A17, B04, A17]` 连问两遍 hasNext，得到的都是 true。随后第一次 next 仍返回 A17。
 
 如果只是打印元素，`for (String code : scans)` 已经能完成遍历。需要在遍历时删除刚读过的元素，可以显式拿到迭代器。本例假设整批 A17 暂停销售，需要从本次订单里移除所有 A17。
 
 ## 使用迭代器删除当前元素
 
-**小案例 · 划掉已读的一项**　清单有两件事，刚办完第一件。
+**小案例 · 迭代器删除**　清单有两件事，刚办完第一件。
 
 ```java snippet
 List<String> todo = new ArrayList<>(Arrays.asList("取件", "寄信"));
@@ -30,6 +48,8 @@ System.out.println(todo);
 ```
 
 输出 `[寄信]`。remove 针对最近一次 next 返回的那项。（需导入 `java.util.*`）
+
+**小案例 · 下标跳项**　列表 [甲, 乙, 丙] 删掉下标 0 后，乙移到下标 0。如果接下来直接访问 1，读到丙，乙就漏掉了。
 
 **回到暂停销售的书号**　小票是 A17、B04、A17，要删掉其中所有 A17，保留 B04。
 
@@ -63,7 +83,9 @@ public class CheckScans {
 
 ## 哪些操作有先后要求
 
-**小案例 · 删除前得先选中**　可删除的 ArrayList 迭代器依次执行 `next() → remove() → remove()`，第二次删除会抛出 `IllegalStateException`。第一次删除后还没有读到新的元素。
+**小案例 · 读取越界**　只有一项的迭代器第一次 next 返回该项，再调用 next 就抛 NoSuchElementException。第二次取值之前，hasNext 已经为 false。
+
+**小案例 · 删除时序**　可删除的 ArrayList 迭代器依次执行 `next() → remove() → remove()`，第二次删除会抛出 `IllegalStateException`。第一次删除后还没有读到新的元素。
 
 **回到清点**　店员每读出一个书号，只能针对这次读取删除一次。
 

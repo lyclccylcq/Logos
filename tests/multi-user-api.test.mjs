@@ -48,11 +48,20 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     let output = value.model + " response";
     if (value.messages[0].content.includes("阶段的真实提问")) {
       const { entries } = JSON.parse(value.messages.at(-1).content);
-      const link = { questionId: invalidEvidence ? -1 : entries[0].id };
+      const [entry] = entries;
+      const gap = {
+        questionId: invalidEvidence === "id" ? -1 : entry.id,
+        evidence: invalidEvidence === "quote" ? entry.quote : entry.question,
+        text:
+          {
+            long: "长".repeat(61),
+            quiz: "你能解释 trim() 吗？",
+            multiple: "请记住这个。多多练习。",
+          }[invalidEvidence] ?? "trim() 返回处理结果，原字符串不变。",
+      };
       output = JSON.stringify({
-        gaps: [{ ...link, text: "知识缺口" }],
-        pitfalls: [{ ...link, text: "易错条件" }],
-        checks: [{ ...link, text: "如何验证？" }],
+        gaps: entry.question === "已弄懂" ? [] : [gap, gap],
+        checks: [{ questionId: entry.id, text: "多余的自测题" }],
       });
     }
     if (value.messages[0].content.includes("分类员")) {
@@ -452,10 +461,13 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         );
         assert.match((await ask("interrupt-stream")).value, /event: error/);
         assert.deepEqual((await notes()).items, []);
-        const first = await ask("alice-private-question", {
-          quote: "某段选文",
-          userId: b.user.id,
-        });
+        const first = await ask(
+          "alice-private-question 我不懂 trim() 为什么没有改变原文",
+          {
+            quote: "某段选文",
+            userId: b.user.id,
+          },
+        );
         assert.match(
           first.value,
           /event: status[\s\S]*event: delta\ndata: {"text":"开头"}[\s\S]*event: delta[\s\S]*event: result/,
@@ -514,9 +526,18 @@ test("invited accounts isolate all personal data and AI calls while submitted or
           true,
         );
         await autoMode(true);
-        invalidEvidence = true;
-        assert.equal((await request("summary", {})).status, 502);
+        for (invalidEvidence of ["id", "quote", "long", "quiz", "multiple"]) {
+          assert.equal((await request("summary", {})).status, 502);
+          assert.equal((await notes()).pending, 5);
+        }
         invalidEvidence = false;
+        const prompt = calls.at(-1).messages;
+        assert.match(prompt[0].content, /学生自己的 question 原话/);
+        assert.match(prompt[0].content, /证据不足.*"gaps":\[\]/);
+        assert.deepEqual(
+          Object.keys(JSON.parse(prompt.at(-1).content).schema),
+          ["gaps"],
+        );
         assert.equal((await notes()).pending, 5);
         const summaries = await Promise.all([
           request("summary", { auto: true }),
@@ -527,21 +548,44 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         const stage = (await request("notes?view=summaries")).value.items[0];
         assert.equal(stage.entries.length, 5);
         assert.equal(stage.entries[0].answer, "开头alice response");
-        assert.equal(stage.entries[0].id, stage.content.gaps[0].questionId);
+        assert.deepEqual(stage.content, {
+          pitfalls: [],
+          checks: [],
+          gaps: [
+            {
+              questionId: stage.entries[0].id,
+              text: "trim() 返回处理结果，原字符串不变。",
+            },
+          ],
+        });
         assert.deepEqual(
           (await api("teacher/notes?view=summaries", b.token)).value.items,
           [],
         );
-        await ask("new stage", { kind: "general", target: "" });
+        await ask("我还是不明白 trim() 返回了什么", {
+          kind: "general",
+          target: "",
+        });
         assert.equal((await request("summary", {})).status, 200);
         assert.equal(
           (await request("notes?view=summaries")).value.items[0].entries.length,
           1,
         );
+        await ask("已弄懂");
+        const empty = await request("summary", {});
+        assert.equal(empty.status, 200);
+        assert.equal(empty.value.count, 0);
+        assert.equal((await notes()).pending, 0);
         assert.equal(
-          (await api("export", a.token)).value.teacherNotes.questions.length,
-          6,
+          (await request("notes?view=summaries")).value.items.length,
+          2,
         );
+        assert.equal((await request("summary", {})).status, 409);
+        const { teacherNotes } = (await api("export", a.token)).value;
+        assert.equal(teacherNotes.questions.length, 7);
+        assert.deepEqual(teacherNotes.summaries[0].content, {
+          gaps: stage.content.gaps,
+        });
       },
     );
     const submission = await api("submissions", a.token, {

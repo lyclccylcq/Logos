@@ -106,7 +106,10 @@ export function teacherRoutes({ get, post }, store, busy) {
         controller.signal,
       );
       controller.signal.throwIfAborted();
-      return { id: teacher.summarize(entries, content) };
+      return {
+        id: teacher.summarize(entries, content),
+        count: content.gaps.length,
+      };
     }),
   );
 

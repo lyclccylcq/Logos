@@ -2,7 +2,7 @@
 
 ## 同一对象的多个引用
 
-**小案例 · 两个名字一张纸**　从另一个名字写入，原来的名字能看到吗？
+**小案例 · 引用别名**　从另一个名字写入，原来的名字能看到吗？
 
 ```java snippet
 int[] a = {1};
@@ -13,11 +13,13 @@ System.out.println(a[0]);
 
 输出 `7`。赋值复制了指向数组的引用，两次访问落在同一格。
 
+**小案例 · 对象封装**　钱包有 10 元，取钱方法先判断金额不能为负数。调用取钱方法传入 −3 会被拒绝。把余额字段设为私有，就能阻止外部绕过这道检查直接改数。
+
 **回到账户**　两个人操作同一个账户，一人存钱，另一人查询，怎样才能看到同一份余额？
 
 如果一个账户有余额和存取款规则，仅用几个独立变量很容易漏掉约束。类把数据和操作放在同一个类型中；对象是按这个类型创建的具体实例。两个 `Account` 对象可以拥有不同余额。封装意味着通过明确的方法维护状态，而不是让所有代码随意修改字段。
 
-账户定义和调用片段用于阅读，完整程序放在本课的“用一份可以运行的程序分清两种改变”一节，方便直接编译。为集中观察赋值过程，假设金额都是合法的小整数。
+账户定义和调用可以一起放进 main 运行。为集中观察赋值过程，假设金额都是合法的小整数。
 
 ```java
 class Account {
@@ -36,7 +38,11 @@ System.out.println(a.balance()); // 15
 
 ## Java 的参数传递始终是值传递
 
-**小案例 · 换笔还是改字**　方法可以改纸上的数字。让方法改用另一张纸，调用者手里的纸会换掉吗？
+**小案例 · 复制引用后修改对象**　方法 `void mark(int[] p) { p[0] = 5; }` 收到一份指向数组的引用。传入 `int[] a = {1};` 并调用 mark(a)，调用方读 a[0] 得 5。
+
+**小案例 · 形参重新赋值**　方法 `void reset(int[] p) { p = new int[]{9}; }` 把形参改指别处。传入 `int[] a = {1};` 并调用 reset(a)，原来的 a[0] 仍是 1。
+
+**小案例 · 两种写入的顺序**　方法可以改纸上的数字。让方法改用另一张纸，调用者手里的纸会换掉吗？
 
 ```java snippet
 class Writer {
@@ -51,21 +57,53 @@ System.out.println(paper[0]);
 
 **回到账户**　设 a 指向余额为 15 的 Account。deposit 会把存款加到余额上，balance() 读取余额。
 
-```java
-static void change(Account x) {
-    x.deposit(2);       // 通过复制的引用修改同一个对象
-    x = new Account(0); // 只改变当前参数变量
+```java snippet
+class Account {
+    int balance;
+    Account(int initial) { balance = initial; }
+    void deposit(int n) { balance += n; }
+    int balance() { return balance; }
+}
+class Counter {
+    void change(Account x) {
+        x.deposit(2);
+        x = new Account(0);
+    }
 }
 Account a = new Account(15);
-change(a);
-System.out.println(a.balance()); // 17，不是 0
+new Counter().change(a);
+System.out.println(a.balance());
 ```
+
+输出 `17`。第一次存款写进原账户，第二步只是让形参 x 改指余额为 0 的新账户。
 
 调用方法时，实参的值被复制到形参变量。对于对象参数，被复制的是引用值；所以形参能访问原对象，但给形参重新赋值不能替换调用方的变量。这是后面理解局部变量表、对象共享和并发问题的基础。
 
 ## 用一份可以运行的程序分清两种改变
 
-**小案例 · 各拿一支笔**　先共用，再分开。
+**小案例 · 修改共享对象**　两人看同一块计分板。
+
+```java snippet
+int[] board = {3};
+int[] guest = board;
+guest[0] = 6;
+System.out.println(board[0]);
+```
+
+输出 `6`。写入发生在同一块计分板上，两人都能看到新分数。
+
+**小案例 · 换一个引用**　借书人改读另一本书，书架上原来那本的页码会变吗？
+
+```java snippet
+int[] shelf = {12};
+int[] reader = shelf;
+reader = new int[]{40};
+System.out.println(shelf[0]);
+```
+
+输出 `12`。reader 改指另一本书，书架上的那本仍停在第 12 页。
+
+**小案例 · 共享后分离**　先共用，再分开。
 
 ```java snippet
 int[] a = {1};
@@ -120,7 +158,7 @@ public class Accounts {
 
 ## 用 == 验证两个引用是否指向同一个对象
 
-**小案例 · 同款杯子**　两个杯子的容量相同，能说明是同一个杯子吗？
+**小案例 · 对象身份**　两个杯子的容量相同，能说明是同一个杯子吗？
 
 ```java snippet
 int[] cup = {300};
