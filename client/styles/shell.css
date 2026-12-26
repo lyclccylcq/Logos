@@ -1,4 +1,11 @@
 /* Application shell */
+:root {
+  --topbar-height: 68px;
+}
+/* Root scroll padding also moves the page when focus returns to the toolbar. */
+:where(#main-content, #main-content :focus) {
+  scroll-margin-top: var(--topbar-height);
+}
 .sidebar {
   position: fixed;
   width: 222px;
@@ -184,7 +191,11 @@
   flex-direction: column;
 }
 .topbar {
-  min-height: 68px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  min-height: var(--topbar-height);
+  box-shadow: 0 1px 0 var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;

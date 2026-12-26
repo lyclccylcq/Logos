@@ -2,6 +2,7 @@
   max-width: 1500px;
   margin-inline: auto;
   container: reading / inline-size;
+  --reading-anchor-offset: calc(var(--topbar-height) + 30px);
 }
 .reading-eyebrow {
   font-size: 12px;
@@ -121,14 +122,17 @@
   grid-template-columns: 210px minmax(0, 1fr);
   gap: 22px;
 }
+.reading-subjects nav,
+.reading-toc {
+  position: sticky;
+  top: calc(var(--topbar-height) + 20px);
+  max-height: calc(100dvh - var(--topbar-height) - 40px);
+}
 .reading-subjects nav {
   background: var(--surface);
   padding: 10px;
   border-radius: 18px;
   box-shadow: var(--shadow);
-  position: sticky;
-  top: 30px;
-  max-height: calc(100vh - 70px);
   overflow-y: auto;
   display: grid;
   gap: 3px;
@@ -483,10 +487,7 @@
   min-width: 0;
 }
 .reading-toc {
-  position: sticky;
-  top: 26px;
   align-self: start;
-  max-height: calc(100vh - 60px);
   overflow: auto;
   background: var(--subtle);
   border-radius: 14px;
@@ -528,7 +529,7 @@
   border-top: 1px solid var(--border);
 }
 .reading-original-section {
-  scroll-margin-top: 30px;
+  scroll-margin-top: var(--reading-anchor-offset);
 }
 .reading-original-section + .reading-original-section {
   padding-top: 35px;
@@ -613,7 +614,7 @@
 .reading-markdown h2,
 .reading-markdown h3,
 .reading-markdown h4 {
-  scroll-margin-top: 30px;
+  scroll-margin-top: var(--reading-anchor-offset);
   line-height: 1.65;
   color: var(--text);
 }
@@ -1312,7 +1313,7 @@ details.reading-foundation-context:not([open]) {
   border-radius: 18px;
   padding: 22px 24px;
   background: var(--cyan-bg);
-  scroll-margin-top: 30px;
+  scroll-margin-top: var(--reading-anchor-offset);
   overflow-wrap: anywhere;
 }
 .lesson-example h3,
