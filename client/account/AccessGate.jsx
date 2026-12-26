@@ -23,6 +23,7 @@ export default function AccessGate({ app: App }) {
   const [options, setOptions] = useState(null),
     [accountId, setAccountId] = useState(null);
   const requestId = useRef(0);
+  const confirmNoteLeave = useRef(null);
   const [checking, setChecking] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -32,7 +33,8 @@ export default function AccessGate({ app: App }) {
     [invite, setInvite] = useState(invitation);
   const [register, setRegister] = useState(Boolean(invitation));
   useEffect(() => {
-    const join = () => {
+    const join = (event) => {
+      if (event && confirmNoteLeave.current?.changed(event)) return;
       const code = invitedCode();
       if (!code) return;
       window.history.replaceState(
@@ -190,6 +192,7 @@ export default function AccessGate({ app: App }) {
     return (
       <App
         key={accountId}
+        confirmNoteLeave={confirmNoteLeave}
         onLogout={logout}
         onSwitch={async (name, secret) => {
           if (accountId !== activeAccountId()) return;

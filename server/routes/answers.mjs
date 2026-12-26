@@ -95,13 +95,12 @@ export function answerRoutes({ post }, store, busy) {
           emit,
           signal,
         );
-        const saved = mutateWorkspace((current, clearDraft) => {
+        const saved = store.submitAnswer(attempt, (current, clearDraft) => {
           requireValue(
             !current.attempts.some((item) => item.id === id),
             duplicate,
             409,
           );
-          current.attempts.unshift(attempt);
           clearDraft("practice:" + question.id, answer);
         });
         emit("result", practiceResult(saved, attempt));
@@ -204,7 +203,7 @@ export function answerRoutes({ post }, store, busy) {
         }
       }
       signal.throwIfAborted();
-      const saved = mutateWorkspace((workspace, clearDraft) => {
+      const saved = store.submitAnswer(attempt, (workspace, clearDraft) => {
         const latest = record(workspace.sessions, session.id, "面试");
         requireValue(
           latest.status === "active" && latest.turns.at(-1).id === current.id,
@@ -212,7 +211,6 @@ export function answerRoutes({ post }, store, busy) {
           409,
         );
         latest.turns.push({ ...attempt, role: "user" });
-        workspace.attempts.unshift(attempt);
         clearDraft("interview:" + session.id + ":" + current.id, answer);
         if (next) latest.turns.push(next);
         else {

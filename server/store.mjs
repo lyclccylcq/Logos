@@ -1,3 +1,4 @@
+import { initializeAnswerHistory } from "./storage/answer-history.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
@@ -34,6 +35,7 @@ export function openStore({
     const report = initializeWorkspace(database);
     initializeReadingLibrary(database, reading);
     migrateSeededActivity(database);
+    initializeAnswerHistory(database);
     const accessSessions = accessSessionStore(database);
     const accounts = multiUser ? accountStore(database, accessSessions) : null;
     const secrets = multiUser ? secretStorage(secretFile) : null;

@@ -74,9 +74,7 @@ export function sharedCards(db) {
     for (const list of lists)
       own[list] = state[list].filter((item) => !item.sharedBy);
     // The client compares a combined revision. Only store the personal portion.
-    own.revision -= db
-      .prepare("SELECT COALESCE(SUM(version),0) AS n FROM group_cards")
-      .get().n;
+    own.revision -= revision();
     return own;
   }
   function handles({ type, id }) {
@@ -135,5 +133,10 @@ export function sharedCards(db) {
     });
     return read();
   }
-  return { attach, personal, handles, change };
+  function revision() {
+    return db
+      .prepare("SELECT COALESCE(SUM(version),0) AS n FROM group_cards")
+      .get().n;
+  }
+  return { attach, personal, handles, change, revision };
 }

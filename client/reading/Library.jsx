@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../api.js";
+import { useCatalog } from "./useCatalog.js";
 import { navigate, useWorkspace } from "../context.jsx";
 import { Button, ErrorNotice } from "../ui.jsx";
 import CardLibrary from "../cards/CardLibrary.jsx";
@@ -7,7 +7,7 @@ import { relatedReading, readingSubject } from "../../shared/reading-entry.mjs";
 import { isQuestion } from "../../shared/reading-tracks.mjs";
 import { subjectUrl, readingUrl } from "./format.js";
 import Catalog from "./Catalog.jsx";
-import { Reader } from "./Reader.jsx";
+import { Reader } from "./DeferredReading.jsx";
 
 function ReadingRedirect({ item }) {
   useEffect(() => {
@@ -20,30 +20,9 @@ function ReadingRedirect({ item }) {
   );
 }
 export default function Library({ pointId, query, bank = false }) {
-  const [legacyBackend, setLegacyBackend] = useState(false);
-  const [catalog, setCatalog] = useState(null),
-    [error, setError] = useState(""),
-    [search, setSearch] = useState("");
   const { state, notify, setReading } = useWorkspace();
-  const [attempt, setAttempt] = useState(0);
-  const load = () => setAttempt((n) => n + 1);
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    setError("");
-    api("library", undefined, { signal })
-      .then((value) => {
-        if (signal.aborted) return;
-        setCatalog(value);
-        setLegacyBackend(false);
-      })
-      .catch((e) => {
-        if (signal.aborted) return;
-        if ([404, 405].includes(e.status)) setLegacyBackend(true);
-        else setError(e.message);
-      });
-    return () => controller.abort();
-  }, [attempt]);
+  const [search, setSearch] = useState("");
+  const { catalog, legacyBackend, error, load, onProgress } = useCatalog();
   const view = query.get("view") || "path";
   const subjectId = query.get("subject") || "java";
   useEffect(() => setSearch(""), [subjectId, view, bank]);
@@ -67,6 +46,13 @@ export default function Library({ pointId, query, bank = false }) {
     const point = cardId && state.points.find((p) => p.id === cardId);
     const domainId =
       point && state.topics.find((t) => t.id === point.topicId)?.domainId;
+    // Don't mount an editable card while deciding whether its old link redirects.
+    if (point && !point.sharedBy && !catalog && !error && view !== "cards")
+      return (
+        <div role="status" className="page">
+          正在定位学习资料…
+        </div>
+      );
     if (point && !point.sharedBy && catalog && view !== "cards") {
       const reading = relatedReading(point, catalog, domainId);
       const target =
@@ -131,15 +117,7 @@ export default function Library({ pointId, query, bank = false }) {
         notify={notify}
         onReading={setReading}
         catalog={catalog}
-        onProgress={(id, completed) =>
-          setCatalog((value) => ({
-            ...value,
-            progress: [
-              ...value.progress.filter((row) => row.id !== id),
-              { id, completed, updatedAt: Date.now() },
-            ],
-          }))
-        }
+        onProgress={onProgress}
       />
     );
   return (

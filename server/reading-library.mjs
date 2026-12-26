@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { handbookExample } from "../content/foundations/handbook-examples.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
 import { studyDay } from "../shared/study.mjs";
@@ -67,8 +68,23 @@ export function readingStore(database, { personal = () => database } = {}) {
       );
       const catalog = curriculumWithFoundations(active, available);
       const byId = (items) => new Map(items.map((item) => [item.id, item]));
+      const metadata = {
+        ...catalog,
+        sources: catalog.sources.map((source) => ({
+          ...source,
+          available: available.has(source.id),
+        })),
+        assetCount: database
+          .prepare("SELECT count(*) AS total FROM reading_assets")
+          .get().total,
+      };
+      const revision = createHash("sha256")
+        .update(JSON.stringify([metadata, community.categories]))
+        .digest("hex");
       compiled = {
         catalog,
+        metadata,
+        revision,
         sections: byId(catalog.sections),
         sources: byId(catalog.sources),
         foundations: byId(catalog.foundations),
@@ -93,34 +109,30 @@ export function readingStore(database, { personal = () => database } = {}) {
     community,
     hasSection: exists,
     classify: community.classify,
-    catalog({ preview = false, includeCategories = false } = {}) {
-      const { catalog } = snapshot();
-      const available = new Set(
-        database
-          .prepare("SELECT id FROM reading_documents")
-          .all()
-          .map((row) => row.id),
-      );
-      return {
-        ...catalog,
-        sources: catalog.sources.map((source) => ({
-          ...source,
-          available: available.has(source.id),
-        })),
-        ...(preview || includeCategories
-          ? { categories: community.categories }
-          : {}),
-        progress: preview
+    catalog({
+      preview = false,
+      includeCategories = false,
+      since,
+      metadataOnly = false,
+    } = {}) {
+      const { metadata, revision: catalogRevision } = snapshot();
+      const progress =
+        preview || metadataOnly
           ? []
           : personal()
               .prepare(
                 "SELECT id,completed,updated_at AS updatedAt FROM reading_progress",
               )
               .all()
-              .map((row) => ({ ...row, completed: Boolean(row.completed) })),
-        assetCount: database
-          .prepare("SELECT count(*) AS total FROM reading_assets")
-          .get().total,
+              .map((row) => ({ ...row, completed: Boolean(row.completed) }));
+      if (since === catalogRevision) return { catalogRevision, progress };
+      return {
+        ...metadata,
+        catalogRevision,
+        ...(preview || includeCategories
+          ? { categories: community.categories }
+          : {}),
+        ...(!metadataOnly && { progress }),
       };
     },
     section(id) {

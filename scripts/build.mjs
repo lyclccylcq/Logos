@@ -13,7 +13,11 @@ await mkdir(new URL("dist/", root), { recursive: true });
 await build({
   absWorkingDir: fileURLToPath(root),
   entryPoints: ["client/main.jsx"],
-  outfile: "dist/app.js",
+  outdir: "dist",
+  entryNames: "app",
+  chunkNames: "assets/[name]-[hash]",
+  format: "esm",
+  splitting: true,
   bundle: true,
   minify: true,
   jsx: "automatic",

@@ -216,12 +216,25 @@ test("reading log backfills legacy progress, handles retries, undo and a later r
   try {
     initializeReadingLibrary(db, { bundlePath: "" });
     const store = readingStore(db);
-    const id = store.catalog().foundations[0].id;
+    const metadata = store.catalog({ metadataOnly: true });
+    const id = metadata.foundations[0].id;
+    assert.ok(metadata.catalogRevision);
+    assert.equal("progress" in metadata, false);
     const first = Date.parse(start),
       next = first + 86400000;
     db.prepare("INSERT INTO reading_progress VALUES(?,1,?)").run(id, first);
     store.complete(id, true, next);
     assert.equal(store.catalog().progress[0].updatedAt, first);
+    const latest = store.catalog({ since: metadata.catalogRevision });
+    assert.deepEqual(latest, {
+      catalogRevision: metadata.catalogRevision,
+      progress: store.catalog().progress,
+    });
+    assert.deepEqual(
+      store.catalog({ preview: true, since: metadata.catalogRevision })
+        .progress,
+      [],
+    );
     assert.deepEqual(
       store.activity().map((r) => r.day),
       [start],

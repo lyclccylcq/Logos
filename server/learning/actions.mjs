@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { DIFFICULTIES, STAGES } from "../../shared/learning.mjs";
 import { studyCatalog, createPlan, studyDay } from "../../shared/study.mjs";
 import { InputError, requireValue, textValue, record } from "../input.mjs";
+import { ReadingConflict } from "../storage/versioned-text.mjs";
 import { removeSeededActivity } from "../seed-cleanup.mjs";
 
 const actions = new Map([
@@ -29,7 +30,15 @@ export function applyAction(state, body, context) {
 function note(state, body) {
   const { id } = body;
   record(state.points, id);
-  state.notes[id] = textValue(body.value, "笔记", 30_000, true);
+  const content = textValue(body.value, "笔记", 30_000, true);
+  const previous = state.notes[id] || "";
+  const version = state.noteVersions?.[id] ?? 0;
+  if (previous === content) return;
+  // Legacy clients can create a note, but cannot replace an existing edit blindly.
+  if ((body.version === undefined && !previous ? 0 : body.version) !== version)
+    throw new ReadingConflict({ content: previous, version });
+  state.notes[id] = content;
+  (state.noteVersions ??= {})[id] = version + 1;
 }
 
 function bookmark(state, body) {

@@ -1,79 +1,159 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { studyDay } from "../../shared/study.mjs";
 import { api } from "../api.js";
 
-export function useWorkspaceState(notify) {
+function pageMode({ page, id, query }) {
+  if (
+    ["library", "bank"].includes(page) &&
+    query.get("view") !== "cards" &&
+    (!id || id.startsWith("read-") || id.startsWith("source-"))
+  )
+    return "summary";
+  if (page === "home" || page === "plan") return "summary";
+  if (page === "analytics") return "analytics";
+  return "";
+}
+
+function endpoint(path, mode) {
+  return mode ? path + "?mode=" + mode : path;
+}
+
+// This cache belongs to one keyed App instance. Never share it between accounts.
+export function useWorkspaceState(notify, route, config, setConfig) {
+  const mode = pageMode(route);
+  const activeMode = useRef(mode);
+  activeMode.current = mode;
   const [state, setState] = useState(null);
-  const [config, setConfig] = useState(null);
+  const cache = useRef(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  // A refresh that started before a write can finish after it.
-  const setWorkspace = useCallback((next) => {
-    setState((previous) =>
-      !previous || next.revision >= previous.revision ? next : previous,
-    );
-  }, []);
+  const setWorkspace = useCallback(
+    (next) => {
+      const previous = cache.current;
+      if (previous && next.revision < previous.revision) return;
+      if (next.summary && next.summary.mode !== activeMode.current) {
+        retry();
+        return;
+      }
+      if (next.unchanged) {
+        if (!previous || previous.revision !== next.revision) return;
+        // Recompute the calendar when the day changed without a write.
+        next = { ...previous };
+      }
+      cache.current = next;
+      setState(next);
+    },
+    [retry],
+  );
 
+  const ready = Boolean(config);
   useEffect(() => {
+    if (ready) return;
     const controller = new AbortController();
     const { signal } = controller;
-    setError("");
-    Promise.all([
-      api("workspace", undefined, { signal }),
-      api("config", undefined, { signal }),
-    ])
-      .then(([workspace, ai]) => {
-        if (signal.aborted) return;
-        setWorkspace(workspace);
-        setConfig(ai);
+    api("config", undefined, { signal })
+      .then((value) => {
+        if (!signal.aborted) setConfig(value);
       })
-      .catch((error) => {
-        if (!signal.aborted) setError(error.message);
+      .catch((problem) => {
+        if (!signal.aborted) setError(problem.message);
       });
     return () => controller.abort();
-  }, [attempt, setWorkspace]);
+  }, [ready, setConfig, attempt]);
 
+  const needsDetails = Boolean(state?.summary && state.summary.mode !== mode);
   useEffect(() => {
-    if (!config) return;
     let pending;
-    function focus() {
+    function read(focus = false) {
       pending?.abort();
       pending = new AbortController();
       const { signal } = pending;
-      api("workspace", undefined, { signal })
+      let path = endpoint("workspace", mode);
+      const previous = cache.current;
+      if (focus && previous && !mode && !previous.summary)
+        path += "?since=" + previous.revision;
+      api(path, undefined, { signal })
         .then((next) => {
           if (!signal.aborted) setWorkspace(next);
         })
-        .catch(() => {}); // Keep the open workspace usable when offline.
+        .catch((problem) => {
+          if (
+            !signal.aborted &&
+            (!focus ||
+              !previous ||
+              (previous.summary && previous.summary.mode !== mode))
+          )
+            setError(problem.message);
+        });
     }
+    setError("");
+    read();
+    let day = studyDay();
+    const focus = () => {
+      day = studyDay();
+      read(true);
+    };
+    const midnight = setInterval(() => {
+      if (day !== studyDay()) focus();
+    }, 30000);
     window.addEventListener("focus", focus);
     return () => {
-      window.removeEventListener("focus", focus);
+      clearInterval(midnight);
       pending?.abort();
+      window.removeEventListener("focus", focus);
     };
-  }, [config, setWorkspace]);
+  }, [mode, attempt, setWorkspace]);
 
   const action = useCallback(
     async (body) => {
       try {
-        const saved = await api("action", body);
+        if (body.type === "view") {
+          let change;
+          try {
+            change = await api("view", { id: body.id });
+          } catch (problem) {
+            if (![404, 405].includes(problem.status)) throw problem;
+          }
+          if (change) {
+            const previous = cache.current;
+            if (previous && change.revision <= previous.revision)
+              return previous;
+            const saved =
+              previous?.views && change.revision === previous.revision + 1
+                ? {
+                    ...previous,
+                    revision: change.revision,
+                    views: [
+                      change.view,
+                      ...previous.views.filter(
+                        (row) => row.pointId !== body.id,
+                      ),
+                    ],
+                  }
+                : await api("workspace");
+            setWorkspace(saved);
+            return saved;
+          }
+        }
+        const saved = await api(endpoint("action", mode), body);
         setWorkspace(saved);
         return saved;
-      } catch (error) {
-        notify(error.message);
-        throw error;
+      } catch (problem) {
+        notify(problem.message);
+        throw problem;
       }
     },
-    [notify, setWorkspace],
+    [mode, notify, setWorkspace],
   );
 
   return {
-    state,
+    state: needsDetails ? null : state,
     setWorkspace,
-    config,
-    setConfig,
     action,
     error,
-    retry: () => setAttempt((n) => n + 1),
+    retry,
+    refresh: retry,
   };
 }

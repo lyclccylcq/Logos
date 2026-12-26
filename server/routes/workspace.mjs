@@ -1,18 +1,34 @@
 import { requireValue, textValue } from "../input.mjs";
 import { activityByDay, studyCatalog, studyDay } from "../../shared/study.mjs";
+import { historyRequest, workspaceResponse } from "../learning/summary.mjs";
 import { applyAction } from "../learning/actions.mjs";
 import { draftId, publicWorkspace } from "../learning/workspace.mjs";
 
 export function workspaceRoutes({ get, post }, store) {
   const { readWorkspace, library, teacher, accounts } = store;
-  get("workspace", "shared", ({ user }) =>
-    publicWorkspace(readWorkspace(), user),
+  get("workspace", "shared", ({ user, query }) =>
+    workspaceResponse(
+      readWorkspace(),
+      user,
+      query?.get("mode"),
+      query?.get("since"),
+    ),
   );
-  post("action", "shared", ({ body, user }) => {
+  get("history", "study", ({ query }) =>
+    store.readHistory(historyRequest(query)),
+  );
+  post("view", "study", ({ body }) => {
+    const saved = store.mutateAction(
+      { type: "view", id: body.id },
+      applyAction,
+    );
+    return { revision: saved.revision, view: saved.views[0] };
+  });
+  post("action", "shared", ({ body, user, query }) => {
     const saved = store.mutateAction(body, (state, action) =>
       applyAction(state, action, { library, multiUser: Boolean(accounts) }),
     );
-    return publicWorkspace(saved, user);
+    return workspaceResponse(saved, user, query?.get("mode"));
   });
   get("config", "shared", () => store.readConfig());
   post("config", "shared", ({ body }) => store.saveConfig(body));
@@ -45,7 +61,7 @@ export function workspaceRoutes({ get, post }, store) {
     );
     return {
       exportedAt: Date.now(),
-      workspace: readWorkspace(),
+      workspace: publicWorkspace(readWorkspace()),
       readingLibrary: library.export(),
       teacherNotes: teacher.export(),
     };

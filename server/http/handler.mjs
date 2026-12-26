@@ -21,7 +21,7 @@ async function serveFile(request, response, path) {
   );
   const asset =
     ["/app.js", "/app.css", "/mark.svg"].includes(path) ||
-    /^\/assets\/[a-zA-Z0-9_.-]+\.(?:woff2?|ttf)$/.test(path);
+    /^\/assets\/[a-zA-Z0-9_.-]+\.(?:woff2?|ttf|js)$/.test(path);
   const file = asset ? path.slice(1) : extname(path) ? null : "index.html";
   requireValue(file, "未找到文件。", 404);
   const contents = await readFile(resolve("dist", file)).catch(() => {

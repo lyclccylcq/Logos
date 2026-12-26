@@ -154,6 +154,74 @@ test("a legacy member gets the same one-time import as the owner, even after pro
   }
   asUser(member, () => {
     assert.deepEqual(store.readWorkspace(), before);
+    const page = store.readHistory({
+      limit: 3,
+      offset: 0,
+      source: "all",
+      revision: String(before.revision),
+    });
+    assert.deepEqual(page.items, before.attempts);
     assert.equal(store.readDraft("draft").content, "mine");
   });
+});
+
+test("history write failure rolls back the draft, original response, session and index together", (t) => {
+  const { store } = fixture(t);
+  const db = store.sharedDatabase;
+  const id = "practice:fixture";
+  const before = store.readWorkspace();
+  store.saveDraft(id, "answer", 0);
+  const attempt = {
+    id: "request",
+    sessionId: "session",
+    at: 123,
+    answer: "answer",
+  };
+  const submit = () =>
+    store.submitAnswer(attempt, (state, clear) => {
+      state.sessions.push({
+        id: "session",
+        status: "active",
+        turns: [attempt],
+      });
+      clear(id, attempt.answer);
+    });
+  db.exec(
+    "CREATE TRIGGER fail_index BEFORE INSERT ON answer_history BEGIN SELECT RAISE(ABORT, 'injected failure'); END;",
+  );
+  assert.throws(submit, /injected failure/);
+  assert.deepEqual(store.readWorkspace(), before);
+  assert.equal(store.readDraft(id).content, "answer");
+  const page = () =>
+    store.readHistory({ offset: 0, limit: 5, source: "all", revision: null });
+  assert.equal(page().revision, before.revision);
+  assert.equal(page().items.length, 0);
+  db.exec("DROP TRIGGER fail_index");
+  submit();
+  assert.equal(store.readDraft(id).content, "");
+  assert.equal(page().items.length, 0);
+  store.mutateWorkspace((state) => {
+    state.sessions.at(-1).status = "completed";
+  });
+  assert.deepEqual(page().items, [attempt]);
+  const oldView = JSON.parse(
+    db.prepare("SELECT content FROM workspace").get().content,
+  );
+  assert.deepEqual(oldView.attempts, [attempt]);
+  oldView.revision++;
+  oldView.attempts.unshift({
+    ...attempt,
+    id: "another",
+    answer: "written after rollback",
+  });
+  db.prepare("UPDATE workspace SET content=?").run(JSON.stringify(oldView));
+  assert.deepEqual(page().items, oldView.attempts);
+  store.mutateWorkspace((state) => {
+    state.notes.keep = "saved";
+  });
+  assert.deepEqual(page().items, oldView.attempts);
+  assert.equal(
+    db.prepare("SELECT count(*) AS n FROM answer_history").get().n,
+    2,
+  );
 });

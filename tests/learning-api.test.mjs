@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { asUser, requestUser } from "../server/request-user.mjs";
 import { inFlight } from "../server/in-flight.mjs";
+import { DIMENSIONS } from "../shared/learning.mjs";
 import { readEvents } from "../shared/event-stream.mjs";
 import { startTestServer } from "./helpers/server.mjs";
 
@@ -84,6 +85,35 @@ test("request validation and stale actions leave the saved workspace unchanged",
   assert.deepEqual(await (await api("workspace")).json(), before);
 });
 
+test("card notes compare the edited version, not the workspace revision", async (t) => {
+  const api = await fixture(t);
+  const {
+    points: [{ id }],
+  } = await (await api("workspace")).json();
+  const save = (value, version) =>
+    api("action", { type: "note", id, value, version });
+  assert.equal((await save("第一页")).status, 200);
+  await api("action", { type: "view", id });
+  const retry = await (await save("第一页", 0)).json();
+  assert.equal(retry.noteVersions[id], 1);
+  for (const version of [undefined, 0]) {
+    const collision = await save("第二页", version);
+    assert.equal(collision.status, 409);
+    assert.deepEqual((await collision.json()).note, {
+      content: "第一页",
+      version: 1,
+    });
+  }
+  assert.equal((await save("第三页", 1)).status, 200);
+  assert.equal((await save("第二页", 1)).status, 409);
+  assert.equal((await save("第二页", 2)).status, 200);
+  assert.equal((await save("", 3)).status, 200);
+  assert.equal((await save("旧页面")).status, 409);
+  const current = await (await api("workspace")).json();
+  assert.equal(current.notes[id], "");
+  assert.equal(current.noteVersions[id], 4);
+});
+
 test("a practice retry reuses the saved result without clearing another draft", async (t) => {
   const api = await fixture(t);
   const questionId = (await (await api("workspace")).json()).questions[0].id;
@@ -149,6 +179,14 @@ test("interviews return assessments only after completion and keep the unfinishe
       "result",
     ])
       assert.equal(key in part, false, key);
+  const exported = async () => (await (await api("export")).json()).workspace;
+  assert.deepEqual(await exported(), state);
+  assert.deepEqual((await (await api("history")).json()).items, []);
+  assert.equal(
+    (await (await api("workspace?mode=analytics")).json()).summary.groups.all
+      .count,
+    0,
+  );
   const replay = await (await api("interview/respond", reply)).json();
   assert.deepEqual(replay.state, state);
   assert.equal(
@@ -178,6 +216,8 @@ test("interviews return assessments only after completion and keep the unfinishe
   assert.equal(ended.attempts.length, 1);
   assert.equal(ended.attempts[0].answer, "first");
   assert.ok(ended.sessions[0].turns[1].result);
+  assert.deepEqual(await exported(), ended);
+  assert.deepEqual((await (await api("history")).json()).items, ended.attempts);
 });
 
 test(
@@ -249,4 +289,111 @@ test("running tasks are scoped to both the signed-in user and the operation and 
   await assert.rejects(first, /failed/);
   assert.equal(await run("alice", "answer", () => "retry"), "retry");
   assert.equal(requestUser(), null);
+});
+
+test("malformed scores and interrupted follow-ups do not commit an interview turn", async (t) => {
+  const replies = [];
+  const provider = createServer((req, res) => {
+    req.resume();
+    const [content, cut] = replies.shift() || ["unplanned call", true];
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.write(
+      "data: " + JSON.stringify({ choices: [{ delta: { content } }] }) + "\n\n",
+    );
+    res.end(cut ? "" : "data: [DONE]\n\n");
+  });
+  provider.listen(0, "127.0.0.1");
+  await once(provider, "listening");
+  t.after(() => {
+    provider.closeAllConnections();
+    provider.close();
+  });
+  const api = await fixture(t, {
+    AI_BASE_URL: "http://127.0.0.1:" + provider.address().port,
+    AI_API_KEY: "fixture",
+  });
+  const start = await (
+    await api("interview/start", { mode: "comprehensive", limit: 3 })
+  ).json();
+  const {
+    id,
+    turns: [turn],
+  } = start.sessions[0];
+  const draft = { kind: "interview", targetId: id, turnId: turn.id };
+  const body = {
+    sessionId: id,
+    turnId: turn.id,
+    answer: "answer",
+    requestId: "retry",
+  };
+  await api("draft", { ...draft, version: 0, content: body.answer });
+  const score = (value) =>
+    JSON.stringify({
+      summary: "ok",
+      scores: Object.fromEntries(
+        Object.keys(DIMENSIONS).map((k) => [k, value]),
+      ),
+    });
+  const question = JSON.stringify({
+    text: "next",
+    reference: "test",
+    questionId: turn.questionId,
+    followup: true,
+  });
+  const reply = () => api("interview/respond", body);
+  for (const batch of [
+    [["{"]],
+    [[score(101)]],
+    [[score(-1)]],
+    [[score(80)], [question, true]],
+  ]) {
+    replies.push(...batch);
+    const frames = await Array.fromAsync(readEvents((await reply()).body));
+    assert.equal(frames.at(-1).event, "error");
+    assert.deepEqual(await (await api("workspace")).json(), start);
+    assert.equal(
+      (await (await api("draft?" + new URLSearchParams(draft))).json()).content,
+      "answer",
+    );
+  }
+  replies.push([score(80)], [question]);
+  const { state } = await result(await reply());
+  assert.deepEqual((await (await reply()).json()).state, state);
+  const ended = await (await api("interview/end", { id })).json();
+  assert.equal(ended.attempts.length, 1);
+  assert.equal(ended.attempts[0].score, 80);
+  assert.equal(ended.sessions[0].turns.at(-1).text, "next");
+  assert.equal(replies.length, 0);
+});
+
+test("small reads preserve search and revisions and support legacy clients", async (t) => {
+  const api = await fixture(t);
+  const get = async (path) => (await api(path)).json();
+  const before = await get("workspace");
+  const id = before.points[0].id;
+  const change = await (await api("view", { id, type: "mastery" })).json();
+  assert.ok(Buffer.byteLength(JSON.stringify(change)) < 2048);
+  assert.equal(change.revision, before.revision + 1);
+  const current = await get("workspace?since=" + before.revision);
+  assert.deepEqual(current.views[0], change.view);
+  assert.deepEqual(await get("workspace?since=" + current.revision), {
+    unchanged: true,
+    revision: current.revision,
+  });
+  const legacy = await (await api("action", { type: "view", id })).json();
+  const summary = await get("workspace?mode=summary");
+  assert.equal(summary.revision, legacy.revision);
+  assert.deepEqual(
+    summary.points.map((p) => p.title),
+    legacy.points.map((p) => p.title),
+  );
+  assert.deepEqual(
+    summary.questions.map((q) => q.text),
+    legacy.questions.map((q) => q.text),
+  );
+  for (const field of ["sessions", "notes", "attempts", "views"])
+    assert.equal(field in summary, false);
+  assert.equal((await api("history?limit=101")).status, 400);
+  assert.equal((await api("history?offset=1")).status, 400);
+  assert.equal((await api("history?revision=" + current.revision)).status, 409);
 });

@@ -1,6 +1,7 @@
 import { isQuestion, readingArea, readingAreas } from "./reading-tracks.mjs";
 const DAY = 86400000;
 // Plans and activity use a single calendar, even when a device is travelling.
+export const studyTimeZone = "Asia/Shanghai";
 export function studyDay(at = Date.now()) {
   return new Date(at + 8 * 3600000).toISOString().slice(0, 10);
 }

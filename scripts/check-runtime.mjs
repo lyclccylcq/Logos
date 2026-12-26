@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,6 +46,15 @@ try {
   await denied.body.cancel();
   for (const path of ["/", "/app.js", "/app.css", "/mark.svg"]) {
     assert.equal((await get(path, "HEAD")).status, 200, path);
+  }
+  const chunks = (await readdir("dist/assets")).filter((file) =>
+    file.endsWith(".js"),
+  );
+  assert.ok(chunks.length);
+  for (const file of chunks) {
+    const response = await get("/assets/" + file, "HEAD");
+    assert.equal(response.status, 200, file);
+    assert.match(response.headers.get("content-type"), /^text\/javascript/);
   }
   console.log("Runtime OK: health, account boundary and frontend assets");
 } finally {

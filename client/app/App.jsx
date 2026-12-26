@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WorkspaceContext, useWorkspace } from "../context.jsx";
 import { AccountDialog } from "../account/AccountMenu.jsx";
-import { learningStats } from "../../shared/learning.mjs";
+import { indexWorkspace, learningStats } from "../../shared/learning.mjs";
 import { Icon, ErrorNotice, Modal } from "../ui.jsx";
 import { Feedback } from "../answers/Feedback.jsx";
 import Teacher from "../teacher/Teacher.jsx";
@@ -10,21 +10,30 @@ import Shell from "./Shell.jsx";
 import { Page, useRoute } from "./pages.jsx";
 import { useWorkspaceState } from "./useWorkspaceState.js";
 
-export default function App({ onLogout, onSwitch }) {
+export default function App({ onLogout, onSwitch, confirmNoteLeave }) {
   const [reading, setReading] = useState(null);
   const [toast, setToast] = useState("");
   const notify = useCallback((message) => setToast(message), []);
-  const { state, setWorkspace, config, setConfig, action, error, retry } =
-    useWorkspaceState(notify);
+  const [config, setConfig] = useState(null);
+  const admin = config?.user?.role === "admin";
+  const router = useRoute(admin, Boolean(config));
+  const { state, setWorkspace, action, error, retry, refresh } =
+    useWorkspaceState(notify, router.requested, config, setConfig);
   const [accountDialog, openAccountDialog] = useState("");
   const flushDraft = useRef(null);
+  const catalogCache = useRef(null);
+
   const [assessment, setAssessment] = useState(null);
 
-  const admin = config?.user?.role === "admin";
-  const stats = useMemo(
-    () => (state && !admin ? learningStats(state) : null),
-    [state, admin],
-  );
+  const stats = useMemo(() => {
+    if (!state || admin) return null;
+    if (!state.summary) return learningStats(state);
+    return {
+      ...state.summary,
+      index: indexWorkspace(state),
+      points: new Map(state.summary.stages),
+    };
+  }, [state, admin]);
   useEffect(() => {
     if (toast) {
       const timer = setTimeout(() => setToast(""), 4200);
@@ -52,18 +61,25 @@ export default function App({ onLogout, onSwitch }) {
     config,
     setConfig,
     setWorkspace,
+    refresh,
     action,
     notify,
     onLogout,
-    openAccountDialog,
+    confirmNoteLeave,
+    openAccountDialog(dialog) {
+      const open = () => openAccountDialog(dialog);
+      if (confirmNoteLeave?.current) confirmNoteLeave.current.ask(open);
+      else open();
+    },
     flushDraft,
+    catalogCache,
     showAssessment: setAssessment,
     setReading,
   };
 
   return (
     <WorkspaceContext.Provider value={value}>
-      <Workspace admin={admin} reading={reading} />
+      <Workspace admin={admin} reading={reading} router={router} />
       {toast && (
         <div className="toast" role="status">
           <Icon name="check" size={17} />
@@ -96,9 +112,9 @@ export default function App({ onLogout, onSwitch }) {
   );
 }
 
-function Workspace({ admin, reading }) {
+function Workspace({ admin, reading, router }) {
   const { state, notify } = useWorkspace();
-  const { route, navigation, home } = useRoute(admin);
+  const { route, navigation, home } = router;
   const review = useTeacherReview(notify);
   const [teacherOpen, setTeacherOpen] = useState(false);
   const isDetail = ["library", "bank"].includes(route.page) && route.id;

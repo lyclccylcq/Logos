@@ -65,7 +65,7 @@ function currentRoute() {
   };
 }
 
-export function useRoute(admin) {
+export function useRoute(admin, ready) {
   const [requested, setRequested] = useState(currentRoute);
   const navigation = admin ? adminMenu : studyMenu;
   const home = admin ? "admin" : "home";
@@ -81,14 +81,14 @@ export function useRoute(admin) {
     return () => window.removeEventListener("hashchange", changed);
   }, []);
   useEffect(() => {
-    if (allowed) return;
+    if (!ready || allowed) return;
     window.history.replaceState(null, "", "#/" + home);
     setRequested(currentRoute());
-  }, [allowed, home, requested]);
+  }, [ready, allowed, home, requested]);
   const route = allowed
     ? requested
     : { page: home, query: new URLSearchParams() };
-  return { route, navigation, home };
+  return { route, navigation, home, requested };
 }
 
 export function Page({ admin, route, review }) {

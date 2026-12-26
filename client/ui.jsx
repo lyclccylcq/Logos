@@ -1,3 +1,4 @@
+import { studyTimeZone } from "../shared/study.mjs";
 import { useEffect, useRef } from "react";
 import { STAGES } from "../shared/learning.mjs";
 
@@ -284,6 +285,7 @@ export function timeAgo(at) {
   if (minutes < 1440) return Math.floor(minutes / 60) + " 小时前";
   if (minutes < 1440 * 7) return Math.floor(minutes / 1440) + " 天前";
   return new Date(at).toLocaleDateString("zh-CN", {
+    timeZone: studyTimeZone,
     month: "short",
     day: "numeric",
   });

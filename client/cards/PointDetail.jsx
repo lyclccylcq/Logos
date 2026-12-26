@@ -1,15 +1,8 @@
 import { useEffect, useState } from "react";
 import { useWorkspace, navigate } from "../context.jsx";
-import {
-  Icon,
-  Button,
-  Stage,
-  Badge,
-  Empty,
-  ErrorNotice,
-  SectionTitle,
-} from "../ui.jsx";
+import { Icon, Button, Stage, Badge, Empty, SectionTitle } from "../ui.jsx";
 import { STAGES, DIFFICULTIES } from "../../shared/learning.mjs";
+import NoteEditor from "../NoteEditor.jsx";
 import { CreationForm, PointEditor } from "./CardForms.jsx";
 
 export default function PointDetail({ id }) {
@@ -20,9 +13,6 @@ export default function PointDetail({ id }) {
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState(null);
-  const [note, setNote] = useState(state.notes[id] || "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   useEffect(() => {
     if (point) action({ type: "view", id }).catch(() => {});
   }, [id]);
@@ -39,18 +29,6 @@ export default function PointDetail({ id }) {
     );
   const questions = state.questions.filter((item) => item.pointId === id);
   const mastery = stats.points.get(id);
-  async function saveNote() {
-    setBusy(true);
-    setError("");
-    try {
-      await action({ type: "note", id, value: note });
-      notify("笔记已保存");
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <div className="detail-layout">
       <div className="detail-main">
@@ -317,32 +295,12 @@ export default function PointDetail({ id }) {
             )}
           </div>
         )}
-        {tab === "notes" && (
-          <div className="notes-editor">
-            <h2>留下自己的理解</h2>
-            <p>写下关键推导、易错的条件，或者一个让你真正理解的例子。</p>
-            <textarea
-              aria-label="个人笔记"
-              placeholder="从「我原来以为…」开始，也很好。"
-              value={note}
-              rows={16}
-              maxLength={30000}
-              onChange={(event) => setNote(event.target.value)}
-            />
-            <ErrorNotice message={error} />
-            <div>
-              <span>{note.length} / 30000</span>
-              <Button
-                variant="primary"
-                busy={busy}
-                disabled={note === (state.notes[id] || "")}
-                onClick={saveNote}
-              >
-                保存笔记
-              </Button>
-            </div>
-          </div>
-        )}
+        <NoteEditor
+          card
+          id={id}
+          hidden={tab !== "notes"}
+          reveal={() => setTab("notes")}
+        />
       </div>
       {editing && (
         <PointEditor point={point} onClose={() => setEditing(false)} />
