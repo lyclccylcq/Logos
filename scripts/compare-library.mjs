@@ -3,6 +3,7 @@
 // Only identifiers and aggregate counts may appear in diagnostics.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { accessSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
@@ -18,7 +19,11 @@ async function fingerprints(root) {
   const { studyCatalog } = await moduleAt(root, "shared/study.mjs");
   const db = new DatabaseSync(":memory:");
   try {
-    const bundle = (name) => resolve("data/library", name + ".json");
+    const bundle = (name) => {
+      const file = resolve("data/library", name + ".json");
+      accessSync(file);
+      return file;
+    };
     initializeReadingLibrary(db, {
       bundlePath: bundle("repository-library"),
       linkedPath: bundle("linked-readings"),

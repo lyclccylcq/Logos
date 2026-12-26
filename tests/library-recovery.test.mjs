@@ -61,3 +61,32 @@ test("a broken last bundle rolls back earlier replacements, retry preserves pers
     assert.equal(library.catalog().progress[0].completed, true);
   }
 });
+
+test("large bundle images across read boundaries preserve Unicode and fail closed on corruption", async (t) => {
+  const { withBundleFile } = await import("../server/bundle-file.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "logos-images-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, "large.json");
+  const prefix = '{"title":"资料😀","padding":"';
+  const middle = '","assets":[{"base64":"';
+  const padding = "x".repeat(
+    256 * 1024 - Buffer.byteLength(prefix + middle) + 4,
+  );
+  const first = "abcd".repeat(2_000_001);
+  const content =
+    prefix + padding + middle + first + '"},{"base64":"YQ=="}],"end":"𠮷"}';
+  writeFileSync(path, content);
+  withBundleFile(path, (bundle) => {
+    assert.equal(bundle.title, "资料😀");
+    assert.equal(bundle.end, "𠮷");
+    assert.equal(bundle.assets[0].base64 === first, true);
+    assert.equal(bundle.assets[1].base64, "YQ==");
+  });
+  writeFileSync(path, content.slice(0, -50));
+  assert.throws(() => withBundleFile(path, () => {}), /Incomplete/);
+  writeFileSync(path, content.replace("YQ==", "Y?=="));
+  assert.throws(
+    () => withBundleFile(path, (bundle) => bundle.assets[1].base64),
+    /Invalid/,
+  );
+});

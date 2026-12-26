@@ -1,10 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { withBundleFile } from "../server/bundle-file.mjs";
 import { resolve } from "node:path";
-import {
-  initializeReadingLibrary,
-  importReadingBundle,
-} from "../server/reading-bundles.mjs";
+import { initializeReadingLibrary } from "../server/reading-bundles.mjs";
 import { linkedReadingCatalog } from "../server/reading-catalog.mjs";
 import { handbookId } from "../server/handbooks.mjs";
 const args = process.argv.slice(2);
@@ -16,27 +13,28 @@ const database = new DatabaseSync(
 );
 try {
   database.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;");
-  const bundle = JSON.parse(readFileSync(source, "utf8"));
-  if (bundle.id === handbookId) {
-    initializeReadingLibrary(database, { bundlePath: "", handbookPath: "" });
-    importReadingBundle(database, bundle);
-  } else if (bundle.id === linkedReadingCatalog.id) {
-    initializeReadingLibrary(database, { bundlePath: "" });
-    importReadingBundle(database, bundle, {
-      partial: true,
-      sourceCatalog: linkedReadingCatalog,
-      updateMetadata: false,
-    });
-  } else initializeReadingLibrary(database, { bundlePath: source });
-  console.log(
-    JSON.stringify({
-      version: bundle.version,
-      documents: bundle.documents.length,
-      sections: bundle.documents.reduce((n, d) => n + d.sections.length, 0),
-      assets: bundle.assets.length,
-      personalTablesUnchanged: true,
-    }),
-  );
+  withBundleFile(source, (bundle) => {
+    if (bundle.id === handbookId) {
+      initializeReadingLibrary(database, {
+        bundlePath: "",
+        handbookPath: source,
+      });
+    } else if (bundle.id === linkedReadingCatalog.id) {
+      initializeReadingLibrary(database, {
+        bundlePath: "",
+        linkedPath: source,
+      });
+    } else initializeReadingLibrary(database, { bundlePath: source });
+    console.log(
+      JSON.stringify({
+        version: bundle.version,
+        documents: bundle.documents.length,
+        sections: bundle.documents.reduce((n, d) => n + d.sections.length, 0),
+        assets: bundle.assets.length,
+        personalTablesUnchanged: true,
+      }),
+    );
+  });
 } finally {
   database.close();
 }

@@ -75,12 +75,16 @@ export function historyRequest(query) {
   return { source, limit, offset, revision };
 }
 
-export function historyPage(state, { source, limit, offset, revision }) {
+export function requireHistoryRevision(current, revision) {
   requireValue(
-    revision === null || String(state.revision) === revision,
+    revision === null || String(current) === revision,
     "记录已经更新，请刷新后继续。",
     409,
   );
+}
+
+export function historyPage(state, { source, limit, offset, revision }) {
+  requireHistoryRevision(state.revision, revision);
   const visible = publicWorkspace(state)
     .attempts.filter((item) => matchesSource(item, source))
     .sort((a, b) => b.at - a.at);

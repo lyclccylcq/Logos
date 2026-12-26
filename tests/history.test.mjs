@@ -1,3 +1,9 @@
+import { DatabaseSync } from "node:sqlite";
+import {
+  initializeAnswerHistory,
+  readAnswerPage,
+  historyState,
+} from "../server/storage/answer-history.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { historyPage, workspaceResponse } from "../server/learning/summary.mjs";
@@ -5,7 +11,7 @@ import { learningStats } from "../shared/learning.mjs";
 import { historySources, matchesSource } from "../shared/history.mjs";
 import { initialWorkspace } from "../server/seed.mjs";
 
-export function historyFixture() {
+function historyFixture() {
   const state = initialWorkspace();
   state.sessions = [{ id: "active", status: "active", turns: [] }];
   state.attempts = Array.from({ length: 81 }, (_, i) => ({
@@ -22,8 +28,15 @@ export function historyFixture() {
   return state;
 }
 
-test("analytics buckets and stable pages match the original filtered sort, including ties", () => {
+test("analytics buckets and stable pages match the original filtered sort, including ties", (t) => {
   const state = historyFixture();
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec("CREATE TABLE workspace(id INTEGER PRIMARY KEY,content TEXT)");
+  db.prepare("INSERT INTO workspace VALUES(1,?)").run(JSON.stringify(state));
+  initializeAnswerHistory(db);
+  const marker = historyState(db);
+
   const visible = learningStats({
     ...state,
     attempts: state.attempts.filter((a) => !a.sessionId),
@@ -43,6 +56,13 @@ test("analytics buckets and stable pages match the original filtered sort, inclu
         offset,
         revision: String(state.revision),
       });
+      const indexed = readAnswerPage(db, marker, 0, {
+        source,
+        limit: 7,
+        offset,
+        revision: String(state.revision),
+      });
+      assert.deepEqual(indexed, page);
       items.push(...page.items);
       offset = page.next;
     } while (offset !== null);

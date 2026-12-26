@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { studyDay } from "../../shared/study.mjs";
 import { api } from "../api.js";
 
-function pageMode(page) {
+function pageMode({ page, id, query }) {
+  if (
+    ["library", "bank"].includes(page) &&
+    query.get("view") !== "cards" &&
+    (!id || id.startsWith("read-") || id.startsWith("source-"))
+  )
+    return "summary";
   if (page === "home" || page === "plan") return "summary";
   if (page === "analytics") return "analytics";
   return "";
@@ -12,8 +19,8 @@ function endpoint(path, mode) {
 }
 
 // This cache belongs to one keyed App instance. Never share it between accounts.
-export function useWorkspaceState(notify, page, config, setConfig) {
-  const mode = pageMode(page);
+export function useWorkspaceState(notify, route, config, setConfig) {
+  const mode = pageMode(route);
   const activeMode = useRef(mode);
   activeMode.current = mode;
   const [state, setState] = useState(null);
@@ -83,9 +90,17 @@ export function useWorkspaceState(notify, page, config, setConfig) {
     }
     setError("");
     read();
-    const focus = () => read(true);
+    let day = studyDay();
+    const focus = () => {
+      day = studyDay();
+      read(true);
+    };
+    const midnight = setInterval(() => {
+      if (day !== studyDay()) focus();
+    }, 30000);
     window.addEventListener("focus", focus);
     return () => {
+      clearInterval(midnight);
       pending?.abort();
       window.removeEventListener("focus", focus);
     };

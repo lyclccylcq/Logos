@@ -1,3 +1,4 @@
+import { withBundleFile } from "./bundle-file.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -21,9 +22,14 @@ const sections = new Map(
 function check(condition, message) {
   if (!condition) throw new Error("Invalid reading library: " + message);
 }
-export function validateReadingBundle(
+export function validateReadingBundle(bundle, options) {
+  return validateAndVisit(bundle, options);
+}
+
+function validateAndVisit(
   bundle,
   { partial = false, sourceCatalog = baseReadingCatalog } = {},
+  visit,
 ) {
   const catalog = sourceCatalog;
   const sources = new Map(catalog.sources.map((item) => [item.id, item]));
@@ -106,6 +112,7 @@ export function validateReadingBundle(
             : buffer.subarray(0, 4).toString() === "RIFF" &&
               buffer.subarray(8, 12).toString() === "WEBP";
     check(signature, "asset format");
+    visit?.(asset, buffer);
   }
   return true;
 }
@@ -165,7 +172,21 @@ function writeBundle(
     partial = false;
     updateMetadata = false;
   }
-  validateReadingBundle(bundle, { partial, sourceCatalog });
+  const assetStatement = database.prepare(
+    "INSERT INTO reading_assets (id,url,mime,content,sha256) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET url=excluded.url,mime=excluded.mime,content=excluded.content,sha256=excluded.sha256",
+  );
+  validateAndVisit(bundle, { partial, sourceCatalog }, (asset, buffer) => {
+    const before = database
+      .prepare("SELECT sha256,url,mime FROM reading_assets WHERE id=?")
+      .get(asset.id);
+    if (
+      before?.sha256 === asset.sha256 &&
+      before.url === asset.url &&
+      before.mime === asset.mime
+    )
+      return;
+    assetStatement.run(asset.id, asset.url, asset.mime, buffer, asset.sha256);
+  });
   if (bundle.id === handbookId) {
     database
       .prepare(
@@ -192,27 +213,6 @@ function writeBundle(
     sourceStatement.run(document.id, serialized, bundle.version);
     for (const section of document.sections)
       sectionStatement.run(section.id, document.id, section.markdown);
-  }
-  const assetStatement = database.prepare(
-    "INSERT INTO reading_assets (id,url,mime,content,sha256) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET url=excluded.url,mime=excluded.mime,content=excluded.content,sha256=excluded.sha256",
-  );
-  for (const asset of bundle.assets) {
-    const before = database
-      .prepare("SELECT sha256,url,mime FROM reading_assets WHERE id=?")
-      .get(asset.id);
-    if (
-      before?.sha256 === asset.sha256 &&
-      before.url === asset.url &&
-      before.mime === asset.mime
-    )
-      continue;
-    assetStatement.run(
-      asset.id,
-      asset.url,
-      asset.mime,
-      Buffer.from(asset.base64, "base64"),
-      asset.sha256,
-    );
   }
   const oldMeta = database
     .prepare("SELECT content FROM reading_meta WHERE id=1")
@@ -262,10 +262,9 @@ function initializeBatch(
  CREATE TABLE IF NOT EXISTS reading_sections (id TEXT PRIMARY KEY,document_id TEXT NOT NULL,markdown TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS reading_assets (id TEXT PRIMARY KEY,url TEXT NOT NULL,mime TEXT NOT NULL,content BLOB NOT NULL,sha256 TEXT NOT NULL);`);
   initializeReadingTables(database);
-  const supplied =
-    bundlePath && existsSync(bundlePath)
-      ? JSON.parse(readFileSync(bundlePath, "utf8"))
-      : null;
+  if (bundlePath && existsSync(bundlePath))
+    withBundleFile(bundlePath, (bundle) => writeBundle(database, bundle));
+  else writeBundle(database, publicReadingBundle(), { partial: true });
   const sibling = bundlePath && resolve(bundlePath, "../android-images.json");
   const archive =
     androidImagesPath ?? (sibling && existsSync(sibling) ? sibling : "");
@@ -273,27 +272,27 @@ function initializeBatch(
     ? JSON.parse(readFileSync(archive, "utf8"))
     : undefined;
   const android = androidReadingBundle(images);
-  writeBundle(database, supplied || publicReadingBundle(), {
-    partial: !supplied,
-  });
   writeBundle(database, android, {
     sourceCatalog: androidReadingCatalog,
     updateMetadata: false,
   });
   if (linkedPath && existsSync(linkedPath)) {
-    writeBundle(database, JSON.parse(readFileSync(linkedPath, "utf8")), {
-      partial: true,
-      sourceCatalog: linkedReadingCatalog,
-      updateMetadata: false,
-    });
+    withBundleFile(linkedPath, (bundle) =>
+      writeBundle(database, bundle, {
+        partial: true,
+        sourceCatalog: linkedReadingCatalog,
+        updateMetadata: false,
+      }),
+    );
   }
   const siblingBook =
     bundlePath && resolve(bundlePath, "../interview-handbooks.json");
   const book =
     handbookPath ?? (siblingBook && existsSync(siblingBook) ? siblingBook : "");
   if (book) {
-    const bundle = JSON.parse(readFileSync(book, "utf8"));
-    check(bundle?.id === handbookId, "handbook identifier");
-    writeBundle(database, bundle);
+    withBundleFile(book, (bundle) => {
+      check(bundle?.id === handbookId, "handbook identifier");
+      writeBundle(database, bundle);
+    });
   }
 }

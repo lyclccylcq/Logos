@@ -18,7 +18,7 @@ export default function App({ onLogout, onSwitch, confirmNoteLeave }) {
   const admin = config?.user?.role === "admin";
   const router = useRoute(admin, Boolean(config));
   const { state, setWorkspace, action, error, retry, refresh } =
-    useWorkspaceState(notify, router.requested.page, config, setConfig);
+    useWorkspaceState(notify, router.requested, config, setConfig);
   const [accountDialog, openAccountDialog] = useState("");
   const flushDraft = useRef(null);
   const catalogCache = useRef(null);

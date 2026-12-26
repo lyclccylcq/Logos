@@ -47,7 +47,9 @@ export default function NoteEditor({
 
   const snapshot = card ? cardNote(state, id) : null;
   const current =
-    card && !(saved?.version > snapshot.version) ? snapshot : saved;
+    snapshot && (!saved || snapshot.version >= saved.version)
+      ? snapshot
+      : saved;
   // Keep the version the user actually saw, even across focus refreshes.
   const base = edit?.base ?? current;
   const text = edit?.text ?? current?.content ?? "";

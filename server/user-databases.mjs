@@ -1,3 +1,4 @@
+import { initializeAnswerHistory } from "./storage/answer-history.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -32,6 +33,7 @@ export function userDatabases(shared, sharedPath) {
         initializeWorkspace(db);
         initializeReadingTables(db);
         migrateSeededActivity(db);
+        initializeAnswerHistory(db);
       } catch (error) {
         db.close();
         throw error;

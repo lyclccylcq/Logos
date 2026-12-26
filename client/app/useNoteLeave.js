@@ -51,7 +51,6 @@ export function useNoteLeave(dirty) {
     window.addEventListener("beforeunload", unload);
     return () => {
       if (confirmNoteLeave) confirmNoteLeave.current = null;
-
       window.removeEventListener("beforeunload", unload);
     };
   }, [dirty, confirmNoteLeave]);

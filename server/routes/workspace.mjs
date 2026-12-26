@@ -1,10 +1,6 @@
 import { requireValue, textValue } from "../input.mjs";
 import { activityByDay, studyCatalog, studyDay } from "../../shared/study.mjs";
-import {
-  historyPage,
-  historyRequest,
-  workspaceResponse,
-} from "../learning/summary.mjs";
+import { historyRequest, workspaceResponse } from "../learning/summary.mjs";
 import { applyAction } from "../learning/actions.mjs";
 import { draftId, publicWorkspace } from "../learning/workspace.mjs";
 
@@ -19,7 +15,7 @@ export function workspaceRoutes({ get, post }, store) {
     ),
   );
   get("history", "study", ({ query }) =>
-    historyPage(readWorkspace(), historyRequest(query)),
+    store.readHistory(historyRequest(query)),
   );
   post("view", "study", ({ body }) => {
     const saved = store.mutateAction(

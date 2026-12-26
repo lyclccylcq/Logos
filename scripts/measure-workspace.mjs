@@ -4,6 +4,9 @@ import { mkdtemp, rm, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { execFileSync } from "node:child_process";
+import { DatabaseSync } from "node:sqlite";
+import { initializeAnswerHistory } from "../server/storage/answer-history.mjs";
 import { gzipSync } from "node:zlib";
 import { performance } from "node:perf_hooks";
 const project = (path) => import(pathToFileURL(resolve(path)));
@@ -48,6 +51,31 @@ const dir = await mkdtemp(join(tmpdir(), "logos-assessment-"));
 let store;
 try {
   const db = join(dir, "fixture.sqlite");
+  const reopening = process.argv.includes("--migration-only");
+  if (reopening) {
+    // Prepare a legacy database in another process. Exclude the fixture
+    // generator's heap from the real startup and migration measurement.
+    execFileSync(process.execPath, [
+      "--input-type=module",
+      "-e",
+      `
+      import {DatabaseSync} from "node:sqlite";
+      import {initializeWorkspace} from "./server/storage/schema.mjs";
+      const db=new DatabaseSync(process.argv[1]);
+      initializeWorkspace(db);
+      const state=JSON.parse(db.prepare("SELECT content FROM workspace WHERE id=1").get().content);
+      state.attempts=Array.from({length:5000},(_,i)=>({
+        id:"synthetic-"+i,at:Date.now()-i,answer:"答".repeat(450),score:null,
+        pointId:state.questions[0].pointId,questionId:state.questions[0].id,
+        kind:"practice",source:"demo",mark:"answered",
+      }));
+      db.prepare("UPDATE workspace SET content=? WHERE id=1").run(JSON.stringify(state));
+      db.close();
+    `,
+      db,
+    ]);
+  }
+  const started = performance.now();
   store = openStore({
     path: db,
     multiUser: true,
@@ -72,6 +100,19 @@ try {
       query: new URLSearchParams(params),
     });
   asUser(member, () => {
+    if (reopening) {
+      console.log(
+        "Cold start with migration",
+        JSON.stringify({
+          count: store.sharedDatabase
+            .prepare("SELECT count(*) AS n FROM answer_history")
+            .get().n,
+          ms: +(performance.now() - started).toFixed(2),
+          processPeakRssMiB: Math.round(process.resourceUsage().maxRSS / 1024),
+        }),
+      );
+      return;
+    }
     const catalog = run("library"),
       home = run("study"),
       start = run("workspace");
@@ -180,6 +221,26 @@ try {
         state.views = [];
       });
       const w = run("workspace");
+      const legacy = new DatabaseSync(
+        join(dir, "migration-" + count + ".sqlite"),
+      );
+      legacy.exec(
+        "PRAGMA journal_mode=WAL; CREATE TABLE workspace (id INTEGER PRIMARY KEY,content TEXT)",
+      );
+      legacy
+        .prepare("INSERT INTO workspace VALUES(1,?)")
+        .run(JSON.stringify(w));
+      const startTime = performance.now();
+      initializeAnswerHistory(legacy);
+      console.log(
+        "Migration",
+        JSON.stringify({
+          count,
+          ms: +(performance.now() - startTime).toFixed(2),
+          processPeakRssMiB: Math.round(process.resourceUsage().maxRSS / 1024),
+        }),
+      );
+      legacy.close();
       const action = () => run("view", { id: start.points[0].id });
       const saved = action();
       console.log(

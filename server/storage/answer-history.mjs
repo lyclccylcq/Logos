@@ -1,3 +1,4 @@
+import { requireHistoryRevision } from "../learning/summary.mjs";
 import { transaction } from "./transaction.mjs";
 
 // workspace.content stays complete for rollback. Sequence numbers count from
@@ -72,4 +73,55 @@ export function initializeAnswerHistory(db) {
     if (!matches(db, state.attempts)) rebuild(db, state.attempts);
     mark(db, state);
   });
+}
+
+export function historyState(db) {
+  return db
+    .prepare(
+      "SELECT revision,total,active FROM answer_history_state WHERE id=1",
+    )
+    .get();
+}
+
+// Called only inside the same transaction as workspace and draft changes.
+// Normal answers prepend exactly one immutable item. Imports, cleanup and
+// legacy writes take the verified path even if they preserve the row count.
+export function syncAnswerHistory(db, state, before, change) {
+  const valid = before && before.revision + 1 === state.revision;
+  const attempts = state.attempts;
+  if (valid && change === "prepend" && before.total + 1 === attempts.length) {
+    insert(db, attempts, before.total);
+  } else if (
+    !valid ||
+    change !== "preserve" ||
+    before.total !== attempts.length
+  ) {
+    if (!matches(db, attempts)) rebuild(db, attempts);
+  }
+  mark(db, state);
+}
+
+export function readAnswerPage(
+  db,
+  marker,
+  sharedRevision,
+  { source, offset, limit, revision },
+) {
+  const current = marker.revision + sharedRevision;
+  requireHistoryRevision(current, revision);
+  const rows = db
+    .prepare(
+      `
+    SELECT content FROM answer_history
+    WHERE (session_id IS NULL OR session_id NOT IN (SELECT value FROM json_each(?)))
+      AND (?='all' OR (?='personal' AND source IS NOT 'example') OR source=?)
+    ORDER BY at DESC,seq DESC LIMIT ? OFFSET ?
+  `,
+    )
+    .all(marker.active, source, source, source, limit + 1, offset);
+  return {
+    revision: current,
+    items: rows.slice(0, limit).map((row) => JSON.parse(row.content)),
+    next: rows.length > limit ? offset + limit : null,
+  };
 }

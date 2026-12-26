@@ -235,7 +235,7 @@ function History({ source }) {
       .catch((problem) => {
         if (signal.aborted) return;
         setError(problem.message);
-        if (problem.status === 409) refresh();
+        if ([404, 405, 409].includes(problem.status)) refresh();
       });
     return () => controller.abort();
   }, [offset, retry, state.revision, source, remote, refresh]);

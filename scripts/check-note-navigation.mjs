@@ -54,6 +54,13 @@ try {
     });
     const text = p.getByLabel("本节个人笔记");
     const reader = base + "/#/library/" + lesson.id + "?study=1";
+    await p.route("**/api/config", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), multiUser: true },
+      });
+    });
     await p.goto(reader);
     await text.fill("尚未保存的测试输入" + width);
     await p.getByText("请先保存笔记再继续", { exact: true }).waitFor();
@@ -76,6 +83,19 @@ try {
       );
     const canGo = !(await next.isDisabled());
     assert.ok(canGo && blocked && widthDiff <= 1);
+    if (width === 1280) {
+      for (const action of ["切换账号", "退出登录"]) {
+        await p.locator(".account-trigger").click();
+        await p.getByRole("button", { name: action, exact: true }).click();
+        await p.getByRole("button", { name: "继续编辑", exact: true }).click();
+        assert.equal(await text.inputValue(), "尚未保存的测试输入" + width);
+      }
+      const before = p.waitForEvent("dialog");
+      const refresh = p.reload({ timeout: 3000 }).catch(() => {});
+      assert.equal((await before).type(), "beforeunload");
+      await refresh;
+      assert.equal(await text.inputValue(), "尚未保存的测试输入" + width);
+    }
     const choose = (name) =>
       p.getByRole("button", { name, exact: true }).click();
     await next.click();
@@ -139,8 +159,9 @@ try {
       await page.getByRole("button", { name: "保存笔记", exact: true }).click();
       return (await res).status();
     };
-    const s1 = await save(a),
-      s2 = await save(b);
+    const s1 = await save(a);
+    await b.evaluate(() => window.dispatchEvent(new Event("focus")));
+    const s2 = await save(b);
     const current = isCard
       ? (await get("workspace")).notes[point.id]
       : (await get("library/note?id=" + lesson.id)).content;
