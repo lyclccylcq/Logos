@@ -2,7 +2,9 @@
 
 ## 接口与实现类
 
-**小案例 · 同一个开关**　Java 的 Runnable 接口约定了 `run()`。调用者只管按开关。
+**小案例 · 接口约定**　方法 `void start(Runnable job) { job.run(); }` 只要求参数有 run 这个操作。传入打印“好”的任务便能看到“好”，传入普通字符串则不能编译。
+
+**小案例 · 实现接口**　Java 的 Runnable 接口约定了 `run()`。调用者只管按开关。
 
 ```java snippet
 class Bell implements Runnable {
@@ -13,6 +15,28 @@ button.run();
 ```
 
 输出 `叮`。接口规定可以调用什么，Bell 实现了实际动作。
+
+**小案例 · 继承**　父类提供名字，子类没有另写。
+
+```java snippet
+class Base { String name() { return "原名"; } }
+class Child extends Base {}
+System.out.println(new Child().name());
+```
+
+输出 `原名`。子类继承了父类可访问的方法。
+
+**小案例 · super 调用**　子类改写标签，又想保留父类的文字。
+
+```java snippet
+class Base { String tag() { return "A"; } }
+class Extra extends Base {
+    String tag() { return super.tag() + "+"; }
+}
+System.out.println(new Extra().tag());
+```
+
+输出 `A+`。super.tag() 在父类实现中取到 A，再由子类加工。
 
 **回到收银台**　店里有两个版本的收银程序，都要按顺序取书、计算单价、加到总额。不同的是，普通顾客付原价，会员每第三本半价。现在店里准备增加员工优惠。如果每次加一种规则都修改结账循环，就要反复确认原本已经正确的遍历和相加没有受影响。
 
@@ -65,7 +89,33 @@ public class Counter {
 
 ## 方法重写与重载
 
-**小案例 · 先选签名，再选实现**　让父类变量指向子类对象，看看两个选择发生在哪一步。
+**小案例 · 重写与运行时分派**　父类引用指向子类对象时，调用哪个实现？
+
+```java snippet
+class Animal { String sound() { return "?"; } }
+class Cat extends Animal {
+    @Override String sound() { return "喵"; }
+}
+Animal pet = new Cat();
+System.out.println(pet.sound());
+```
+
+输出 `喵`。签名相同，运行时按实际的 Cat 对象执行重写方法。拼错方法名时 @Override 会让编译器报错。
+
+**小案例 · 重载与静态类型**　同一个字符串放进 Object 变量后，选哪个参数列表？
+
+```java snippet
+class Show {
+    int pick(Object o) { return 1; }
+    int pick(String s) { return 2; }
+}
+Object value = "茶";
+System.out.println(new Show().pick(value));
+```
+
+输出 `1`。编译器看实参表达式的声明类型 Object，调用接收 Object 的版本。
+
+**小案例 · 重写和重载对照**　让父类变量指向子类对象，看看两个选择发生在哪一步。
 
 ```java snippet
 class A { String say() { return "A"; } }
@@ -93,7 +143,7 @@ System.out.println(new Pick().name(x) + " " + x.say());
 
 ## 抽象类和接口的适用场景
 
-**小案例 · 共享流程，留出一个步骤**　每台打印机都要加方括号，具体文字由不同机型提供。
+**小案例 · 抽象类复用流程**　每台打印机都要加方括号，具体文字由不同机型提供。
 
 ```java snippet
 abstract class Printer {
@@ -105,6 +155,10 @@ System.out.println(new Label().print());
 ```
 
 输出 `[新]`。抽象类写好通用过程，子类只补 text。如果只要求对象能打印，声明一个带 print 的接口就够了。
+
+**小案例 · 接口组合能力**　打印机已有设备基类，还想支持放入任务队列。让它实现 Runnable 并提供 run 方法即可，调用者可以按任务使用它，不必改变它已有的父类。
+
+**小案例 · 组合替换策略**　提醒器持有一个 Runnable 通知动作。传入响铃动作时它响铃，换成显示文字的动作时它显示文字。提醒器只负责调用 run，无须为每种通知新建子类。
 
 **回到定价规则**　Pricing 约定输入原价和序号、输出实付金额，Regular 按原价收款，Member 继承它并给每第三本打折。
 

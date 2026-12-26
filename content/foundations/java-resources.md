@@ -2,7 +2,36 @@
 
 ## 字节流、字符流与编码
 
-**小案例 · 一个字有几个字节**　用 UTF-8 编码“雨”。
+**小案例 · 字节流**　从两个原始字节中读出第一个。
+
+```java snippet
+ByteArrayInputStream in = new ByteArrayInputStream(new byte[]{65, 66});
+System.out.println(in.read());
+```
+
+输出 `65`。read 交回第一个字节对应的整数，没有替你选择文本编码。（需导入 `java.io.*`）
+
+**小案例 · 字符流**　`new java.io.StringReader("雨").read()` 返回该字符的整数值。把这次读取结果转成 char 再打印就看到“雨”。实际使用前要先排除代表末尾的 −1。
+
+**小案例 · 字符编码**　把字母 A 变成可存储的字节。
+
+```java snippet
+byte[] bytes = "A".getBytes("UTF-8");
+System.out.println(bytes[0]);
+```
+
+输出 `65`。在 UTF-8 中，大写 A 编成一个值为 65 的字节。
+
+**小案例 · 字节解码**　只拿到两个字节 79 和 75，它们组成什么文字？
+
+```java snippet
+byte[] input = {79, 75};
+System.out.println(new String(input, "UTF-8"));
+```
+
+输出 `OK`。按 UTF-8 解读，这两个字节分别代表字母 O 和 K。
+
+**小案例 · 中文往返转换**　用 UTF-8 编码“雨”。
 
 ```java snippet
 byte[] bytes = "雨".getBytes("UTF-8");
@@ -10,6 +39,8 @@ System.out.println(bytes.length + " " + new String(bytes, "UTF-8"));
 ```
 
 输出 `3 雨`。这个字编码后有三个字节，用相同的编码解读又得到一个汉字。
+
+**小案例 · flush 刷新缓冲**　把字母 A 写入一个有缓冲的字符输出器，小量内容还可能只在缓冲区中。调用 flush 后，下层接收器能收到 A。它是否已经写入持久介质还取决于下层。
 
 **回到书名文件**　把小票的书名放进一个文件，要求只数非空行。程序需要打开文件、按指定编码把字节读成文本，并在完成或失败时关闭文件。先把这三步分开，再看它们如何放进同一段程序。
 
@@ -19,7 +50,16 @@ System.out.println(bytes.length + " " + new String(bytes, "UTF-8"));
 
 ## 文件路径与缓冲读取
 
-**小案例 · 从哪里找文件**　假设进程工作目录为 `/tmp/demo`。相对路径 `notes.txt` 指向 `/tmp/demo/notes.txt`。换到 `/tmp` 启动，找的就是 `/tmp/notes.txt`，即使程序本身没动。
+**小案例 · 相对路径**　假设进程工作目录为 `/tmp/demo`。相对路径 `notes.txt` 指向 `/tmp/demo/notes.txt`。换到 `/tmp` 启动，找的就是 `/tmp/notes.txt`，即使程序本身没动。
+
+**小案例 · 缓冲读取**　同样一段文字按行取出第一行。
+
+```java snippet
+BufferedReader reader = new BufferedReader(new StringReader("东\n西"));
+System.out.println(reader.readLine());
+```
+
+输出 `东`。读取器负责找行结束位置，即使底层一次读入两行，本次也只交出一行。（需导入 `java.io.*`）
 
 **回到读取书名**　先定位保存书名的 notes.txt，再用缓冲读取器逐行取文字。
 
@@ -27,7 +67,18 @@ System.out.println(bytes.length + " " + new String(bytes, "UTF-8"));
 
 ## 逐行读取与文件末尾
 
-**小案例 · 空行算读完了吗**　一行空白后面还有一个字。
+**小案例 · 空行**　`new java.io.BufferedReader(new java.io.StringReader("\n")).readLine()` 返回空字符串，因为开头就遇到换行。这次仍然读到了一行。
+
+**小案例 · 文件末尾**　从零个字符的输入中取一行。
+
+```java snippet
+BufferedReader r = new BufferedReader(new StringReader(""));
+System.out.println(r.readLine() == null);
+```
+
+输出 `true`。连一行也没有，读到 null 才是结束。（需导入 `java.io.*`）
+
+**小案例 · 逐行读取**　一行空白后面还有一个字。
 
 ```java snippet
 BufferedReader in = new BufferedReader(new StringReader("\n风"));
@@ -68,7 +119,7 @@ public class ImportNotes {
 
 ## try-with-resources 自动关闭文件
 
-**小案例 · 走到出口自动关门**　只做一个会在关闭时打印文字的资源。
+**小案例 · 自动关闭**　只做一个会在关闭时打印文字的资源。
 
 ```java snippet
 class Door implements AutoCloseable {
@@ -78,6 +129,8 @@ try (Door d = new Door()) { System.out.print("开"); }
 ```
 
 输出 `开关`。退出 try 时会自动调用 close。即使处理过程中抛出异常，也会尝试关闭。
+
+**小案例 · 异常时关闭**　在 try 的资源声明里成功打开读取器后，处理第一行就抛 IOException。进入关联的 catch 之前会先尝试关闭读取器，所以捕获错误时不该再靠它继续读取。
 
 **回到文件**　给定路径 `Paths.get("notes.txt")` 和编码 `StandardCharsets.UTF_8`，用 `Files.newBufferedReader` 打开书名文件，把读取器放入 try 的小括号，逐行统计后就可离开作用域。
 

@@ -2,7 +2,27 @@
 
 ## 类型与空值处理
 
-**小案例 · 名字没填怎么办**　在 Kotlin 中写 `val raw: String? = null`，再算 `raw?.trim() ?: "匿名"`，结果是“匿名”。若改成 `" 小明 "`，结果是“小明”。若传入三个空格则得到空串，因为去空格后的结果仍然存在。
+**小案例 · 可空类型**　`val name: String? = null` 可以表示还没填名字。去掉问号写成 `val name: String = null`，编译器会拒绝。
+
+**小案例 · 安全调用**　设 `val title: String? = null`，读取 `title?.length` 得到 null。因为没有标题，这次不会访问 length。
+
+**小案例 · 空值默认值**　给定 `val nick: String? = null`，表达式 `nick ?: "游客"` 得到“游客”。若 nick 是空串，结果仍为空串，只有 null 才触发默认值。
+
+**小案例 · 非空断言**　`val code: String? = null` 后执行 `code!!.length`，会在断言处抛出空指针异常。两个感叹号把检查放到了运行时。
+
+**小案例 · val**　声明 `val tags = mutableListOf("甲")`，执行 `tags.add("乙")` 后列表有两项。不能把 tags 重新指向另一份列表，但可以修改原来的可变列表。
+
+**小案例 · var**　写 `var count = 1`，随后执行 `count = 3`，读取 count 就得到 3。这个变量允许重新赋值。
+
+**小案例 · Lambda 与 it**　`val twice: (Int) -> Int = { it * 2 }` 把一段计算存成函数。调用 `twice(4)` 得 8，花括号里的 it 代表传进来的 4。
+
+**小案例 · filter**　`listOf(1, 4, 6).filter { it > 3 }` 得到 `[4, 6]`。对每个数判断一次，只留下条件成立的项。
+
+**小案例 · map**　`listOf("山", "河流").map { it.length }` 得到 `[1, 2]`。每个词被换成它的长度，结果仍有两项。
+
+**小案例 · 传入函数**　定义 `fun applyTo(x: Int, f: (Int) -> Int) = f(x)`。调用 `applyTo(3) { it + 1 }` 得到 4，方法将输入 3 交给传来的加一规则。
+
+**小案例 · 空值与去空格组合**　在 Kotlin 中写 `val raw: String? = null`，再算 `raw?.trim() ?: "匿名"`，结果是“匿名”。若改成 `" 小明 "`，结果是“小明”。若传入三个空格则得到空串，因为去空格后的结果仍然存在。
 
 **回到笔记搜索**　接下来会反复看到这样的界面逻辑。仓库给出一批笔记，用户输入查询词，程序算出新列表。理想情况下，相同输入得到相同结果，旧列表不被改动，界面才有可靠的新旧值可以比较。
 
@@ -44,7 +64,17 @@ fun main() {
 
 ## 浅复制与不可变快照
 
-**小案例 · 复制箱子还是内容**　`val a = mutableListOf("红")`，然后 `val b = a.toList()`。执行 `a.add("蓝")`，b 仍只有“红”。若改成 `val b = a`，b 也会多出“蓝”。这次复制分开的是列表结构。
+**小案例 · 数据类**　声明 `data class Card(val id: Int, val title: String)`。分别创建两个 `Card(1, "茶")`，用 `==` 比较得到 true，因为主构造中的两个属性都相等。
+
+**小案例 · copy 改字段**　定义 `data class Book(val id: Int, val name: String)`，调用 `Book(7, "春").copy(name = "夏")` 得到编号仍为 7、书名改为“夏”的新对象。
+
+**小案例 · 共享列表引用**　`val a = mutableListOf("红")`，然后 `val b = a.toList()`。执行 `a.add("蓝")`，b 仍只有“红”。若改成 `val b = a`，b 也会多出“蓝”。这次复制分开的是列表结构。
+
+**小案例 · 浅复制**　定义 `data class Bag(val items: MutableList<String>)`。创建 `val a = Bag(mutableListOf("笔"))` 和 `val b = a.copy()`，执行 `b.items.add("尺")` 后，a 的列表也有了尺。新对象仍指向同一列表。
+
+**小案例 · 只读视图**　先写 `val src = mutableListOf(1)`，再写 `val view: List<Int> = src`。执行 `src.add(2)` 后，view 能读到两项，只读类型并未冻结源列表。
+
+**小案例 · 列表快照**　设 `val src = mutableListOf("春")`，保存 `val saved = src.toList()`。再给 src 加“夏”，saved 仍只有“春”。这里的元素是不可变字符串，若元素可变还要考虑内部状态。
 
 **回到笔记标签**　一条笔记里含有列表字段，新旧两份界面状态要能各自展示修改前后的标签。
 

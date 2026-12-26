@@ -2,7 +2,53 @@
 
 ## 接口的输入与返回类型
 
-**小案例 · 四个动作传一个数**　谁产生数据，谁判断，谁转换，谁只负责展示？
+**小案例 · Predicate 判断**　检查是否够两位。
+
+```java snippet
+Predicate<String> ok = s -> s.length() >= 2;
+System.out.println(ok.test("雨"));
+```
+
+输出 `false`。test 接收一个字符串，交回真假。（需导入 `java.util.function.*`）
+
+**小案例 · Function 转换**　把字符串变成整数长度。
+
+```java snippet
+Function<String, Integer> size = String::length;
+System.out.println(size.apply("春雨"));
+```
+
+输出 `2`。apply 的输入与输出可以是不同类型。（需导入 `java.util.function.*`）
+
+**小案例 · Consumer 消费**　把一个值送给打印动作。
+
+```java snippet
+Consumer<String> print = System.out::println;
+print.accept("完成");
+```
+
+输出 `完成`。accept 接收字符串并执行打印，不提供返回值。（需导入 `java.util.function.*`）
+
+**小案例 · Supplier 供给**　不传输入就取得一个默认值。
+
+```java snippet
+Supplier<String> label = () -> "访客";
+System.out.println(label.get());
+```
+
+输出 `访客`。get 没有参数，调用时才求结果。（需导入 `java.util.function.*`）
+
+**小案例 · 函数组合**　先加一再翻倍。
+
+```java snippet
+Function<Integer, Integer> add = n -> n + 1;
+Function<Integer, Integer> twice = n -> n * 2;
+System.out.println(add.andThen(twice).apply(3));
+```
+
+输出 `8`。andThen 把第一步得出的 4 作为第二步的输入。（需导入 `java.util.function.*`）
+
+**小案例 · 接口分工**　谁产生数据，谁判断，谁转换，谁只负责展示？
 
 ```java snippet
 Supplier<Integer> source = () -> 3;
@@ -55,7 +101,7 @@ public class FunctionLesson {
 
 ## 短路、异常与执行时机
 
-**小案例 · 先检查再取首字母**　空串没有第一个字符，为什么这里不会越界？
+**小案例 · and 短路**　空串没有第一个字符，为什么这里不会越界？
 
 ```java snippet
 Predicate<String> hasText = s -> !s.isEmpty();
@@ -64,6 +110,12 @@ System.out.println(hasText.and(startsA).test(""));
 ```
 
 输出 `false`。第一个判断失败后第二个不会执行，交换两者会让空串访问第 0 位。（需导入 `java.util.function.*`）
+
+**小案例 · or 短路**　用 `s -> s == null` 作第一个 Predicate，用 `s -> s.isEmpty()` 作第二个。两者经 or 组合后测试 null，第一个已经为真，因此不会在 null 上调用方法。
+
+**小案例 · 异常中断**　整数解析函数与翻倍函数按顺序组合。输入“?”时解析先抛 NumberFormatException，后面的翻倍函数根本收不到整数。
+
+**小案例 · 按需调用**　`java.util.function.Supplier<Object> make = Object::new;` 保存构造动作。两次 make.get() 会产生两个对象，Supplier 本身没有缓存第一次的结果。
 
 **回到组合校验**　先排除空值，再检查文本长度，合成规则后仍要调用 test 才开始判断。
 
@@ -91,7 +143,7 @@ if (valid.test(raw)) output.accept(parse.andThen(twice).apply(raw));
 
 ## 特化接口与装箱
 
-**小案例 · 只处理整数**　判断温度是否低于零。
+**小案例 · 基本类型特化**　判断温度是否低于零。
 
 ```java snippet
 IntPredicate freezing = n -> n < 0;
@@ -99,6 +151,14 @@ System.out.println(freezing.test(-2));
 ```
 
 输出 `true`。参数直接使用 int，无需先装箱为 Integer。（需导入 `java.util.function.*`）
+
+**小案例 · 装箱边界**　`java.util.function.Function<Integer, Integer> f = n -> n + 1;` 执行 f.apply(2) 时，输入装箱，计算需要拆箱，结果再装箱。换成 IntUnaryOperator 可直接传入和返回 int。
+
+**小案例 · UnaryOperator**　`java.util.function.UnaryOperator<String> trim = String::trim;` 接收带空格的名字，返回去掉两端空格的字符串。进出类型相同。
+
+**小案例 · BinaryOperator**　`java.util.function.BinaryOperator<Integer> add = Integer::sum;` 的 add.apply(2, 3) 得到 5。两个输入和一个结果都是 Integer。
+
+**小案例 · BiFunction**　`java.util.function.BiFunction<String, Integer, Boolean> fits = (s,n) -> s.length() <= n;` 调用 fits.apply("雨", 2) 得 true。这里输入和返回用了三种类型。
 
 **回到长度筛选**　先把字符串映射为 int 长度，再交给 IntPredicate 按长度判断。
 

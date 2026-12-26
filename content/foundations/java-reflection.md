@@ -2,13 +2,31 @@
 
 ## 直接调用与运行时查找
 
-**小案例 · 固定取长度**　已知要数几个字时，写 `"春雨".length()` 就得到 2。若配置到运行时才给出 `"length"`，可以先核对允许的名称，再选择相应方法。
+**小案例 · 直接调用**　已知要数几个字时，写 `"春雨".length()` 就得到 2。若配置到运行时才给出 `"length"`，可以先核对允许的名称，再选择相应方法。
+
+**小案例 · 运行时查找**　把方法名作为字符串传入。
+
+```java snippet
+String action = "toUpperCase";
+Object result = String.class.getMethod(action).invoke("ab");
+System.out.println(result);
+```
+
+输出 `AB`。方法名到运行时才用于查找。对外部配置应先检查允许调用的名称。
+
+**小案例 · 允许列表**　假定报表只允许 title 和 price，读到配置 unknown 就返回“未知列”。即使目标类还提供别的公开方法，也不应把任意字符串直接交给反射。
 
 **回到导出表格**　店员希望导出两种表格。盘点时只看书名，收银时还要价格。如果列固定在程序里，直接调用 `book.title()` 或 `book.price()` 就能得到内容。现在表头顺序保存在配置中，程序启动后才拿到一串列名。字符串 `"price"` 怎样变成一次真正的方法调用？
 
 一个直接办法是顺着配置走，遇到 title 就调用 `book.title()`，遇到 price 就调用 `book.price()`。若只有两列，这个办法很好用。改掉方法名却忘了改调用处，编译时就能发现。用传统的 switch 也可以表达这个选择。
 
-```java
+```java snippet
+class Book {
+    String title() { return "空岛"; }
+    int price() { return 1200; }
+}
+Book book = new Book();
+String column = "title";
 switch (column) {
     case "title":
         System.out.println(book.title());
@@ -21,11 +39,15 @@ switch (column) {
 }
 ```
 
+输出 `空岛`。column 选中了 title 分支，执行的是 book.title()。
+
 每个 case 标出从哪里开始执行，break 离开 switch。若删掉第一个 break，遇到 title 时打印完书名还会顺着执行价格那一段。这里假定 column 不为 null。许多常见的配置读取问题都可以先用这种写法说清楚。
 
 ## Class 与 Method
 
-**小案例 · 拿到方法的说明**　知道一个动作叫什么，和执行它是两步。
+**小案例 · Class 类型对象**　`Object x = "北";` 虽然变量写作 Object，调用 `x.getClass().getSimpleName()` 却得到 String。getClass 查的是对象在运行时的类型。
+
+**小案例 · Method 方法描述**　知道一个动作叫什么，和执行它是两步。
 
 ```java snippet
 Class<?> type = "猫".getClass();
@@ -34,6 +56,8 @@ System.out.println(type.getSimpleName() + " " + m.getName());
 ```
 
 输出 `String length`。Class 描述类型，Method 描述方法。到这里还没有求长度。
+
+**小案例 · 静态嵌套类**　若顶层类 Outer 中声明 `static class Row {}`，外部用 `new Outer.Row()` 就能创建一行，不必先创建 Outer。去掉 static 后，普通内部类实例要关联外部对象。
 
 **回到报表**　一本 Book 提供 title 和 price 两个公开无参方法，配置决定读取哪一列。
 
@@ -75,7 +99,16 @@ Book 写在 Export 内部，属于静态嵌套类。这里把它放在一起是�
 
 ## getMethod 与 invoke
 
-**小案例 · 真的去数一遍**　找到 length 后，把要处理的字符串交给它。
+**小案例 · getMethod 查签名**　查找字符串按位置取字符的方法。
+
+```java snippet
+java.lang.reflect.Method m = String.class.getMethod("charAt", int.class);
+System.out.println(m.getName());
+```
+
+输出 `charAt`。公开方法的参数类型是 int。查找时传入 Integer.class 不能替代 int.class。
+
+**小案例 · invoke 指定接收者**　找到 length 后，把要处理的字符串交给它。
 
 ```java snippet
 java.lang.reflect.Method m = String.class.getMethod("length");
@@ -83,6 +116,8 @@ System.out.println(m.invoke("春雨"));
 ```
 
 输出 `2`。getMethod 只按签名查找，invoke 才在指定对象上执行。
+
+**小案例 · 返回值装箱**　`String.class.getMethod("length").invoke("雨")` 得到的 Object 实际是 Integer，值为 1。原本的 int 返回值在反射交付时被装箱。
 
 **回到三列导出**　`Book book = new Book("空岛", 1200);` 代表一册书。依次请求 price、title 和 unknown，只允许前两个列名。
 
@@ -92,7 +127,11 @@ System.out.println(m.invoke("春雨"));
 
 ## 反射调用中的异常
 
-**小案例 · 区分两种失败**　用 String 查找不存在的 `size()`，查找阶段就抛出 `NoSuchMethodException`。查找 `charAt(int)` 可以成功，但在空串上取第 0 位，invoke 会抛出 `InvocationTargetException`，用 getCause 能看到下标越界。
+**小案例 · 查找失败**　`String.class.getMethod("size")` 抛 NoSuchMethodException。String 没有公开的无参 size，连要执行的 Method 都尚未取得。
+
+**小案例 · 执行失败**　先用 `String.class.getMethod("charAt", int.class)` 得到方法 m，再执行 `m.invoke("", 0)`。方法已经进入，但空串没有第 0 位，异常被 InvocationTargetException 包装。
+
+**小案例 · 按失败阶段定位**　用 String 查找不存在的 `size()`，查找阶段就抛出 `NoSuchMethodException`。查找 `charAt(int)` 可以成功，但在空串上取第 0 位，invoke 会抛出 `InvocationTargetException`，用 getCause 能看到下标越界。
 
 **回到价格列**　配置指定 price，报表程序在 Book 类型上按这个名字查找公开无参方法。
 

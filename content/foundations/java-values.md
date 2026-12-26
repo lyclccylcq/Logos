@@ -2,9 +2,17 @@
 
 ## 源文件、编译器与 JVM
 
-**小案例 · 只打印一个数**　新建 `Hi.java`，写下这个最小程序。
+**小案例 · 源文件**　要把加法 `2 + 3` 写给电脑看，可以把 `class Sum { int n = 2 + 3; }` 存成 Sum.java。用文本编辑器重新打开，看到的仍是表达式，保存动作本身不会计算它。
 
-```java
+**小案例 · 编译器**　在空目录只放一个含 `class Bell {}` 的 Bell.java。运行 `javac Bell.java` 后多了 Bell.class。即使没有 main，编译也可以成功。
+
+**小案例 · JVM**　只带一个已经编译好、入口会打印“早”的 Hello.class 到运行目录，执行 `java Hello`，屏幕出现“早”。JVM 加载类并执行了入口方法。
+
+**小案例 · JDK 与工具**　终端里 `java -version` 能显示版本，`javac -version` 却找不到命令。先核对 JDK 的 bin 路径，编辑器能打开源文件并不保证终端已经能编译。
+
+**小案例 · 从源码到运行**　新建 `Hi.java`，写下这个最小程序。
+
+```java program
 class Hi {
     public static void main(String[] args) {
         System.out.println(7);
@@ -12,7 +20,7 @@ class Hi {
 }
 ```
 
-运行 `javac Hi.java` 得到 `Hi.class`，再运行 `java Hi` 才会看到 7。前一步翻译，后一步执行。
+输出 `7`。运行 `javac Hi.java` 得到 `Hi.class`，再运行 `java Hi`。前一步翻译，后一步执行。
 
 **回到收银台**　收银台上有三本单价 12 元的书，怎样让计算机打印出 36？第一步是把这条算式写成一个能运行的程序。运行后，试着改变其中一个数，看看要经过哪些步骤，改动才会出现在屏幕上。
 
@@ -34,7 +42,17 @@ public class Main {
 
 ## main 入口与命令行参数
 
-**小案例 · 给程序传两个词**　运行 `java Echo red blue` 时，入口 `main(String[] args)` 收到两个字符串。在入口里写 `System.out.println(args[0]);` 会打印 `red`。类名 Echo 不占参数位置。
+**小案例 · main 入口**　在 Java 8 的类中并排定义 main 和 hello。main 中只写 `System.out.println(1);`，hello 中只打印 2。启动时只看到 1，因为程序从 main 进入，没人调用 hello。
+
+**小案例 · 入口修饰符**　在 Java 8 的 Hello 类中用 `public static void main(String[] args)`。public 允许启动器访问，static 允许它不创建 Hello 对象就调用，void 表示没有返回值。若只把 static 去掉，类能编译，启动器却不能按这个入口运行。
+
+**小案例 · 命令行参数**　运行 `java Echo red blue` 时，入口 `main(String[] args)` 收到两个字符串。在入口里写 `System.out.println(args[0]);` 会打印 `red`。类名 Echo 不占参数位置。
+
+**小案例 · 重新编译**　程序曾打印 1。把源码中的 1 改成 2 后直接运行旧的 .class，依然打印 1。重新编译成功后才会打印 2。
+
+**小案例 · 大小写**　只声明 `int age = 9;`，下一行打印 `Age` 会编译失败。Java 区分大小写，Age 和 age 是两个名字。
+
+**小案例 · 行注释**　在 `int age = 9; // 12` 的下一行读取 age 得 9，双斜线后面直到行末的文字都不执行。
 
 **回到计价程序**　计价程序 Main 在入口里写下 `int price = 12; int count = 3;`，再用 `System.out.println(price * count);` 打印金额，直接运行 `java Main` 就够了。
 
@@ -48,7 +66,11 @@ Java 区分大小写。把 `price` 改写成 `Price` 却没有同步修改使用
 
 ## 类型、值和变量各是什么
 
-**小案例 · 给温度起名字**　温度是 18 度，升温 2 度会打印什么？
+**小案例 · 值与字面量**　在 `System.out.println(3 + 4);` 里，3 和 4 是直接写出的字面量，算出的值是 7，即使没给它取名也能打印。
+
+**小案例 · 类型约束**　`int days = 2;` 可以编译，`int days = true;` 不能。天数被声明成整数，真值不能直接放进来。
+
+**小案例 · 变量读取**　温度是 18 度，升温 2 度会打印什么？
 
 ```java snippet
 int degrees = 18;
@@ -56,6 +78,19 @@ System.out.println(degrees + 2);
 ```
 
 输出 `20`。degrees 是变量名，int 限定它能保存整数，18 是初始值。
+
+**小案例 · 基本值复制**　把得分抄到另一栏之后再改原分。
+
+```java snippet
+int score = 6;
+int saved = score;
+score = 9;
+System.out.println(saved);
+```
+
+输出 `6`。赋值保存的是抄写那一刻的数字。
+
+**小案例 · 引用与 null**　`String city = null;` 表示还没有指向任何字符串。此时 `city == null` 为真，直接读 `city.length()` 会抛出空指针异常。赋值 `city = "";` 后长度才是 0。
 
 **回到单价与数量**　单价用 `int price = 12;` 表示，数量用 `int count = 3;` 表示。两个变量同为整数，含义各自独立。
 
@@ -72,7 +107,7 @@ System.out.println(b); // 2：复制的是当时的值
 
 ## 局部变量的初始化
 
-**小案例 · 先领号再报号**　把下面的赋值行遮住，编译器就无法确定要打印哪个号码。
+**小案例 · 局部变量初始化**　把下面的赋值行遮住，编译器就无法确定要打印哪个号码。
 
 ```java snippet
 int ticket;

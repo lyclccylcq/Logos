@@ -2,7 +2,9 @@
 
 ## 异常的抛出与传播
 
-**小案例 · 把问号转成整数**　谁来处理无效输入？
+**小案例 · throw 主动抛出**　方法收到负人数时执行 `if (n < 0) throw new IllegalArgumentException("人数为负");`。传入 −1，方法会沿异常路径离开，后面的普通语句不会执行。
+
+**小案例 · 异常传播**　谁来处理无效输入？
 
 ```java snippet
 class Parser { int read() { return Integer.parseInt("?"); } }
@@ -20,7 +22,33 @@ catch (NumberFormatException e) { System.out.println("请输入数字"); }
 
 ## try、catch 与 finally
 
-**小案例 · 出错也要收尾**　把打印动作放在不同位置，看看哪几个会发生。
+**小案例 · try 执行边界**　在 try 里先打印 A，再把“？”解析为整数，最后打印 B。若外面的 catch 只记录错误，屏幕只有 A。失败点之后的 B 不会执行。
+
+**小案例 · catch 选择**　把非数字文本传给整数解析器。
+
+```java snippet
+try { Integer.parseInt("无"); }
+catch (NumberFormatException e) { System.out.print("格式"); }
+catch (IllegalArgumentException e) { System.out.print("参数"); }
+```
+
+输出 `格式`。异常符合第一个匹配类型后就不再尝试第二个。父类捕获放在前面会让子类分支无法到达。
+
+**小案例 · finally 收尾**　方法提前返回时，收尾动作还做吗？
+
+```java snippet
+class Task {
+    int read() {
+        try { return 7; }
+        finally { System.out.print("收尾"); }
+    }
+}
+System.out.println(new Task().read());
+```
+
+输出 `收尾7`。方法已经算出返回值，但要先执行 finally，调用方才拿到 7。
+
+**小案例 · 异常流程对照**　把打印动作放在不同位置，看看哪几个会发生。
 
 ```java snippet
 try {
@@ -81,7 +109,7 @@ public class ImportPrices {
 
 ## 捕获范围与循环边界
 
-**小案例 · 中间有一行写错了**　三次输入 1、x、3，怎样保住最后一个数？
+**小案例 · 逐项捕获**　三次输入 1、x、3，怎样保住最后一个数？
 
 ```java snippet
 int sum = 0;
@@ -93,6 +121,14 @@ System.out.println(sum);
 ```
 
 输出 `4`。每次循环单独处理异常，跳过 x 后还会处理 3。把捕获放到整个循环外就只会加到 1。
+
+**小案例 · 整批捕获**　依次处理 1、x、3，在 for 外只包一层 try，出错时在循环外捕获。解析 x 失败就跳离循环，已经加上的 1 不会自动撤销，3 也没有机会加入。
+
+**小案例 · 受检异常**　`new java.io.FileReader("a.txt")` 打开不存在的文件时可能抛出 FileNotFoundException。写在一个既不捕获也不声明异常的方法里，编译就不能通过。
+
+**小案例 · 非受检异常**　方法只写 `int n = Integer.parseInt("茶");` 可以编译，运行时却会抛出 NumberFormatException。编译器没有强制要求捕获它。
+
+**小案例 · throws 声明传播**　方法 `void copy() throws java.io.IOException` 声明可能把读写失败交给调用者。调用它的普通方法若既不捕获也不声明传播，编译就不能通过。throws 本身不会制造异常。
 
 **回到坏账行**　四行价格为 1200、待补、−50、800。规则是跳过格式错误和负数，最终应计入 2000 分。
 

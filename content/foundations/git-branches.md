@@ -2,7 +2,15 @@
 
 ## 提交历史与分支指针
 
-**小案例 · 两个书签分开走**　main 和 notes 都指向提交 A。切到 notes 后新增提交 B，notes 指向 B，main 仍指向 A，HEAD 表示当前在 notes。
+**小案例 · 分支指针**　main 和 draft 都指向提交 A。在 draft 上再提交 B，只有 draft 前移到 B，main 仍指向 A。
+
+**小案例 · HEAD**　当前位于 main，仓库里已有 notes 分支。执行 `git switch notes` 后，HEAD 通常指向 notes，下一次提交会推进 notes。
+
+**小案例 · 合并**　从 A 分出的两条线分别到达 B 和 C。在 B 所在的分支合并 C 并成功创建合并提交，新的提交有 B、C 两个父提交。
+
+**小案例 · 变基**　私人分支从 A 写出修改 D，主分支从 A 前进到 B。把私人分支变基到 B 后得到 D′，修改可以相同，但父提交变成了 B，提交身份也变了。
+
+**小案例 · 两条历史的分叉**　main 和 notes 都指向提交 A。切到 notes 后新增提交 B，notes 指向 B，main 仍指向 A，HEAD 表示当前在 notes。
 
 **回到协作**　两个人都从同一次提交出发修改课程，怎样让两边先独立推进，随后再把工作合在一起？先跟踪分支指向哪个提交，再看各自的文件。
 
@@ -21,7 +29,15 @@
 
 ## fetch、pull 与远程跟踪分支
 
-**小案例 · 听到更新和合入更新**　本地 main 与 origin/main 都在 A，同事推送了 B。正常配置下执行 `git fetch origin`，origin/main 前进到 B，自己编辑的 main 仍留在 A。
+**小案例 · 远程跟踪分支**　上次同步时服务器在 A，今天同事已推送 B。本地的 `origin/main` 在下一次更新前仍可能显示 A。
+
+**小案例 · fetch**　本地 main 在 A，服务器 main 已到 B。按默认配置执行 `git fetch origin` 后，`origin/main` 记录 B，当前 main 仍在 A。
+
+**小案例 · pull**　本地 main 跟踪远端 main，本地在 A，远端只多一条后继 B。工作区干净时执行 `git pull --ff-only`，本地 main 也前移到 B。
+
+**小案例 · PR 审查**　作者把修错字的分支推到仓库后，向 main 开 PR。同事可以先看那一行差异并留言，创建 PR 本身不会改变 main 的文件。
+
+**小案例 · 同步与整合的区别**　本地 main 与 origin/main 都在 A，同事推送了 B。正常配置下执行 `git fetch origin`，origin/main 前进到 B，自己编辑的 main 仍留在 A。
 
 **回到课程仓库**　两位作者都从同一提交出发，先查看对方进度，再决定怎样整合。
 

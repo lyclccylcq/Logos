@@ -1,10 +1,14 @@
 # String 与 StringBuilder
 
-每段短代码都可以单独放进 `main` 方法运行。最后再用一个完整程序整理书店小票。
+下列短代码可以分别放进 `main`。字符串转整数用到的 parseInt 只接受合法范围内的整数字符串，逐行读取示例的 Scanner 来自 java.util 包。最后再用一个完整程序整理书店小票。
 
 ## 字符、下标与子串
 
-**小案例 · 取出区号**　电话号码 `"010-88"` 里，短横线在哪一格？
+**小案例 · length 与代码单元**　`String s = "A🌙";` 的 `s.length()` 为 3。A 占一个 UTF-16 代码单元，月亮占两个。若用 `s.offsetByCodePoints(0, 2)` 越过两个码点，也会走到下标 3。
+
+**小案例 · charAt 取一格**　`String s = "春雨";` 的 `s.charAt(1)` 是字符“雨”，因为下标 0 已经给了“春”。
+
+**小案例 · indexOf 定位**　电话号码 `"010-88"` 里，短横线在哪一格？
 
 ```java snippet
 String phone = "010-88";
@@ -18,7 +22,7 @@ System.out.println(
 
 输出 `6 0 3`。下标从 0 开始。第一格是字符 `'0'`，短横线占第 4 格，所以下标是 3。找不到时 `indexOf` 返回 −1，截取之前要先处理这种情况。
 
-**小案例 · 截取一段**　要从 `"ABCDE"` 中取出 B 和 C，终点应该填几？
+**小案例 · substring 区间**　要从 `"ABCDE"` 中取出 B 和 C，终点应该填几？
 
 ```java snippet
 String letters = "ABCDE";
@@ -29,11 +33,15 @@ System.out.println(a + " " + b);
 
 输出 `BC DE`。`substring(1, 3)` 包含下标 1 和 2，到 3 就停下。省去终点时会一直取到末尾。两段共用边界 3，刚好既不重复也不漏字。
 
+**小案例 · 文本转数值**　`"12" + 3` 得到文本 123。`Integer.parseInt("12") + 3` 得到整数 15，因为加号两边现在都是整数。
+
 **回到小票**　把 `"空岛,1200"` 看成 7 格。逗号在下标 2，所以 `substring(0, 2)` 取到书名“空岛”，`substring(3)` 跳过逗号取到 `"1200"`。这还是文本，要加 300 分，先用 `Integer.parseInt("1200")` 转为整数。
 
 ## split 分割与空字段
 
-**小案例 · 没填的第二栏**　一行有姓名和电话两栏。小林没留电话，导出成 `"小林,"`，还能读出两栏吗？
+**小案例 · split 基本切分**　`String[] pair = "东,西".split(",");` 得到两格。pair[0] 是“东”，pair[1] 是“西”，分隔用的逗号不会进入任何一格。
+
+**小案例 · 保留尾部空字段**　一行有姓名和电话两栏。小林没留电话，导出成 `"小林,"`，还能读出两栏吗？
 
 ```java snippet
 String line = "小林,";
@@ -47,11 +55,22 @@ System.out.println(
 
 输出 `1 2 true`。默认切分会丢掉末尾的空字符串。传入 −1，第二格就会保留，值是空字符串 `""`，因此可以对它调用 `isEmpty()`。
 
+**小案例 · isEmpty 判断**　`"".isEmpty()` 为 true，`" ".isEmpty()` 为 false。一个空格也占一格，先 trim 再判断才会把纯空格视为空。
+
+**小案例 · 正则分隔符**　按竖线把两种颜色分开。
+
+```java snippet
+String[] pair = "红|蓝".split("\\|");
+System.out.println(pair[1]);
+```
+
+输出 `蓝`。竖线在正则里有特殊含义。Java 源码中的双反斜线会把一个反斜线交给正则引擎，令它按普通竖线匹配。
+
 **回到小票**　`"空岛,"` 表示书名已填，价格留空。保留两格才能给它标上“待补价”。`"空岛"` 连逗号都没有，切完只有一格，应该按格式错误处理。
 
 ## 字符串的内容比较
 
-**小案例 · 两个人输入同一个名字**　两次输入都得到“阿青”。用两个 `new String` 明确造出两个对象，看看两种比较各问了什么。
+**小案例 · 引用比较**　两次输入都得到“阿青”。用两次 `new String` 创建对象，`==` 会认作同一个对象吗？
 
 ```java snippet
 String a = new String("阿青");
@@ -61,7 +80,7 @@ System.out.println(a == b);
 
 输出 `false`。对两个引用使用 `==`，问的是它们是否指向同一个对象。这里创建了两个对象。如果改为 `String b = a;`，它们就指向同一个对象了。
 
-**小案例 · 核对口令的文字**　只关心输入的文字是否与提示一致，可以直接比较内容。
+**小案例 · equals 内容比较**　只关心输入的文字是否与提示一致，可以直接比较内容。
 
 ```java snippet
 String input = new String("出发");
@@ -69,13 +88,15 @@ boolean ok = "出发".equals(input);
 System.out.println(ok);
 ```
 
-输出 `true`。`String.equals` 逐一比较字符内容。两个相同的字符串字面量会共享对象，只拿字面量试 `==` 也能得到 `true`，容易把两种判断混淆。
+输出 `true`。`String.equals` 逐一比较字符内容，两个对象里的字相同就能匹配。
 
-**回到小票**　店员只想找书名为“空岛”的行。假设从文件读出的书名是 `String title = new String("空岛");`，用 `"空岛".equals(title)` 会选中它。书名为“海边”时结果为 `false`，直接跳过这一行。
+**小案例 · 字面量共享**　`String a = "风"; String b = "风";` 中 `a == b` 得到 true。相同字面量共用对象，只用字面量试 `==`，很容易误以为它比较的是文字。
+
+**回到小票**　店员只想找书名为“空岛”的行。假设从文件读出的书名是 `String title = new String("空岛");`，用 `"空岛".equals(title)` 会选中它。若改用 `title == "空岛"`，新建的对象和字面量指向不同对象，这行就会被误跳过。书名为“海边”时，`"空岛".equals(title)` 才应返回 `false`。
 
 ## String 的不可变性与 StringBuilder
 
-**小案例 · 为什么空格还在？**　给名字加一对方括号，让两端的空格看得见。
+**小案例 · trim 不改原文**　给名字加一对方括号，让两端的空格看得见。
 
 ```java snippet
 String name = " 小林 ";
@@ -93,7 +114,7 @@ System.out.println("[" + clean + "]");
 
 输出 `[小林]`。现在 `clean` 保存了处理结果，`name` 仍保留原来的空格。
 
-**小案例 · 在末尾添字**　想把“早”补成“早安”，直接往同一个 `StringBuilder` 里追加。
+**小案例 · append 原地追加**　想把“早”补成“早安”，直接往同一个 `StringBuilder` 里追加。
 
 ```java snippet
 StringBuilder word =
@@ -104,7 +125,7 @@ System.out.println(word);
 
 输出 `早安`。`append` 改动了 `word` 指向的缓冲区，即使没有重新赋值，新增的字也保留了下来。
 
-**小案例 · 留一份修改前的记录**　假设路线起初只有 A，保存一次文字，再加上 B。
+**小案例 · toString 保留快照**　假设路线起初只有 A，保存一次文字，再加上 B。
 
 ```java snippet
 StringBuilder route =
@@ -134,7 +155,11 @@ System.out.println(report);
 
 ## 逐行读取与综合案例
 
-**小案例 · 一次读一行**　把两种颜色分两行写，先问有没有下一行，再取走它。`\n` 表示换行。
+**小案例 · hasNextLine 检查**　用 `new java.util.Scanner("红")` 创建读取器 s，连续两次调用 `s.hasNextLine()` 都返回 true。检查只报告还有没有一行，位置没动。
+
+**小案例 · nextLine 读取**　`java.util.Scanner s = new java.util.Scanner("红\n蓝");` 连续两次调用 `s.nextLine()`，先得到“红”，再得到“蓝”。读取每次都会消耗一行。
+
+**小案例 · 循环逐行读取**　把两种颜色分两行写，先问有没有下一行，再取走它。`\n` 表示换行。
 
 ```java snippet
 String colors = "红\n蓝";

@@ -94,7 +94,6 @@
 .teacher-context,
 .teacher-tools,
 .teacher-quote,
-.teacher-summary h3,
 .teacher-batch label {
   display: flex;
   align-items: center;
@@ -345,11 +344,14 @@
   border-top: 1px solid var(--border);
   overflow-wrap: anywhere;
 }
-.teacher-summary h3 {
-  font-size: 15px;
+.teacher-summary details {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
 }
-.teacher-summary h3 svg {
-  color: var(--accent);
+.teacher-summary summary {
+  color: var(--secondary);
+  font-size: 13px;
+  cursor: pointer;
 }
 .teacher-summary p {
   margin-top: 10px;

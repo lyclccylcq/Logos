@@ -2,7 +2,9 @@
 
 ## 队首、队尾与先进先出
 
-**小案例 · 排队叫号**　1 号先到，2 号随后。
+**小案例 · offer 入队**　一个空的 ArrayDeque 作为队列，依次 offer “甲”和“乙”。返回值都为 true，队首仍是甲，第二项排在尾部。
+
+**小案例 · 先进先出**　1 号先到，2 号随后。
 
 ```java snippet
 Queue<Integer> line = new ArrayDeque<>();
@@ -12,6 +14,8 @@ System.out.println(line.poll() + " " + line.poll());
 
 输出 `1 2`。这个队列从队尾接收、从队首取走，先到的先出。（需导入 `java.util.*`）
 
+**小案例 · 优先队列**　按整数自然顺序的 PriorityQueue 先放 8，再放 2。第一次 poll 会得到 2，因为这里先看优先顺序，不能从 Queue 接口推断必定先到先出。
+
 **回到打包台**　收银员把三本书依次交给打包台。小票需要保留，打包台却希望每完成一本，就把这本从待办清单里拿掉。任务有先来后到的顺序，下一次只处理队首。这种按顺序等待处理的结构叫队列。
 
 先把 `A17`、`B04` 两本书排好。A17 在队首，B04 在队尾。再送来一本 A17，就排在 B04 后面。即使书号相同，也有两份打包任务。先进入的先取走，这种策略称为先进先出（FIFO）。
@@ -20,7 +24,29 @@ System.out.println(line.poll() + " " + line.poll());
 
 ## 查看与取出有什么区别
 
-**小案例 · 看一眼和拿走**　托盘里只有一块糖。
+**小案例 · peek 查看**　只看第一张票。
+
+```java snippet
+Queue<Integer> q = new ArrayDeque<>();
+q.offer(7);
+System.out.println(q.peek() + " " + q.size());
+```
+
+输出 `7 1`。看完票还在队列里。（需导入 `java.util.*`）
+
+**小案例 · poll 取出**　真正办完一个号码。
+
+```java snippet
+Queue<Integer> q = new ArrayDeque<>();
+q.offer(7);
+System.out.println(q.poll() + " " + q.size());
+```
+
+输出 `7 0`。队首元素已经离开队列。（需导入 `java.util.*`）
+
+**小案例 · 空队列**　对空 ArrayDeque 执行 poll 会得到 null，调用无参 remove 则抛 NoSuchElementException。ArrayDeque 不接收 null 元素，空队列信号不会与合法元素混淆。
+
+**小案例 · 查看与取出对照**　托盘里只有一块糖。
 
 ```java snippet
 Queue<String> tray = new ArrayDeque<>();

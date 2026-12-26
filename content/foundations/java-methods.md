@@ -2,7 +2,9 @@
 
 ## 方法签名与参数
 
-**小案例 · 求两倍**　调用 `twice(4)` 时，4 如何进入方法？
+**小案例 · 方法签名**　`int add(int x, int y)` 的名字是 add，参数类型依次为 int、int。把形参改名为 a、b 后仍是同一签名，不能在一个类里再定义一遍。
+
+**小案例 · 形参与实参**　调用 `twice(4)` 时，4 如何进入方法？
 
 ```java snippet
 class MathBox { int twice(int n) { return n * 2; } }
@@ -10,6 +12,8 @@ System.out.println(new MathBox().twice(4));
 ```
 
 输出 `8`。声明里的 n 是形参，调用时给出的 4 是实参，return 把乘积交回调用处。
+
+**小案例 · 静态方法**　`Math.max(2, 7)` 得到 7。max 声明为 static，调用时直接写类名，不用先创建一个 Math 对象。
 
 **回到小票**　小票要列出每本书的实付价格，购物车预览也要显示同样的数字。若在两个地方各写一遍判断，哪天规则从每三本半价改成每四本半价，很容易只改到其中一处。先找出两处共同的问题。一件商品原价多少？在这一单里排第几？知道这两个数，就能按约定求出本次应付的分数。
 
@@ -19,13 +23,15 @@ price 和 number 是形参，相当于给每次调用准备的两个局部名字
 
 ## 调用顺序与返回位置
 
-**小案例 · 先算哪一步**　把两次调用套起来，先把里层替换成结果。
+**小案例 · 嵌套调用**　把两次调用套起来，先把里层替换成结果。
 
 ```java snippet
 System.out.println(Math.max(2, Math.abs(-5)));
 ```
 
 输出 `5`。abs 先返回 5，max 再从 2 和 5 中选出 5，最后打印。
+
+**小案例 · 返回位置**　`int result = 10 + Math.abs(-2);` 中，abs 交回 2 后回到加号右边。未完成的表达式变成 10 加 2，result 最终为 12。
 
 **回到整单结算**　购物篮按顺序存放价格。total 求总额，due 根据单价和序号求每本应付额，第三本半价。
 
@@ -67,7 +73,11 @@ public class Receipt {
 
 ## 返回值与参数的变化
 
-**小案例 · 把结果交给调用者**　减去一个名额，为什么总名额没变？
+**小案例 · 返回值**　`int n = Math.min(5, 8);` 让 n 得到 5，即使屏幕上一字都没打印。调用方收到了可继续计算的值。
+
+**小案例 · void**　`System.out.println(5);` 会显示 5。它的返回类型为 void，因此不能把整次打印调用赋给 int 变量。
+
+**小案例 · 基本类型传参**　减去一个名额，为什么总名额没变？
 
 ```java snippet
 class Room { int book(int n) { return --n; } }
@@ -78,21 +88,34 @@ System.out.println(seats + " " + left);
 
 输出 `5 4`。方法只改了形参 n，把减完的值交给了 left。
 
-**回到结算方法**　`int amount = total(basket);` 要求 total 交回一个整数，sum 是它在方法内算出的总额。
+**小案例 · 修改数组元素**　方法把数组的第一格清零，调用方会看到什么？
 
-把 `return sum;` 换成 `System.out.println(sum);`。屏幕输出是一个动作，调用者需要的却是能放进 amount 的整数。由于 total 声明要返回 int，这样改完无法编译。若某方法只负责展示、不产生可供调用者使用的值，可以声明返回类型为 void，就像上面的 main。
+```java snippet
+class Clear { void run(int[] a) { a[0] = 0; } }
+int[] stock = {5};
+new Clear().run(stock);
+System.out.println(stock[0]);
+```
 
-再试把 `price / 2` 改写成先给局部变量 price 赋新值再返回。传进来的是 `prices[i]` 当时的整数副本，改 price 不会改原数组。若直接在 total 中写 `prices[i] = paid`，则会改到 basket 指向的那份数组。连续调用两次 total，第三本可能被再次打折。能否重复调用而不影响后面的计算，取决于你改了哪里。
+输出 `0`。传进去的是引用的副本，方法写的仍是原数组的第一格。
+
+**回到结算方法**　设 `int[] basket = {1200, 800, 1500};`。`total(int[] prices)` 逐本取出价格，第三本半价，其余原价。`int amount = total(basket);` 要求方法返回累加器 sum 中的 2750 分。
+
+把 `return sum;` 换成 `System.out.println(sum);`。屏幕输出是一个动作，调用者需要的却是能放进 amount 的整数。由于 total 声明要返回 int，这样改完无法编译。若某方法只负责展示、不产生可供调用者使用的值，可以声明返回类型为 void，例如只展示金额的 `void print(int n) { System.out.println(n); }`。
+
+假设定价方法 `due(int price, int number)` 在第三本返回 `price / 2`，调用处用 `int paid = due(prices[i], i + 1);` 接收。改成在方法内给 price 赋新值再返回，效果相同。传进来的是 `prices[i]` 当时的整数副本，改 price 不会改原数组。若直接在 total 中写 `prices[i] = paid`，则会改到 basket 指向的那份数组。连续调用两次 total，第三本可能被再次打折。能否重复调用而不影响后面的计算，取决于你改了哪里。
 
 ## 方法重载
 
-**小案例 · 同名的绝对值方法**　`Math.abs` 可以接收不同类型。
+**小案例 · 按类型重载**　`Math.abs` 可以接收不同类型。
 
 ```java snippet
 System.out.println(Math.abs(-3) + " " + Math.abs(-1.5));
 ```
 
 输出 `3 1.5`。编译器按实参类型分别选中接收 int 和 double 的同名方法。
+
+**小案例 · 按个数重载**　定义 `int cost(int p) { return p; }` 和 `int cost(int p, int n) { return p*n; }`。在同一对象上调用 cost(4) 得 4，cost(4, 3) 得 12。参数个数已经足以确定选择。
 
 **回到折扣方法**　`due(int price, int number)` 按单价和序号计算会员价。
 

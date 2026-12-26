@@ -2,7 +2,7 @@
 
 ## 类型检查与强制转换
 
-**小案例 · 只收文字的盒子**　取出来可以直接调用字符串方法吗？
+**小案例 · 泛型类型检查**　取出来可以直接调用字符串方法吗？
 
 ```java snippet
 List<String> labels = new ArrayList<>();
@@ -12,6 +12,8 @@ System.out.println(labels.get(0).length());
 
 输出 `2`。类型参数 String 已经说明元素类型，写入整数会在编译时被拦住。（需导入 `java.util.*`）
 
+**小案例 · 强制类型转换**　`Object value = "雨";` 后把 value 转为 String 能取到长度 1。如果改为 `Object value = 7;`，同一个转换会在运行时抛 ClassCastException，强转不会把数字变成文字。
+
 **回到两份统计**　收银员把书名和实付金额分别交给两段统计程序。一段取出最后一本书的名字，另一段取出最后一笔金额。取最后一项的下标算法完全相同，返回的类型却不同。我们能否只写一次，又保留编译器检查结果类型的能力？
 
 如果用 `List<Object>` 存所有内容，允许同时放进 `"空岛"` 和 `1200`。从中取出一项，编译器只能保证它是一个对象引用。若你断言 `String name = (String) list.get(1);`，在第 1 号位置实际放的是整数包装对象时就会抛出 ClassCastException。程序直到读到这里才发现某一步放错了类型。
@@ -20,7 +22,23 @@ System.out.println(labels.get(0).length());
 
 ## 泛型方法与装箱
 
-**小案例 · 整数进出容器**　同一个泛型方法能把文字或数字装成单元素列表。
+**小案例 · 泛型方法**　用同一个方法原样交回不同类型。
+
+```java snippet
+class Echo { <T> T keep(T x) { return x; } }
+Echo echo = new Echo();
+String name = echo.keep("林");
+Integer age = echo.keep(9);
+System.out.println(name + age);
+```
+
+输出 `林9`。每次调用分别推断 T，返回类型与这次传入的类型一致。
+
+**小案例 · 装箱**　`Integer n = 3;` 把基本整数包装成 Integer，随后 `n.toString()` 得到文本 3。
+
+**小案例 · 拆箱**　`Integer count = 4; int n = count;` 让 n 得到 4。若 count 为 null，拆箱没有可读的数值，会抛出空指针异常。
+
+**小案例 · 泛型和装箱配合**　同一个泛型方法能把文字或数字装成单元素列表。
 
 ```java snippet
 List<Integer> one = Collections.singletonList(6);
@@ -30,7 +48,7 @@ System.out.println(n + 1);
 
 输出 `7`。6 存入时装箱成 Integer，取给 int 时拆箱，随后才能做普通整数加法。（需导入 `java.util.*`）
 
-**回到最后一项**　书名用 List<String>，金额用 List<Integer>。两个列表都要取最后一项，返回类型跟着元素类型走。
+**回到最后一项**　书名用 `List<String>`，金额用 `List<Integer>`。两个列表都要取最后一项，返回类型跟着元素类型走。
 
 在 `Shelf.java` 中写下面的程序，使用 `javac -encoding UTF-8 Shelf.java` 和 `java Shelf`。import 导入包中的类型名。List 是接口，ArrayList 是一种具体实现，右边的空尖括号让编译器从左边推断元素类型。
 
@@ -74,7 +92,29 @@ public class Shelf {
 
 ## 通配符的读写限制
 
-**小案例 · 只读出一种保证**　不知道列表具体装了哪种数，能安全读到什么？
+**小案例 · 泛型不变性**　若能把 `List<Integer>` 直接当作 `List<Number>`，就可以通过后一种类型加入 1.5，破坏原列表的整数约定。编译器因此拒绝这种赋值。
+
+**小案例 · extends 上界**　要从整数列表读取 Number。
+
+```java snippet
+List<? extends Number> src = Arrays.asList(8);
+System.out.println(src.get(0).intValue());
+```
+
+输出 `8`。只知道元素类型是 Number 或其子类，不能认定它一定接受新加的 Integer。（需导入 `java.util.*`）
+
+**小案例 · super 下界**　把整数写入一个能接收它的列表。
+
+```java snippet
+List<? super Integer> dest = new ArrayList<Number>();
+dest.add(6);
+Object value = dest.get(0);
+System.out.println(value);
+```
+
+输出 `6`。可以写入 Integer，读回时只保证得到 Object。（需导入 `java.util.*`）
+
+**小案例 · 通配符读写对照**　不知道列表具体装了哪种数，能安全读到什么？
 
 ```java snippet
 List<? extends Number> xs = Arrays.asList(3, 5);
