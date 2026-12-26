@@ -1,8 +1,17 @@
 # List 接口与 ArrayList
 
-小票上有三条记录 `[A17, B04, A17]`。顾客只想退掉最后扫码的那一本。若告诉收银机“删掉 A17”，它能分清是第一本还是第三本吗？这正是列表中位置和元素值的区别。
-
 ## 下标与元素个数
+
+**小案例 · 最后一站**　路线有三站，末站的下标是多少？
+
+```java snippet
+List<String> stops = Arrays.asList("东", "南", "北");
+System.out.println(stops.get(stops.size() - 1));
+```
+
+输出 `北`。size 是站数 3，最后一个位置是 2。（需导入 `java.util.*`）
+
+**回到小票**　小票上有三条记录 `[A17, B04, A17]`。顾客只想退掉最后扫码的那一本。若告诉收银机“删掉 A17”，它能分清是第一本还是第三本吗？这正是列表中位置和元素值的区别。
 
 `List` 给每个元素一个从 0 开始的位置，允许同一个值出现在不同位置。常用实现 `ArrayList` 支持按位置读取、替换、插入和删除。先把小票展开，再看操作。
 
@@ -13,6 +22,20 @@
 `get(2)` 读第三项，不会取走它。`size()` 返回 3，末项下标是 `size() - 1`。空列表没有末项，所以在处理撤销请求前要先问 `isEmpty()`。
 
 ## 删除位置和删除值
+
+**小案例 · 同名乘客下车**　车上有两位小林，要让最后一位下车。
+
+```java snippet
+List<String> a = new ArrayList<>(Arrays.asList("小林", "小陈", "小林"));
+List<String> b = new ArrayList<>(a);
+a.remove(2);
+b.remove("小林");
+System.out.println(a + " " + b);
+```
+
+输出 `[小林, 小陈] [小陈, 小林]`。下标 2 指向末位。传名字则从头查找，删掉第一个匹配项。（需导入 `java.util.*`）
+
+**回到退书**　小票依次为 A17、B04、A17，顾客要退最后一本。把两种删除方法分别用在原单的副本上。
 
 保存为 `ReceiptList.java`，用 `javac ReceiptList.java` 编译，再运行 `java ReceiptList`。两个列表从相同的三次扫码开始，先预测哪一行会以 B04 开头。
 
@@ -45,7 +68,18 @@ public class ReceiptList {
 
 ## 修改已有元素与插入新元素
 
-回到撤销后的 `[A17, B04]`。若第二本扫错了，执行 `scans.set(1, "C09")` 把 B04 改成 C09，长度仍是 2。若漏扫了一本，执行 `scans.add(1, "D02")`，原来的 C09 向右移动，变成 `[A17, D02, C09]`。两种操作都写下标 1，一个替换，一个插入。
+**小案例 · 改站名还是加一站**　把 B 改为 C，再在 C 前加一站。
+
+```java snippet
+List<String> line = new ArrayList<>(Arrays.asList("A", "B"));
+line.set(1, "C");
+line.add(1, "X");
+System.out.println(line);
+```
+
+输出 `[A, X, C]`。set 替换原位置，add 让原位置及后续元素右移一格。（需导入 `java.util.*`）
+
+**回到补录**　回到撤销后的 `[A17, B04]`。若第二本扫错了，执行 `scans.set(1, "C09")` 把 B04 改成 C09，长度仍是 2。若漏扫了一本，执行 `scans.add(1, "D02")`，原来的 C09 向右移动，变成 `[A17, D02, C09]`。两种操作都写下标 1，一个替换，一个插入。
 
 ## 自检与推演
 

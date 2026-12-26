@@ -427,6 +427,12 @@ test("self-contained Kotlin/JVM examples compile and print their documented resu
       ["[7]", "2", "[draft]", "[draft, saved]"],
     ],
     [
+      foundationDocument("read-foundation-android-kotlin").markdown.split(
+        "### 示例 · 共享同一份标签列表",
+      )[1],
+      ["[draft, saved]", "[draft, saved]", "[draft]"],
+    ],
+    [
       foundationDocument("read-foundation-android-architecture").markdown,
       ["[false, false]", "[true, false]"],
     ],

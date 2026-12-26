@@ -2,6 +2,17 @@
 
 ## 缺失值与异常
 
+**小案例 · 找不到昵称**　用户没填昵称时给一个默认称呼。
+
+```java snippet
+Optional<String> nick = Optional.empty();
+System.out.println(nick.orElse("访客"));
+```
+
+输出 `访客`。成功查到资料且昵称为空时可以用默认值。如果连资料都没查到，要先处理查询失败。（需导入 `java.util.*`）
+
+**回到用户查询**　约定编号 1 能查到 Ada，编号 2 没有登记。
+
 查询用户可能找不到，这是正常业务结果；数据库无法连接则是失败。Optional 主要用于明确表达“可能存在一个非空结果”，不能把所有异常吞掉再返回 empty，否则调用方分不清不存在和读取失败。它是一个容器契约，不是替代全部 `null` 和错误处理的万能方案。
 
 ```java
@@ -27,13 +38,49 @@ public class OptionalLesson {
 
 ## of、ofNullable 与 get
 
+**小案例 · 可能为空的输入**　传入 null 会得到什么？
+
+```java snippet
+Optional<String> s = Optional.ofNullable(null);
+System.out.println(s.isPresent());
+```
+
+输出 `false`。ofNullable 把 null 变成空容器。用 of 接收 null 会抛异常，对空容器调用 get 也会抛异常。（需导入 `java.util.*`）
+
+**回到姓名字段**　确定用户 1 的名字为 Ada 时可用 of 包装，可空的查询结果用 ofNullable。
+
 `Optional.of(value)` 要求值非空；`ofNullable` 根据是否为空构造有值或空容器；`empty` 表达缺失。未检查直接 `get()` 仍可能抛异常，因此“换成 Optional”不自动消除错误。根据业务选择默认值、执行替代动作或抛出明确异常，比机械 `isPresent()` 后 `get()` 更能表达意图。
 
 ## map 与 flatMap
 
+**小案例 · 别把盒子套两层**　查到的号码已经放进 Optional 时，怎样直接取用？
+
+```java snippet
+Optional<String> tag = Optional.of("A");
+Function<String, Optional<Integer>> find = s -> Optional.of(7);
+System.out.println(tag.map(find) + " " + tag.flatMap(find));
+```
+
+输出 `Optional[Optional[7]] Optional[7]`。map 再包一层，flatMap 直接沿用查询返回的容器。（需导入 `java.util.*`、`java.util.function.*`）
+
+**回到用户资料**　user 是用户对象，如果它查询个人资料的方法本身返回 Optional，就让 flatMap 接住结果。
+
 若 `user.profile()` 本身就返回 `Optional<Profile>`，对一个 `Optional<User>` 使用 `map` 会得到嵌套容器。`flatMap` 接收返回 Optional 的转换并展开一层。先写出函数签名，再判断需要 map 还是 flatMap，不要凭感觉增删方法直到编译通过。
 
 ## 惰性求值与版本边界
+
+**小案例 · 备用名字用得上吗**　已经有昵称时，观察备用函数会被调用几次。
+
+```java snippet
+Supplier<String> backup = () -> { System.out.print("查"); return "乙"; };
+Optional<String> nick = Optional.of("甲");
+System.out.print(nick.orElse(backup.get()));
+System.out.print(nick.orElseGet(backup));
+```
+
+输出 `查甲甲`。orElse 的实参先求值，orElseGet 只在容器为空时执行备用函数。（需导入 `java.util.*`、`java.util.function.*`）
+
+**回到姓名查询**　编号 1 已有名字 Ada，生成临时名字还需要一次额外查询。
 
 `orElse(expensive())` 会在调用 `orElse` 前先计算参数，即使已有值；`orElseGet(() -> expensive())` 则把计算交给后续按需调用。区别是执行时机，不只是语法长短。
 
@@ -41,7 +88,7 @@ public class OptionalLesson {
 
 ### 示例 · 备用查询的调用时机
 
-在上例的类中、main 方法之外增加一个能打印日志的备用方法。然后在 main 里分别运行下面两种表达式。先用 id 为 1 的用户，再把它改成 2。
+在 OptionalLesson 中约定 `name(1)` 返回 `Optional.of("Ada")`，`name(2)` 返回 `Optional.empty()`。加上下面的备用方法，对两位用户分别尝试两种调用，观察是否打印 lookup。
 
 ```java
 static String makeFallback() {
@@ -63,7 +110,7 @@ static String makeFallback() {
 
 ## 自检与推演
 
-把上例 `orElseGet` 改为 `orElse(makeFallback())`，在 `makeFallback` 中输出日志，确认已有值时是否仍执行。再设计一个可能找不到资料、也可能连接失败的查询 API，分别说明用什么结果表达这两种情况。
+把 `name(1).orElseGet(OptionalLesson::makeFallback)` 中的备用调用改为 `orElse(makeFallback())`，在 `makeFallback` 中输出日志，确认已有值时是否仍执行。再设计一个可能找不到资料、也可能连接失败的查询 API，分别说明用什么结果表达这两种情况。
 
 ## 延伸核对
 

@@ -1,14 +1,36 @@
 # Queue 接口与 ArrayDeque
 
-收银员把三本书依次交给打包台。小票需要保留，打包台却希望每完成一本，就把这本从待办清单里拿掉。任务有先来后到的顺序，下一次只处理队首。这种按顺序等待处理的结构叫队列。
-
 ## 队首、队尾与先进先出
+
+**小案例 · 排队叫号**　1 号先到，2 号随后。
+
+```java snippet
+Queue<Integer> line = new ArrayDeque<>();
+line.offer(1); line.offer(2);
+System.out.println(line.poll() + " " + line.poll());
+```
+
+输出 `1 2`。这个队列从队尾接收、从队首取走，先到的先出。（需导入 `java.util.*`）
+
+**回到打包台**　收银员把三本书依次交给打包台。小票需要保留，打包台却希望每完成一本，就把这本从待办清单里拿掉。任务有先来后到的顺序，下一次只处理队首。这种按顺序等待处理的结构叫队列。
 
 先把 `A17`、`B04` 两本书排好。A17 在队首，B04 在队尾。再送来一本 A17，就排在 B04 后面。即使书号相同，也有两份打包任务。先进入的先取走，这种策略称为先进先出（FIFO）。
 
 `Queue` 约定了入队、查看和取出等操作，具体取出顺序由实现决定。本例用 `ArrayDeque`，它允许操作两端。将它当作普通 Queue 使用时，从尾部加入、从头部取走。若换成按优先级出队的 PriorityQueue，就不能按到达顺序推断队首。
 
 ## 查看与取出有什么区别
+
+**小案例 · 看一眼和拿走**　托盘里只有一块糖。
+
+```java snippet
+Queue<String> tray = new ArrayDeque<>();
+tray.offer("糖");
+System.out.println(tray.peek() + " " + tray.poll() + " " + tray.peek());
+```
+
+输出 `糖 糖 null`。peek 留下了糖，poll 才把糖拿走，最后看见空队列。（需导入 `java.util.*`）
+
+**回到待办清单**　打包员要先看队首书号，打包完成再移除，避免把尚未处理的书划掉。
 
 保存为 `Packing.java`，运行 `javac Packing.java` 和 `java Packing`。先观察同一本书为什么会被打印两次。
 

@@ -1,8 +1,17 @@
 # 文件 I/O 与资源关闭
 
-上节的价格来自数组。现在把小票的书名放进一个文件，要求只数非空行。程序需要打开文件、按指定编码把字节读成文本，并在完成或失败时关闭文件。先把这三步分开，再看它们如何放进同一段程序。
-
 ## 字节流、字符流与编码
+
+**小案例 · 一个字有几个字节**　用 UTF-8 编码“雨”。
+
+```java snippet
+byte[] bytes = "雨".getBytes("UTF-8");
+System.out.println(bytes.length + " " + new String(bytes, "UTF-8"));
+```
+
+输出 `3 雨`。这个字编码后有三个字节，用相同的编码解读又得到一个汉字。
+
+**回到书名文件**　把小票的书名放进一个文件，要求只数非空行。程序需要打开文件、按指定编码把字节读成文本，并在完成或失败时关闭文件。先把这三步分开，再看它们如何放进同一段程序。
 
 字节流处理原始字节；字符流按指定字符编码把字节与文本转换。相同字节用错误编码解码会乱码。网络和磁盘实际传递的是字节，“发送字符串”必须约定编码和消息边界。缓冲区通过批量读写减少调用开销，`flush` 把应用缓冲内容推向下一层，并不在所有 API 中等同于物理落盘。
 
@@ -10,9 +19,24 @@
 
 ## 文件路径与缓冲读取
 
+**小案例 · 从哪里找文件**　假设进程工作目录为 `/tmp/demo`。相对路径 `notes.txt` 指向 `/tmp/demo/notes.txt`。换到 `/tmp` 启动，找的就是 `/tmp/notes.txt`，即使程序本身没动。
+
+**回到读取书名**　先定位保存书名的 notes.txt，再用缓冲读取器逐行取文字。
+
 `Paths.get("notes.txt")` 表示一个相对路径，从运行程序的工作目录寻找文件。`Files.newBufferedReader` 打开文件，将解码后的字符缓存在读取器里。`readLine()` 每次交给我们一行，不包含末尾换行符。读空行得到空字符串，读到文件末尾得到 null。
 
 ## 逐行读取与文件末尾
+
+**小案例 · 空行算读完了吗**　一行空白后面还有一个字。
+
+```java snippet
+BufferedReader in = new BufferedReader(new StringReader("\n风"));
+System.out.println(in.readLine().isEmpty() + " " + in.readLine() + " " + in.readLine());
+```
+
+输出 `true 风 null`。空行读到空串，读完最后一行后才会得到 null。（需导入 `java.io.*`）
+
+**回到统计**　文件有“空岛”、空行、“海边”三行，应计两本。
 
 约定文件用 UTF-8 编码，每个非空行记一个书名，空行只分组。用文本编辑器建一个 `notes.txt`，第一行“空岛”，第二行留空，第三行“海边”。将下面的类放到同目录下的 `ImportNotes.java`，用 `javac -encoding UTF-8 ImportNotes.java` 编译，再用 `java ImportNotes` 运行。本例用 Java 8 已有的 `Paths.get`。
 
@@ -43,6 +67,19 @@ public class ImportNotes {
 第一次读取得到“空岛”。这两个字的 UTF-8 编码共六个字节，读取器按编码把它们还原成字符，再把行末的换行符去掉。第二次读，两个换行之间没有内容，所以得到长度为零的字符串。它仍是一个字符串，能通过 `!= null`，随后 `continue` 跳回循环条件。第三次计入 Bo，第四次已经无字可读，得到 `null`。即使最后一行末尾没写换行，“海边”也会被计入。离开 try 时关闭文件，最后输出 2。
 
 ## try-with-resources 自动关闭文件
+
+**小案例 · 走到出口自动关门**　只做一个会在关闭时打印文字的资源。
+
+```java snippet
+class Door implements AutoCloseable {
+    public void close() { System.out.print("关"); }
+}
+try (Door d = new Door()) { System.out.print("开"); }
+```
+
+输出 `开关`。退出 try 时会自动调用 close。即使处理过程中抛出异常，也会尝试关闭。
+
+**回到文件**　给定路径 `Paths.get("notes.txt")` 和编码 `StandardCharsets.UTF_8`，用 `Files.newBufferedReader` 打开书名文件，把读取器放入 try 的小括号，逐行统计后就可离开作用域。
 
 放在 try 后面小括号中的读取器是需要关闭的资源。创建成功后，无论正常结束、提前返回，还是读取过程中抛出异常，离开这个作用域都会尝试调用 `close()`。文件句柄由操作系统管理，不能只等垃圾回收。`IOException` 是受检异常，这里由 catch 接住。
 

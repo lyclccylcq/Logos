@@ -1,12 +1,16 @@
 # 基础教程
 
-Logos 的 99 节原创课按 17 个领域、54 个章节组织，约 18.5 万个 Markdown 字符，含 316 条术语解释。可以从目录直接选知识点，也可以在学习计划中勾选「只学基础教程」，按前置关系学习。阅读原始资料请切换到「手册精读」「技术文章」或「延伸阅读」，成组的问答放在「面试题库」。
+Logos 的 99 节原创课按 17 个领域、54 个章节组织，约 23.5 万个 Markdown 字符，含 316 条术语解释。可以从目录直接选知识点，也可以在学习计划中勾选「只学基础教程」，按前置关系学习。阅读原始资料请切换到「手册精读」「技术文章」或「延伸阅读」，成组的问答放在「面试题库」。
 
 ## 怎样读一个章节
 
+从小节标题开始读就可以。比如 [String 与 StringBuilder](java-text.md) 先用名字两侧的空格解释 `trim()`，用“早安”演示 `append()`，再用路线记录演示 `toString()`。读懂这三段后，再把它们用到一张小票。完整程序在课末自检之前。
+
+Java 短代码可以分别放进 `public static void main(String[] args) throws Exception` 的方法体。若结果后标有需导入的包，在类声明前添加相应的 import 语句，例如 `import java.util.*;`。完整程序按课文给出的文件名独立运行。
+
 以 Java 的[集合框架概览](java-collections.md)为例。书店每扫描一本书，就要多存一个书号。先试着把三个书号装进长度为 2 的数组，看看问题出在哪里，再学习列表如何追加记录。接下来根据要保留的信息分别学 List、Set 和 Map，随后练习排队和遍历。对象怎样判等、怎样定位键，放在学完基本操作后的[集合实现原理](java-hash.md)中。
 
-Java 共 14 章、31 节。选题参考[菜鸟教程的 Java 目录](https://www.runoob.com/java/java-tutorial.html)，例子和推演由 Logos 编写。安装 JDK 后运行 `node --test tests/foundation-examples.test.mjs tests/linked-library.test.mjs`，从课文提取 26 个入门程序和 5 个 Java 8 示例，按 Java 8 编译并核对输出。其他示例中使用较新 API 的地方按课文说明选择 JDK。
+Java 共 14 章、31 节。选题参考[菜鸟教程的 Java 目录](https://www.runoob.com/java/java-tutorial.html)，例子和推演由 Logos 编写。安装 JDK 后运行 `node --test tests/foundation-examples.test.mjs tests/linked-library.test.mjs`，从课文提取并核对每个 Java 小案例的输出，再将 26 个入门程序和 5 个 Java 8 示例按 Java 8 编译并核对输出。其他示例中使用较新 API 的地方按课文说明选择 JDK。
 
 ## 按知识点阅读
 
@@ -69,7 +73,8 @@ Java 共 14 章、31 节。选题参考[菜鸟教程的 Java 目录](https://www
 
 ## 新增与修订
 
-- 每课用一份 Markdown 讲清一个主题。标题写知识点，例子放在它解释的概念下面，给出起点、逐步变化与结果，说明简化条件和版本边界。自检给出能核对的答案。文末链接供进一步核对。
+- 每课用一份 Markdown 讲清一个主题。每个讲解小节以“**小案例 · 具体问题**”开头，先写清输入、操作、可观察结果和原因。一个标题涉及多种独立操作时，分别举例。用“**回到具体场景**”接续，补全当前步骤的变量、输入和条件，再解释它们在综合案例中的作用。检查时从小节标题直接读，确保不用回翻上文寻找变量或数值。
+- Java 短代码的围栏写 `java snippet`，紧跟“输出 `结果`。”及原因。每段独立编译，附上需要导入的包。完整程序的围栏仍用 `java`。说明简化条件和版本边界。自检给出能核对的答案。文末链接供进一步核对。
 - [课程索引](index.mjs)维护领域、阶段、前置课程及术语解释，[章节表](../reading-library/chapters.mjs)按文件名指定章节，[随课例题](examples.mjs)按同一文件名查找。[服务端](../../server/foundations.mjs)读取正文并计算校验值。笔记与进度依赖稳定的课程 ID。
 - 基础包和 Android 路径的 81 个阶段里，61 个阶段首次引入基础课，其余 20 个阶段引用前课。复习链接不重复计入课程或计划。原有路径见[基础包审计](../reading-library/audit/2026-12-09-foundation-gaps.md)与 [Android 选源记录](../reading-library/audit/2026-12-16-android.md)。
-- 70 节手册有单独的[配套示例](handbook-guides.mjs)，按来源和起始块关联，排在手册原文之后。更换资料包时需复核起始块、课程跳转和例题顺序。原始资料按[资料库保留规则](../reading-library/README.md)独立保存。
+- 70 节手册有单独的[配套示例](handbook-guides.mjs)，按来源和起始块关联，单节阅读时排在手册原文之前，整篇模式保留原文。更换资料包时需复核起始块、课程跳转和例题顺序。原始资料按[资料库保留规则](../reading-library/README.md)独立保存。

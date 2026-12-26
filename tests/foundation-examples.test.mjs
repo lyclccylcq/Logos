@@ -117,3 +117,126 @@ test("single-head attention example masks the future and matches the hand calcul
   ]);
   assert.deepEqual(lines, ["2.0", "3.076", "3.491", "3.076"]);
 });
+
+test("every teaching section starts with an independent case before applying it", () => {
+  let sections = 0,
+    count = 0;
+  for (const { id } of foundationMetadata) {
+    const { markdown } = foundationDocument(id);
+    const [, ...parts] = markdown.split("## 自检与推演")[0].split(/^## /m);
+    assert.ok(parts.length, id);
+    for (const part of parts) {
+      const [title, ...lines] = part.split("\n");
+      const context = id + " / " + title;
+      const text = lines.join("\n").trim();
+      const bridge = text.search(/^\*\*回到.+?\*\*/m);
+      assert.ok(bridge > 0, context);
+      const cases = text.slice(0, bridge);
+      assert.match(cases, /^\*\*小案例 · /, context);
+      assert.doesNotMatch(
+        cases,
+        /上例|上一[节课]|回看前文|如上所示|第一课算过/,
+        context,
+      );
+      assert.doesNotMatch(text.slice(bridge), /^\*\*小案例 · /m, context);
+      count += cases.match(/^\*\*小案例 · /gm).length;
+      sections++;
+    }
+  }
+  assert.ok(sections >= 295 && count >= sections);
+});
+
+test("string operations are shown separately before the receipt program", () => {
+  const { markdown } = foundationDocument("read-foundation-java-text");
+  const local = markdown
+    .split("## String 的不可变性与 StringBuilder")[1]
+    .split("## 逐行读取")[0];
+  const cases = local.split("**回到小票**")[0].split("**小案例 · ").slice(1);
+  assert.equal(cases.length, 3);
+  assert.match(
+    cases[0],
+    /name\.trim\(\);[\s\S]*输出 `\[ 小林 \]`[\s\S]*输出 `\[小林\]`/,
+  );
+  assert.match(cases[1], /word\.append[\s\S]*输出 `早安`/);
+  assert.match(cases[2], /route\.toString[\s\S]*输出 `A AB`/);
+  assert.ok(markdown.indexOf(local) < markdown.indexOf("public class Labels"));
+});
+
+test("Java fragments compile in isolation and print their documented results", (t) => {
+  const version = spawnSync("javac", ["-version"], { encoding: "utf8" });
+  if (version.status !== 0) return t.skip("javac unavailable");
+  const dir = mkdtempSync(join(tmpdir(), "logos-snippets-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const checks = [];
+  for (const { id, subjectId } of foundationMetadata) {
+    const { markdown } = foundationDocument(id);
+    const snippets = [
+      ...markdown.matchAll(/^```java snippet\n([\s\S]+?)\n```\n\n([^\n]+)/gm),
+    ];
+    assert.equal(
+      snippets.length,
+      markdown.match(/^```java snippet/gm)?.length ?? 0,
+      id,
+    );
+    if (subjectId === "java") assert.ok(snippets.length, id);
+    for (const [, source, line] of snippets) {
+      const expected = line.match(/^输出 `([^`\n]+)`。/);
+      assert.ok(expected, id + "\n" + source);
+      const imports = Array.from(
+        line.matchAll(/`(java\.[a-z.]+\.\*)`/g),
+        ([, name]) => "import " + name + ";",
+      );
+      const name = "Example" + checks.length;
+      writeFileSync(
+        join(dir, name + ".java"),
+        [
+          ...imports,
+          "class " + name + " {",
+          "public static void main(String[] args) throws Exception {",
+          source,
+          "}}",
+        ].join("\n"),
+      );
+      checks.push({ name, expected: expected[1], id, source });
+    }
+  }
+  // One javac and JVM invocation, with separate scopes and imports per example.
+  writeFileSync(
+    join(dir, "Samples.java"),
+    [
+      "public class Samples {",
+      "public static void main(String[] args) throws Exception {",
+      ...checks.map(
+        ({ name }) => name + '.main(args); System.out.println("\\n---");',
+      ),
+      "}}",
+    ].join("\n"),
+  );
+  const flags = /javac 1\.8/.test(version.stdout + version.stderr)
+    ? ["-source", "8", "-target", "8"]
+    : ["--release", "8"];
+  run(
+    "javac",
+    [
+      ...flags,
+      "-encoding",
+      "UTF-8",
+      "Samples.java",
+      ...checks.map(({ name }) => name + ".java"),
+    ],
+    dir,
+  );
+  const output = run(
+    "java",
+    ["-Dfile.encoding=UTF-8", "-cp", dir, "Samples"],
+    dir,
+  )
+    .join("\n")
+    .split(/\n---(?:\n|$)/);
+  assert.equal(output.pop(), "");
+  assert.equal(output.length, checks.length);
+  checks.forEach(({ expected, id, source }, i) =>
+    assert.equal(output[i].replace(/\n$/, ""), expected, id + "\n" + source),
+  );
+  t.diagnostic(checks.length + " independent Java examples");
+});

@@ -1,0 +1,25 @@
+// Shared by the reader and offline tutor. Leave archived source text untouched.
+// The single-question reader already shows the question as its page title.
+// Keep the document heading and numbered questions in full-article mode.
+export function sectionMarkdown(part, fullSource = false) {
+  if (!fullSource && part.kind === "handbook" && part.guide) {
+    const { title, body, foundationId } = part.guide;
+    return [
+      "## 配套示例 · " + title,
+      body,
+      "[继续阅读相关基础课](#/library/" + foundationId + ")",
+      "---",
+      "## 手册原文",
+      part.markdown,
+    ].join("\n\n");
+  }
+  if (!fullSource && part.kind === "foundation") {
+    const first = part.markdown.match(/^# (.+)\r?\n\s*/);
+    if (first && first[1] === part.title)
+      return part.markdown.slice(first[0].length);
+  }
+  if (!fullSource && part.kind === "handbook-question")
+    return part.markdown.replace(/^#{2,5} [^\n]+\r?\n\r?\n/, "");
+  if (fullSource || part.kind !== "interview") return part.markdown;
+  return part.markdown.replace(/^(?:# .+\r?\n\r?\n)?## \d+\. .+\r?\n\r?\n/, "");
+}
