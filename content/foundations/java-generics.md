@@ -1,14 +1,36 @@
 # 泛型、装箱与通配符
 
-收银员把书名和实付金额分别交给两段统计程序。一段取出最后一本书的名字，另一段取出最后一笔金额。取最后一项的下标算法完全相同，返回的类型却不同。我们能否只写一次，又保留编译器检查结果类型的能力？
-
 ## 类型检查与强制转换
+
+**小案例 · 只收文字的盒子**　取出来可以直接调用字符串方法吗？
+
+```java snippet
+List<String> labels = new ArrayList<>();
+labels.add("南门");
+System.out.println(labels.get(0).length());
+```
+
+输出 `2`。类型参数 String 已经说明元素类型，写入整数会在编译时被拦住。（需导入 `java.util.*`）
+
+**回到两份统计**　收银员把书名和实付金额分别交给两段统计程序。一段取出最后一本书的名字，另一段取出最后一笔金额。取最后一项的下标算法完全相同，返回的类型却不同。我们能否只写一次，又保留编译器检查结果类型的能力？
 
 如果用 `List<Object>` 存所有内容，允许同时放进 `"空岛"` 和 `1200`。从中取出一项，编译器只能保证它是一个对象引用。若你断言 `String name = (String) list.get(1);`，在第 1 号位置实际放的是整数包装对象时就会抛出 ClassCastException。程序直到读到这里才发现某一步放错了类型。
 
 把声明改成 `List<String>`。尖括号约定元素应当是 String。现在误写 `titles.add(1200)` 在编译阶段就会被拒绝，读出来可以直接交给 String 变量。不过空列表、下标越界、允许放入的 null 仍然要按运行时规则处理。类型检查能解决的是一类特定错误。
 
 ## 泛型方法与装箱
+
+**小案例 · 整数进出容器**　同一个泛型方法能把文字或数字装成单元素列表。
+
+```java snippet
+List<Integer> one = Collections.singletonList(6);
+int n = one.get(0);
+System.out.println(n + 1);
+```
+
+输出 `7`。6 存入时装箱成 Integer，取给 int 时拆箱，随后才能做普通整数加法。（需导入 `java.util.*`）
+
+**回到最后一项**　书名用 List<String>，金额用 List<Integer>。两个列表都要取最后一项，返回类型跟着元素类型走。
 
 在 `Shelf.java` 中写下面的程序，使用 `javac -encoding UTF-8 Shelf.java` 和 `java Shelf`。import 导入包中的类型名。List 是接口，ArrayList 是一种具体实现，右边的空尖括号让编译器从左边推断元素类型。
 
@@ -52,9 +74,23 @@ public class Shelf {
 
 ## 通配符的读写限制
 
+**小案例 · 只读出一种保证**　不知道列表具体装了哪种数，能安全读到什么？
+
+```java snippet
+List<? extends Number> xs = Arrays.asList(3, 5);
+Number n = xs.get(0);
+List<? super Integer> ys = new ArrayList<Number>();
+ys.add(4);
+System.out.println(n + " " + ys.get(0));
+```
+
+输出 `3 4`。extends 保证读出的值可当 Number。super 保证能写 Integer，读时只保证 Object。（需导入 `java.util.*`）
+
+**回到金额汇总**　统计程序希望从多种数值列表取金额，也可能要把整数结果写到另一个列表。
+
 Integer 是 Number 的子类。假如 `List<Number> numbers = paid;` 也能成立，那么经由 numbers 可以加入小数 1.5。回到 paid 的调用者仍以为每一项都能当成 Integer 取出，两份承诺冲突了。编译器因此不会让这个赋值通过。
 
-上面的 sum 只需要把元素当 Number 读，`? extends Number` 表示列表实际存储的是某一种未知的 Number 子类型。传整数列表或长整数列表都能读。反过来，不能随手加一个 Integer，因为这份列表可能专门存 Long。本例的 longValue 面向整数分，若传来带小数的金额会丢掉小数部分，需要另定精度规则。
+`sum(List<? extends Number> amounts)` 只需要把元素当 Number 读，`? extends Number` 表示列表实际存储的是某一种未知的 Number 子类型。传整数列表或长整数列表都能读。反过来，不能随手加一个 Integer，因为这份列表可能专门存 Long。本例的 longValue 面向整数分，若传来带小数的金额会丢掉小数部分，需要另定精度规则。
 
 若目标是把整数写入一个能接收它的列表，可以用 `List<? super Integer>`。其中有可能本来就放了别的对象，读取时只能依赖 Object。判断要用哪个方向时，先写明这个方法要从容器拿什么、向容器放什么。
 

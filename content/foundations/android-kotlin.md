@@ -1,8 +1,10 @@
 # Kotlin 空安全与数据复制
 
-接下来会反复看到这样的界面逻辑。仓库给出一批笔记，用户输入查询词，程序算出新列表。理想情况下，相同输入得到相同结果，旧列表不被改动，界面才有可靠的新旧值可以比较。
-
 ## 类型与空值处理
+
+**小案例 · 名字没填怎么办**　在 Kotlin 中写 `val raw: String? = null`，再算 `raw?.trim() ?: "匿名"`，结果是“匿名”。若改成 `" 小明 "`，结果是“小明”。若传入三个空格则得到空串，因为去空格后的结果仍然存在。
+
+**回到笔记搜索**　接下来会反复看到这样的界面逻辑。仓库给出一批笔记，用户输入查询词，程序算出新列表。理想情况下，相同输入得到相同结果，旧列表不被改动，界面才有可靠的新旧值可以比较。
 
 `String` 表示一段文本。`String?` 还允许没有值，也就是 `null`。`raw?.trim()` 表示只有存在文本时才去除两端空白，结果仍可能为空值。`?:` 在左边为 null 时才求右边的值。空字符串 `""` 已经是一个存在的字符串，它和 null 不同。`!!` 会把“我保证存在”变成运行时检查，猜错时抛出异常。
 
@@ -42,21 +44,29 @@ fun main() {
 
 ## 浅复制与不可变快照
 
-`data class` 自动生成基于主构造参数的相等比较和 `copy` 等操作。copy 默认是浅复制。示例主动用 `+` 产生了一个新列表。若改为两个 Note 共用同一个 MutableList，并在外部修改该列表，旧记录看到的内容也会改变。即便字段类型写成只读的 List，持有可变引用的其他代码仍然可以修改它。
+**小案例 · 复制箱子还是内容**　`val a = mutableListOf("红")`，然后 `val b = a.toList()`。执行 `a.add("蓝")`，b 仍只有“红”。若改成 `val b = a`，b 也会多出“蓝”。这次复制分开的是列表结构。
+
+**回到笔记标签**　一条笔记里含有列表字段，新旧两份界面状态要能各自展示修改前后的标签。
+
+`data class` 自动生成基于主构造参数的相等比较和 `copy` 等操作。copy 默认是浅复制。用 `old.tags + "saved"` 添加标签会产生新列表。若改为两个 Note 共用同一个 MutableList，并在外部修改该列表，旧记录看到的内容也会改变。即便字段类型写成只读的 List，持有可变引用的其他代码仍然可以修改它。
 
 ### 示例 · 共享同一份标签列表
 
-把下一段放到上例 main 的末尾。笔记类的 tags 声明为只读列表，调用方不能通过 tags 直接添加标签。我们故意留一个可写入口，观察历史记录为什么会变。
+可以用下面的独立程序检查复制前后的标签。笔记类的 tags 声明为只读列表，调用方不能通过 tags 直接添加标签。我们故意留一个可写入口，观察历史记录为什么会变。
 
 ```kotlin
-val labels = mutableListOf("draft")
-val old = Note(7, "Android", labels)
-val renamed = old.copy(title = "Android 入门")
-val snapshot = old.copy(tags = old.tags.toList())
-labels.add("saved")
-println(old.tags)
-println(renamed.tags)
-println(snapshot.tags)
+data class Note(val id: Int, val title: String, val tags: List<String>)
+
+fun main() {
+    val labels = mutableListOf("draft")
+    val old = Note(7, "Android", labels)
+    val renamed = old.copy(title = "Android 入门")
+    val snapshot = old.copy(tags = old.tags.toList())
+    labels.add("saved")
+    println(old.tags)
+    println(renamed.tags)
+    println(snapshot.tags)
+}
 ```
 
 先画图。创建 old 时，labels 与 old.tags 都连到同一份列表 L。copy 只改标题时，构造新对象用的仍是旧 tags，renamed 的箭头也连到 L。第三次复制明确取出当时的元素另存一份，snapshot 只有 draft。最后从 labels 这个入口追加 saved，所以前两行都会打印 `[draft, saved]`，第三行只打印 `[draft]`。

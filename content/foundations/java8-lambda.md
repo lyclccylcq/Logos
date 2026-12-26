@@ -2,6 +2,19 @@
 
 ## 函数式接口与匿名类
 
+**小案例 · 把动作交给按钮**　定义时只写按下后做什么，调用时才响。
+
+```java snippet
+Runnable bell = new Runnable() {
+    public void run() { System.out.print("叮"); }
+};
+bell.run();
+```
+
+输出 `叮`。匿名类临时实现了 Runnable，调用者只依赖它的 run 方法。
+
+**回到筛选器**　输入 1 到 5，计数程序只需要一条能判断某个数是否入选的规则。
+
 一个筛选函数可以固定遍历过程，却把“什么算符合条件”作为参数。Java 用接口表达这份可调用契约，Lambda 提供实现。它不是随意放在任何位置的独立函数值，编译器需要通过目标函数式接口判断参数与返回值类型。
 
 下面代码可保存为 `LambdaLesson.java`，在 JDK 8 或更新版本编译运行。先预测每行输出，再执行 `javac LambdaLesson.java` 与 `java LambdaLesson`。
@@ -51,17 +64,52 @@ public class LambdaLesson {
 
 ## Lambda 语法与目标类型
 
+**小案例 · 同一句话怎么调用**　同一个“加一”表达式可以交给两个接口。
+
+```java snippet
+IntUnaryOperator a = n -> n + 1;
+Function<Integer, Integer> b = n -> n + 1;
+System.out.println(a.applyAsInt(2) + " " + b.apply(2));
+```
+
+输出 `3 3`。赋值左侧提供目标类型，决定参数、返回类型和调用的方法名。（需导入 `java.util.function.*`）
+
+**回到偶数筛选**　`Predicate<Integer> even = n -> n % 2 == 0;` 接受整数，返回布尔值。
+
 `n -> n % 2 == 0` 左边是参数，右边是返回表达式。多条语句要使用语句块；需要返回值时写 `return`。例如 `(a, b) -> { int sum = a + b; return sum; }`。参数类型通常可由目标接口推断，但重载和类型信息不足时，可能需要明确类型或中间变量。
 
 函数式接口只有一个抽象方法，`default` 与静态方法不计入这一数量；与 `Object` 公共方法相对应的方法还要按规范判断。`@FunctionalInterface` 帮助编译器核对设计意图，不是让任意多方法接口变成函数式接口的魔法开关。
 
 ## 局部变量捕获
 
+**小案例 · 及格线从哪里来**　判断 72 分能否通过时用到两个值。
+
+```java snippet
+int pass = 60;
+IntPredicate ok = score -> score >= pass;
+System.out.println(ok.test(72));
+```
+
+输出 `true`。score 在调用时传入，pass 来自外层局部变量。在外层重新赋值 pass 就无法编译。（需导入 `java.util.function.*`）
+
+**回到筛选门槛**　从 1 到 5 中选出大于 3 的数，可把 3 提取成局部变量 `int limit = 3;`，再写 `n -> n > limit`。
+
 Lambda 可以读取有效 final 的局部变量，含义是它没有被再次赋值。被捕获的是引用时，引用不能重新赋值不等于对象内部不可变。向外部 `ArrayList` 添加元素仍然是副作用，并行执行时需要另外处理同步与结果汇集。
 
 `this` 的含义也不同：Lambda 中的 `this` 来自外围上下文，而匿名类有自己的实例 `this`。把匿名类机械替换成 Lambda 前，应检查行为和作用域是否真的相同。
 
 ## 方法引用
+
+**小案例 · 直接借用现成方法**　数一数地名有多长。
+
+```java snippet
+Function<String, Integer> size = String::length;
+System.out.println(size.apply("杭州"));
+```
+
+输出 `2`。传入的字符串就是方法接收者，相当于写 `s -> s.length()`。（需导入 `java.util.function.*`）
+
+**回到计数**　若有静态方法 `Rules.isEven(int n)` 可以判断偶数，向计数函数传入 `Rules::isEven` 就能复用它。
 
 当 Lambda 只是调用某个已有方法时，可考虑方法引用：`Integer::parseInt` 可对应接收字符串并返回整数的函数，`System.out::println` 可对应输出一个参数的消费者，`ArrayList::new` 可对应构造器调用。仍需要先知道目标接口签名，不能只根据双冒号猜参数数量。
 

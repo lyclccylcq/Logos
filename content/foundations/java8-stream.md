@@ -2,6 +2,20 @@
 
 ## 数据源与操作链
 
+**小案例 · 只给偶数加一**　让每个元素依次经过筛选和变换。
+
+```java snippet
+List<Integer> out = Stream.of(1, 2, 4)
+    .filter(n -> n % 2 == 0)
+    .map(n -> n + 1)
+    .collect(Collectors.toList());
+System.out.println(out);
+```
+
+输出 `[3, 5]`。1 被过滤掉，2 和 4 各加 1，collect 把结果装进新列表。（需导入 `java.util.*`、`java.util.stream.*`）
+
+**回到按需读取**　给定 1 到 5，记录每次筛选与转换的输入，观察提前取得足够结果时会在哪里停下。
+
 集合保存可访问的元素，Stream 描述如何从数据源产生结果。你可以把它想成逐个元素经过一组处理器：筛选、转换、去重、排序、归约。部分操作是有状态的，不能把所有流水线都理解成完全相同的逐元素无缓冲执行。
 
 ```java
@@ -32,6 +46,20 @@ public class StreamLesson {
 
 ## 惰性求值与一次消费
 
+**小案例 · 什么时候开始干活**　先保存操作链，稍后才请求第一个结果。
+
+```java snippet
+Stream<Integer> s = Stream.of(2, 4).filter(n -> {
+    System.out.print(n); return true;
+});
+System.out.print("开始");
+s.findFirst();
+```
+
+输出 `开始2`。filter 在终止操作开始后才执行。找到 2 即可停下，不能再拿同一个流跑第二次。（需导入 `java.util.stream.*`）
+
+**回到计数日志**　输入 1 到 5，若只要首个偶数乘 10，读到 2 就能得到 20。把上限设为两个，则需要读到 4。
+
 `filter`、`map` 等中间操作建立计算描述，`collect`、`count`、`forEach`、匹配等终止操作触发计算。流完成终止操作后，不能再把同一个流当作可重复读的集合。要重新计算，应从数据源建立新的流，或在需要时显式保存结果。
 
 调试输出也要谨慎：Stream 实现可以在不影响结果的前提下省略一些计算，因此不能依赖中间操作中的副作用作为业务协议。上面的日志是教学观察，不是审计或消息发送方案。
@@ -52,6 +80,17 @@ public class StreamLesson {
 最后一行看见 40 时不能立刻交出去，因为后面可能还有更小的数。一般的排序需要先收齐上游输出。若把 limit 移到排序之前，它只会给一个数排序。需求若是“第一条合格记录”，遇到 4 就足够。需求若是“最小的一条”，还可以直接用 `min` 逐项比较当前最小值，省去对所有结果排序的成本。
 
 ## map、flatMap 与排序
+
+**小案例 · 拆开两袋号码**　把袋子里的号码拿出来，再排大小。
+
+```java snippet
+Stream.of(Arrays.asList(3, 1), Arrays.asList(2))
+    .flatMap(List::stream).sorted().forEach(System.out::print);
+```
+
+输出 `123`。flatMap 把两个子流接成一个数字流。单用 map 只会得到两个流，无法直接按三个号码排序。（需导入 `java.util.*`、`java.util.stream.*`）
+
+**回到课程标签**　每门课对应一组标签，需要先把各组展开才能跨课程去重。
 
 `map` 为每个元素产生一个结果；`flatMap` 把每个元素产生的流展开到同一层。课程对应多个标签时，`map` 会得到多个标签集合，`flatMap` 则得到标签序列。`distinct` 根据相等语义去重，`sorted` 要为有序输出保存或处理足够数据；它们与简单无状态映射的成本不同。
 

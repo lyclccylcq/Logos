@@ -1,8 +1,18 @@
 # 条件语句 if、else 与 switch
 
-布尔表达式只能告诉我们折扣条件是否成立。现在要把这次判断变成一个实际结果。定价 1200 分的书，符合条件收 600 分，其余情况收 1200 分。一次扫码只应该选中一个价格。
-
 ## if 和 else 怎样选择语句
+
+**小案例 · 要不要带伞**　气象台报雨时只走一条分支。
+
+```java snippet
+boolean rain = true;
+if (rain) System.out.println("带伞");
+else System.out.println("不用带伞");
+```
+
+输出 `带伞`。条件为真，else 后的语句会跳过。
+
+**回到结账**　布尔表达式只能告诉我们折扣条件是否成立。现在要把这次判断变成一个实际结果。定价 1200 分的书，符合条件收 600 分，其余情况收 1200 分。一次扫码只应该选中一个价格。
 
 `if` 后面的圆括号里写布尔表达式。结果为真，执行第一对花括号中的语句。结果为假，若有 `else` 就执行它对应的语句。两条路径走完后都会回到整个条件语句之后，下面的打印代码只要写一次。
 
@@ -29,9 +39,21 @@ public class OneBook {
 
 ## 多个条件同时成立时怎么办
 
-规定赠书免费，会员折扣排在赠书之后。把上面的 if 到 else 替换成下面这段，并在前面加上 `boolean gift = true;`。
+**小案例 · 同时够两档分数**　95 分同时满足两个门槛，最终拿哪一档？
+
+```java snippet
+int score = 95;
+if (score >= 90) System.out.println("金");
+else if (score >= 80) System.out.println("银");
+```
+
+输出 `金`。命中第一档后就不再检查下一档。把 80 分放在前面会提前选中银奖。
+
+**回到赠书**　一本原价 1200 分的书既是赠品又符合会员半价，免费规则应该先命中。
 
 ```java
+int price = 1200, i = 3, due;
+boolean gift = true, member = true;
 if (gift) {
     due = 0;
 } else if (member && i % 3 == 0) {
@@ -45,9 +67,23 @@ if (gift) {
 
 ## 用 switch 匹配固定选项
 
-当收银员已经选好标签，只需按同一个值匹配若干固定选项，可以用 switch。下面是 Java 8 的写法，放到第一个程序中替换原有 if 和 else。
+**小案例 · 按键选饮料**　按 2 号键为什么只出茶？
+
+```java snippet
+int key = 2;
+switch (key) {
+    case 1: System.out.print("水"); break;
+    case 2: System.out.print("茶"); break;
+    default: System.out.print("无效");
+}
+```
+
+输出 `茶`。找到匹配值后开始执行，break 让程序离开 switch，避免接着执行 default。
+
+**回到价签**　收银员在原价、半价、赠书中选一个标签，程序据此决定应付金额。
 
 ```java
+int price = 1200, due;
 String tag = "HALF";
 switch (tag) {
     case "FREE": due = 0; break;

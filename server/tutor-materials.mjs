@@ -1,10 +1,11 @@
+import { sectionMarkdown } from "../shared/section-markdown.mjs";
 import { relatedReading } from "../shared/reading-entry.mjs";
 
 export const teachingDepths = {
   simple: {
     title: "概念入门",
     instruction:
-      "面向第一次接触此主题的人。先解释全部前置术语，用可逐步推演的小例子和反例，最后给自检。不要用缩写互相解释。",
+      "先读每个知识点的小案例，试着预测结果，再回到完整场景检查原因。",
   },
   standard: {
     title: "原理与机制",
@@ -42,7 +43,7 @@ export function offlineTeaching({
     available
       .map(
         (item) =>
-          `### ${item.title}\n\n${item.markdown}\n\n[在阅读器中打开完整本节](#/library/${item.id})\n\n` +
+          `### ${item.title}\n\n${item.kind === "handbook" ? sectionMarkdown(item) : item.markdown}\n\n[在阅读器中打开完整本节](#/library/${item.id})\n\n` +
           (item.notes || [])
             .map(
               (note) =>

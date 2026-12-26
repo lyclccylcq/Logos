@@ -1,14 +1,37 @@
 # Map 接口与 HashMap
 
-扫描了 A17、B04、A17，一共三本书。上节用 Set 知道有两种书号。现在顾客撤销最后一本 A17，收银机还得知道柜台上剩几本 A17。给每种书号配一个可以更新的数字，就能把这个问题算清楚。
-
 ## 键、值和映射
+
+**小案例 · 衣柜钥匙**　用号码 8 一步找到衣服的颜色。
+
+```java snippet
+Map<Integer, String> coats = new HashMap<>();
+coats.put(8, "蓝");
+System.out.println(coats.get(8));
+```
+
+输出 `蓝`。8 是键，蓝是这个键对应的值。（需导入 `java.util.*`）
+
+**回到册数**　扫描了 A17、B04、A17，一共三本书。用 Set 去重后可知有两种书号。现在顾客撤销最后一本 A17，收银机还得知道柜台上剩几本 A17。给每种书号配一个可以更新的数字，就能把这个问题算清楚。
 
 `Map<K, V>` 记录从键到值的对应关系。本例用 `Map<String, Integer>`。键是不会重复出现的书号，值是该书号的册数。两个不同的书号完全可以各有一册。`Integer` 是整数对应的包装类，作为类型参数可以写在尖括号里。我们约定只保存正整数，卖完或撤销到零时移除这个键。
 
 先看三个基本操作。`put("A17", 1)` 写入一对记录。再执行 `put("A17", 2)`，同一个键对应的值被替换。此时 `get("A17")` 读到 2，`size()` 仍是 1，因为只记录了一种书号。
 
 ## 先查旧值，再写新值
+
+**小案例 · 给一组加分**　第一次加分时表中还没有组名。
+
+```java snippet
+Map<String, Integer> score = new HashMap<>();
+score.put("甲", score.getOrDefault("甲", 0) + 2);
+score.put("甲", score.get("甲") + 3);
+System.out.println(score.get("甲"));
+```
+
+输出 `5`。缺省从零起步，再把 2 更新成 5，同一个键只保留最新的值。（需导入 `java.util.*`）
+
+**回到扫码**　输入依次是 A17、B04、A17。每次读出这个书号已有的数量再加一。
 
 保存为 `Copies.java`，运行 `javac Copies.java` 和 `java Copies`。把循环中的每一步对照下面的表格。这里使用 HashMap 来实现 Map，整个程序只按书号查询。
 
@@ -45,9 +68,23 @@ public class Copies {
 
 ## 什么时候要删除键
 
-从表格最后一行开始撤销一次 A17，就写回 1。再撤销一次，使用 `counts.remove("A17")`。这样 `size()` 就等于还有货的书号种数。若保留一个值为 0 的键，这个等式就失效了。
+**小案例 · 售完就下架**　把余量写成零，键会消失吗？
 
-HashMap 允许显式放入 `null`。本例能用 `old == null` 判断首次出现，靠的是开头约定。如果允许未知数量，就要用 `containsKey(code)` 区分没有记录和已登记但数量未知。
+```java snippet
+Map<String, Integer> stock = new HashMap<>();
+stock.put("茶", 0);
+System.out.print(stock.containsKey("茶") + " ");
+stock.remove("茶");
+System.out.println(stock.containsKey("茶"));
+```
+
+输出 `true false`。值为零仍是一条记录，remove 才会删除这条映射。（需导入 `java.util.*`）
+
+**回到撤单**　书号 A17 有 2 册，B04 有 1 册。只在表里保留正数。
+
+对记录册数的 counts 撤销一次 A17，就写回 1。再撤销一次，使用 `counts.remove("A17")`。这样 `size()` 就等于还有货的书号种数。若保留一个值为 0 的键，这个等式就失效了。
+
+HashMap 允许显式放入 `null`。本例能用 `old == null` 判断首次出现，靠的是册数只取正整数的约定。如果允许未知数量，就要用 `containsKey(code)` 区分没有记录和已登记但数量未知。
 
 ## 自检与推演
 
