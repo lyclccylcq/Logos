@@ -98,7 +98,7 @@ Google Cloud 在同一组织下使用 Shared Infrastructure、Evolve 和 Logos �
 
 看[页面和阅读布局](docs/interface.md)可以找到首页、目录、排版和分屏的实现位置。
 
-从[重构记录](docs/refactoring.md)可以跟着一次练习提交，查到草稿、模型评估和 SQLite 写入的位置。
+从[重构记录](docs/refactoring.md)可以跟着一次练习提交，查到草稿、模型评估和 SQLite 写入的位置。[第二轮重构计划](docs/refactoring-plan.md)列出六个阶段的改动范围、验收条件与数据回退方法。
 
 - [client/app](client/app/) 管理页面、导航和工作区。阅读、练习、面试、答疑与管理台各有独立目录。
 - [server/app.mjs](server/app.mjs) 组装 HTTP 接口。[server/store.mjs](server/store.mjs) 打开数据库并初始化账号、资料和学习记录。
