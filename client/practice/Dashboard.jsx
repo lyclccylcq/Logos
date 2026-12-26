@@ -1,3 +1,4 @@
+import { studyTimeZone } from "../../shared/study.mjs";
 import { useState } from "react";
 import { useWorkspace, navigate } from "../context.jsx";
 import {
@@ -73,6 +74,7 @@ export default function Dashboard() {
     stats.index.points.get(latestView?.pointId) || state.points[0];
   const resume = resumePoint && stats.index.context(resumePoint.id);
   const today = new Date().toLocaleDateString("zh-CN", {
+    timeZone: studyTimeZone,
     month: "long",
     day: "numeric",
     weekday: "long",

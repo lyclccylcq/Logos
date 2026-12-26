@@ -1,3 +1,4 @@
+import { studyTimeZone } from "../../shared/study.mjs";
 import { useState } from "react";
 import { useWorkspace, navigate } from "../context.jsx";
 import { Button, Icon, Badge, Empty } from "../ui.jsx";
@@ -26,8 +27,10 @@ export default function InterviewReport({ session }) {
           <h1>让这次回答，成为下一次的起点。</h1>
           <p>
             {INTERVIEW_MODES[session.mode]?.label} ·{" "}
-            {new Date(session.startedAt).toLocaleDateString("zh-CN")} · {mins}{" "}
-            分钟
+            {new Date(session.startedAt).toLocaleDateString("zh-CN", {
+              timeZone: studyTimeZone,
+            })}{" "}
+            · {mins} 分钟
           </p>
         </div>
         <Button

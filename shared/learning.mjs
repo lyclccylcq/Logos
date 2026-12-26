@@ -1,3 +1,5 @@
+import { studyDay } from "./study.mjs";
+
 export const DAY = 86_400_000;
 
 export const STAGES = {
@@ -119,9 +121,7 @@ export function masteryFrom(attempts, now = Date.now()) {
   const strong = recent.filter(
     (attempt) => attempt.mark === "answered" && effective(attempt) >= 83,
   );
-  const strongDays = new Set(
-    strong.map((attempt) => Math.floor(attempt.at / DAY)),
-  );
+  const strongDays = new Set(strong.map((attempt) => studyDay(attempt.at)));
   const retentionDays = (now - recent[0].at) / DAY;
 
   if (
@@ -240,8 +240,7 @@ export function learningStats(state, now = Date.now()) {
         b.latest.at - a.latest.at,
     );
 
-  const endOfDay = new Date(now);
-  endOfDay.setHours(23, 59, 59, 999);
+  const today = studyDay(now);
   const due = [];
   const upcoming = [];
   const diagnostics = [];
@@ -276,10 +275,9 @@ export function learningStats(state, now = Date.now()) {
             : needsWork
               ? "纠正上次的错误"
               : "按间隔巩固记忆";
-    const answeredToday =
-      new Date(last.at).toDateString() === new Date(now).toDateString();
+    const answeredToday = studyDay(last.at) === today;
     const dueNow =
-      row.nextAt <= now || (row.nextAt <= endOfDay.getTime() && !answeredToday);
+      row.nextAt <= now || (studyDay(row.nextAt) === today && !answeredToday);
     const target = dueNow ? due : upcoming;
     const overdue = Math.max(0, (now - row.nextAt) / DAY);
     target.push({
@@ -302,9 +300,7 @@ export function learningStats(state, now = Date.now()) {
   );
 
   const reviewedToday = attempts.filter(
-    (attempt) =>
-      attempt.kind === "review" &&
-      new Date(attempt.at).toDateString() === new Date(now).toDateString(),
+    (attempt) => attempt.kind === "review" && studyDay(attempt.at) === today,
   );
   return {
     index,

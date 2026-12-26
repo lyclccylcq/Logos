@@ -1,3 +1,4 @@
+import { studyDay, shiftDay } from "../../shared/study.mjs";
 import { useState } from "react";
 import { useWorkspace, navigate } from "../context.jsx";
 import {
@@ -36,13 +37,15 @@ export default function Analytics() {
       [...stats.points.values()].filter((item) => item.stage === stage).length,
     ]),
   );
+  const today = studyDay();
+  const totals = new Map();
+  for (const attempt of attempts) {
+    const date = studyDay(attempt.at);
+    totals.set(date, (totals.get(date) || 0) + 1);
+  }
   const days = Array.from({ length: range }, (_, i) => {
-    const date = new Date();
-    date.setDate(date.getDate() - range + 1 + i);
-    const entries = attempts.filter(
-      (attempt) => new Date(attempt.at).toDateString() === date.toDateString(),
-    );
-    return { date, count: entries.length };
+    const date = shiftDay(today, 1 - range + i);
+    return { date, count: totals.get(date) || 0 };
   });
   const peak = Math.max(3, ...days.map((day) => day.count));
   return (
@@ -109,10 +112,8 @@ export default function Analytics() {
             {days.map(({ date, count }, index) => (
               <div
                 className="bar-chart-column"
-                key={date.toDateString()}
-                title={
-                  date.toLocaleDateString("zh-CN") + "，" + count + " 次作答"
-                }
+                key={date}
+                title={date + "，" + count + " 次作答"}
               >
                 <div>
                   <span className="chart-count">{count || ""}</span>
@@ -127,7 +128,7 @@ export default function Analytics() {
                 <small>
                   {index === days.length - 1
                     ? "今天"
-                    : date.getMonth() + 1 + "/" + date.getDate()}
+                    : date.slice(5).replace("-", "/")}
                 </small>
               </div>
             ))}

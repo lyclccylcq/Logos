@@ -1,3 +1,4 @@
+import { studyTimeZone } from "../../shared/study.mjs";
 import { useState } from "react";
 import { useWorkspace, navigate } from "../context.jsx";
 import { Button, Icon, Badge, Stage, Empty, timeAgo } from "../ui.jsx";
@@ -98,6 +99,7 @@ export function Review() {
                       ? "优先巩固"
                       : item.nextAt
                         ? new Date(item.nextAt).toLocaleDateString("zh-CN", {
+                            timeZone: studyTimeZone,
                             month: "short",
                             day: "numeric",
                           })

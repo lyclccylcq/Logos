@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { asUser, requestUser } from "../server/request-user.mjs";
 import { inFlight } from "../server/in-flight.mjs";
+import { DIMENSIONS } from "../shared/learning.mjs";
 import { readEvents } from "../shared/event-stream.mjs";
 import { startTestServer } from "./helpers/server.mjs";
 
@@ -178,6 +179,8 @@ test("interviews return assessments only after completion and keep the unfinishe
       "result",
     ])
       assert.equal(key in part, false, key);
+  const exported = async () => (await (await api("export")).json()).workspace;
+  assert.deepEqual(await exported(), state);
   const replay = await (await api("interview/respond", reply)).json();
   assert.deepEqual(replay.state, state);
   assert.equal(
@@ -207,6 +210,7 @@ test("interviews return assessments only after completion and keep the unfinishe
   assert.equal(ended.attempts.length, 1);
   assert.equal(ended.attempts[0].answer, "first");
   assert.ok(ended.sessions[0].turns[1].result);
+  assert.deepEqual(await exported(), ended);
 });
 
 test(
@@ -278,4 +282,79 @@ test("running tasks are scoped to both the signed-in user and the operation and 
   await assert.rejects(first, /failed/);
   assert.equal(await run("alice", "answer", () => "retry"), "retry");
   assert.equal(requestUser(), null);
+});
+
+test("malformed scores and interrupted follow-ups do not commit an interview turn", async (t) => {
+  const replies = [];
+  const provider = createServer((req, res) => {
+    req.resume();
+    const [content, cut] = replies.shift() || ["unplanned call", true];
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.write(
+      "data: " + JSON.stringify({ choices: [{ delta: { content } }] }) + "\n\n",
+    );
+    res.end(cut ? "" : "data: [DONE]\n\n");
+  });
+  provider.listen(0, "127.0.0.1");
+  await once(provider, "listening");
+  t.after(() => {
+    provider.closeAllConnections();
+    provider.close();
+  });
+  const api = await fixture(t, {
+    AI_BASE_URL: "http://127.0.0.1:" + provider.address().port,
+    AI_API_KEY: "fixture",
+  });
+  const start = await (
+    await api("interview/start", { mode: "comprehensive", limit: 3 })
+  ).json();
+  const {
+    id,
+    turns: [turn],
+  } = start.sessions[0];
+  const draft = { kind: "interview", targetId: id, turnId: turn.id };
+  const body = {
+    sessionId: id,
+    turnId: turn.id,
+    answer: "answer",
+    requestId: "retry",
+  };
+  await api("draft", { ...draft, version: 0, content: body.answer });
+  const score = (value) =>
+    JSON.stringify({
+      summary: "ok",
+      scores: Object.fromEntries(
+        Object.keys(DIMENSIONS).map((k) => [k, value]),
+      ),
+    });
+  const question = JSON.stringify({
+    text: "next",
+    reference: "test",
+    questionId: turn.questionId,
+    followup: true,
+  });
+  const reply = () => api("interview/respond", body);
+  for (const batch of [
+    [["{"]],
+    [[score(101)]],
+    [[score(-1)]],
+    [[score(80)], [question, true]],
+  ]) {
+    replies.push(...batch);
+    const frames = await Array.fromAsync(readEvents((await reply()).body));
+    assert.equal(frames.at(-1).event, "error");
+    assert.deepEqual(await (await api("workspace")).json(), start);
+    assert.equal(
+      (await (await api("draft?" + new URLSearchParams(draft))).json()).content,
+      "answer",
+    );
+  }
+  replies.push([score(80)], [question]);
+  const { state } = await result(await reply());
+  assert.deepEqual((await (await reply()).json()).state, state);
+  const ended = await (await api("interview/end", { id })).json();
+  assert.equal(ended.attempts.length, 1);
+  assert.equal(ended.attempts[0].score, 80);
+  assert.equal(ended.sessions[0].turns.at(-1).text, "next");
+  assert.equal(replies.length, 0);
 });

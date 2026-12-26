@@ -45,7 +45,7 @@ export function workspaceRoutes({ get, post }, store) {
     );
     return {
       exportedAt: Date.now(),
-      workspace: readWorkspace(),
+      workspace: publicWorkspace(readWorkspace()),
       readingLibrary: library.export(),
       teacherNotes: teacher.export(),
     };
