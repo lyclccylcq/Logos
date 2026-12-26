@@ -10,7 +10,7 @@ import Shell from "./Shell.jsx";
 import { Page, useRoute } from "./pages.jsx";
 import { useWorkspaceState } from "./useWorkspaceState.js";
 
-export default function App({ onLogout, onSwitch }) {
+export default function App({ onLogout, onSwitch, confirmNoteLeave }) {
   const [reading, setReading] = useState(null);
   const [toast, setToast] = useState("");
   const notify = useCallback((message) => setToast(message), []);
@@ -18,6 +18,7 @@ export default function App({ onLogout, onSwitch }) {
     useWorkspaceState(notify);
   const [accountDialog, openAccountDialog] = useState("");
   const flushDraft = useRef(null);
+
   const [assessment, setAssessment] = useState(null);
 
   const admin = config?.user?.role === "admin";
@@ -55,7 +56,12 @@ export default function App({ onLogout, onSwitch }) {
     action,
     notify,
     onLogout,
-    openAccountDialog,
+    confirmNoteLeave,
+    openAccountDialog(dialog) {
+      const open = () => openAccountDialog(dialog);
+      if (confirmNoteLeave?.current) confirmNoteLeave.current.ask(open);
+      else open();
+    },
     flushDraft,
     showAssessment: setAssessment,
     setReading,

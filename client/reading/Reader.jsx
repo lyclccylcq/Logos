@@ -16,7 +16,7 @@ import {
 import { studyCatalog, planStatus } from "../../shared/study.mjs";
 import { characters, subjectUrl, readingUrl } from "./format.js";
 import { useTypography } from "../app/ReaderOptions.jsx";
-import NoteEditor from "./NoteEditor.jsx";
+import NoteEditor from "../NoteEditor.jsx";
 
 function originalLink(source, section) {
   if (!section) return source.url;
@@ -343,7 +343,7 @@ export function Reader({
       )}
       {!preview && study && !fullSource && (
         <div className="study-reader">
-          <button disabled={dirty} onClick={() => navigate("home")}>
+          <button onClick={() => navigate("home")}>
             <Icon name="home" size={15} /> 学习首页
           </button>
           <span>
@@ -357,7 +357,7 @@ export function Reader({
                 ? "提前学习"
                 : "今日学习"}
           </span>
-          <button disabled={dirty} onClick={() => navigate("plan")}>
+          <button onClick={() => navigate("plan")}>
             学习计划 <Icon name="chevron" size={14} />
           </button>
         </div>

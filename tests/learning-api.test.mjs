@@ -84,6 +84,35 @@ test("request validation and stale actions leave the saved workspace unchanged",
   assert.deepEqual(await (await api("workspace")).json(), before);
 });
 
+test("card notes compare the edited version, not the workspace revision", async (t) => {
+  const api = await fixture(t);
+  const {
+    points: [{ id }],
+  } = await (await api("workspace")).json();
+  const save = (value, version) =>
+    api("action", { type: "note", id, value, version });
+  assert.equal((await save("第一页")).status, 200);
+  await api("action", { type: "view", id });
+  const retry = await (await save("第一页", 0)).json();
+  assert.equal(retry.noteVersions[id], 1);
+  for (const version of [undefined, 0]) {
+    const collision = await save("第二页", version);
+    assert.equal(collision.status, 409);
+    assert.deepEqual((await collision.json()).note, {
+      content: "第一页",
+      version: 1,
+    });
+  }
+  assert.equal((await save("第三页", 1)).status, 200);
+  assert.equal((await save("第二页", 1)).status, 409);
+  assert.equal((await save("第二页", 2)).status, 200);
+  assert.equal((await save("", 3)).status, 200);
+  assert.equal((await save("旧页面")).status, 409);
+  const current = await (await api("workspace")).json();
+  assert.equal(current.notes[id], "");
+  assert.equal(current.noteVersions[id], 4);
+});
+
 test("a practice retry reuses the saved result without clearing another draft", async (t) => {
   const api = await fixture(t);
   const questionId = (await (await api("workspace")).json()).questions[0].id;

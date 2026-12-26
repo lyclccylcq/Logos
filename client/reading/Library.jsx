@@ -67,6 +67,13 @@ export default function Library({ pointId, query, bank = false }) {
     const point = cardId && state.points.find((p) => p.id === cardId);
     const domainId =
       point && state.topics.find((t) => t.id === point.topicId)?.domainId;
+    // Don't mount an editable card while deciding whether its old link redirects.
+    if (point && !point.sharedBy && !catalog && !error && view !== "cards")
+      return (
+        <div role="status" className="page">
+          正在定位学习资料…
+        </div>
+      );
     if (point && !point.sharedBy && catalog && view !== "cards") {
       const reading = relatedReading(point, catalog, domainId);
       const target =
