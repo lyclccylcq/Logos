@@ -117,7 +117,9 @@ test("teacher shows the first delta, finishes when collapsed and links summaries
   await until(() => find(".teacher-record"));
   find(".tabs button:last-child").click();
   (await until(() => find(".teacher-summary p button"))).click();
-  await until(() => find(".teacher-answer"));
+  await until(() =>
+    find(".teacher-answer")?.textContent.includes("第一段和第二段"),
+  );
   assert.match(find(".teacher-answer").textContent, /第一段和第二段/);
   assert.equal(
     find(".teacher-answer a").getAttribute("href"),

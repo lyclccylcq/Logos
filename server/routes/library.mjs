@@ -14,10 +14,12 @@ export function libraryRoutes(
   { get, post },
   { library, readWorkspace, accounts },
 ) {
-  get("library", "shared", ({ user }) =>
+  get("library", "shared", ({ user, query }) =>
     library.catalog({
       preview: user?.role === "admin",
       includeCategories: Boolean(accounts),
+      since: query?.get("since"),
+      metadataOnly: query?.get("metadata") === "1",
     }),
   );
   get("library/search", "shared", ({ query }) => {

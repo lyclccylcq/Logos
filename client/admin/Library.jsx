@@ -10,7 +10,7 @@ import {
   Modal,
   Field,
 } from "../ui.jsx";
-import { Reader } from "../reading/Reader.jsx";
+import { Reader } from "../reading/DeferredReading.jsx";
 
 function Classification({ catalog, source, onClose, refresh }) {
   const { notify } = useWorkspace();

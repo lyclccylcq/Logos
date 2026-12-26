@@ -1,11 +1,9 @@
-import {
-  isQuestion,
-  isSupplement,
-  readingArea,
-  readingAreas,
-} from "../../shared/reading-tracks.mjs";
+import { isQuestion, readingAreas } from "../../shared/reading-tracks.mjs";
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../api.js";
+import { scrollTo, Outline, ChapterNav } from "./ReaderNavigation.jsx";
+import { Annotations } from "./Annotations.jsx";
+import { readerSelection } from "./selection.js";
+import { useReading } from "./useReading.js";
 import { navigate } from "../context.jsx";
 import { Icon, Button, ErrorNotice } from "../ui.jsx";
 import ReadingMarkdown from "./ReadingMarkdown.jsx";
@@ -23,124 +21,6 @@ function originalLink(source, section) {
   if (source.kind === "handbook")
     return section.anchor ? source.url + "#" + section.anchor : source.url;
   return source.url + `#L${section.startLine}-L${section.endLine}`;
-}
-const scrollTo = (id) =>
-  document.getElementById(id)?.scrollIntoView({
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "instant"
-      : "smooth",
-    block: "start",
-  });
-function Outline({ toc }) {
-  const [active, setActive] = useState(null);
-  useEffect(() => {
-    if (!toc.length) return;
-    const nodes = toc.map((h) => document.getElementById(h.id)).filter(Boolean);
-    let frame;
-    const update = () => {
-      frame = 0;
-      // Heading positions change when a figure loads or a reader adjusts the font.
-      let lo = 0,
-        hi = nodes.length;
-      while (lo < hi) {
-        const mid = Math.floor((lo + hi) / 2);
-        if (nodes[mid].getBoundingClientRect().top <= 135) lo = mid + 1;
-        else hi = mid;
-      }
-      setActive(nodes[Math.max(0, lo - 1)]?.id);
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [toc]);
-  return toc.map((h) => (
-    <button
-      key={h.id}
-      className={h.level === 3 ? "is-child" : undefined}
-      aria-current={active === h.id ? "location" : undefined}
-      onClick={() => scrollTo(h.id)}
-    >
-      {h.text}
-    </button>
-  ));
-}
-
-function ChapterNav({ lessons, current, go, mobile = false }) {
-  if (lessons.length < 2) return null;
-  const index = lessons.findIndex((item) => item.id === current.id);
-  return (
-    <details
-      className={
-        mobile ? "reading-chapter reading-mobile-toc" : "reading-chapter"
-      }
-      open={!mobile}
-    >
-      <summary>
-        {current.chapter} · {index + 1} / {lessons.length}
-      </summary>
-      <nav aria-label="本章课程">
-        {lessons.map((lesson, i) => (
-          <button
-            key={lesson.id}
-            aria-current={lesson.id === current.id ? "page" : undefined}
-            onClick={() => go(lesson)}
-          >
-            <span>{i + 1}</span>
-            {lesson.title}
-          </button>
-        ))}
-      </nav>
-    </details>
-  );
-}
-
-function Annotations({ notes }) {
-  return (
-    notes.length > 0 && (
-      <aside className="reading-annotations" aria-label="校正与版本说明">
-        <h3>
-          <Icon name="info" size={17} />
-          校正与版本说明
-        </h3>
-        {notes.map((note, index) => (
-          <details key={index} open>
-            <summary>{note.kind}</summary>
-            <p>{note.text}</p>
-            {note.sources?.length > 0 && (
-              <div className="reading-verification-links">
-                {note.sources.map((link) => (
-                  <a
-                    key={link.url}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {link.title}
-                  </a>
-                ))}
-              </div>
-            )}
-            {note.code && (
-              <details className="reading-corrected-code">
-                <summary>查看补充的修正示例（保留原代码）</summary>
-                <pre>
-                  <code>{note.code}</code>
-                </pre>
-              </details>
-            )}
-          </details>
-        ))}
-      </aside>
-    )
-  );
 }
 export function Reader({
   id,
@@ -163,66 +43,46 @@ export function Reader({
       study && plan ? planStatus(studyCatalog(catalog).lessons, plan) : null,
     [study, catalog, plan],
   );
-  const [data, setData] = useState(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  const fullSource = id.startsWith("source-");
-  const lessons = [...(catalog.foundations || []), ...catalog.sections];
-  const meta = fullSource ? null : data || lessons.find((s) => s.id === id);
-  const foundation = meta?.kind === "foundation";
-  const subject = meta
-    ? catalog.subjects.find((s) => s.id === meta.subjectId)
-    : null;
-  const stage =
-    meta && isSupplement(meta)
-      ? { title: "延伸阅读" }
-      : subject?.stages.find((s) => s.id === meta.stage);
-  const area = meta && readingArea(meta);
-  const chapter = meta?.chapter || stage?.title;
-  const siblings =
-    foundation && meta.chapter
-      ? (catalog.foundations || []).filter(
-          (item) =>
-            item.subjectId === meta.subjectId && item.chapter === meta.chapter,
-        )
-      : [];
-  const completed = catalog.progress.some((p) => p.id === id && p.completed);
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    setData(null);
-    setError("");
-    api(
-      "library/" + (fullSource ? "source/" + id.slice(7) : "section/" + id),
-      undefined,
-      { signal },
-    )
-      .then((value) => {
-        if (!signal.aborted) setData(value);
-      })
-      .catch((e) => {
-        if (!signal.aborted) setError(e.message);
-      });
-    window.scrollTo(0, 0);
-    return () => {
-      controller.abort();
-    };
-  }, [id, fullSource]);
-  const raw = data ? (fullSource ? data.sections : [data]) : [];
-  const interview = fullSource
-    ? raw.every(isQuestion) || (bank && raw.some(isQuestion))
-    : isQuestion(meta);
-  const parts =
-    fullSource && !archive && !preview
-      ? raw.filter((part) => isQuestion(part) === interview)
-      : raw;
-  const path = !preview && interview ? "bank" : "library";
+  const { data, error, busy, fullSource, completed, toggle } = useReading({
+    id,
+    catalog,
+    preview,
+    onProgress,
+    daily,
+    notify,
+  });
+  const {
+    lessons,
+    meta,
+    foundation,
+    subject,
+    stage,
+    area,
+    chapter,
+    siblings,
+    interview,
+    parts,
+    path,
+    previous,
+    next,
+    neighborLabel,
+    introductions,
+    similar,
+  } = useMemo(
+    () =>
+      readerSelection({
+        catalog,
+        id,
+        data,
+        bank,
+        fullSource,
+        archive,
+        preview,
+      }),
+    [catalog, id, data, bank, fullSource, archive, preview],
+  );
   const go = (item) =>
     navigate(preview ? "library/" + item.id : readingUrl(item));
-  const neighbor = (id) =>
-    lessons.find((s) => s.id === id && isQuestion(s) === interview);
-  const previous = neighbor(meta?.previousId),
-    next = neighbor(meta?.nextId);
   useEffect(() => {
     if (!onReading || !data || preview) return;
     onReading({
@@ -237,31 +97,6 @@ export function Reader({
 
   const plannedNext =
     daily?.queue[0]?.id === id ? daily.queue[1] : daily?.queue[0];
-  const neighborLabel = (item, forward) => {
-    const areaChange = readingArea(item) !== area;
-    const direction = interview
-      ? forward
-        ? "下一题"
-        : "上一题"
-      : forward
-        ? "下一节"
-        : "上一节";
-    if (areaChange)
-      return (forward ? "进入" : "返回") + readingAreas[readingArea(item)];
-    if (item.chapter && item.chapter !== chapter)
-      return direction + " · " + item.chapter;
-    return direction;
-  };
-  const introductions =
-    !meta || foundation || interview || isSupplement(meta)
-      ? []
-      : (catalog.foundations || []).filter(
-          (course) =>
-            meta.subjectId === course.subjectId &&
-            (meta.guide
-              ? course.id === meta.guide.foundationId
-              : course.stages.includes(meta.stage)),
-        );
   const toc = useMemo(
     () =>
       fullSource
@@ -278,30 +113,6 @@ export function Reader({
           ),
     [data, archive, bank, preview],
   );
-  async function toggle(advance = false) {
-    if (preview) return;
-    setBusy(true);
-    try {
-      setError("");
-      const result = await api("library/progress", {
-        id,
-        completed: advance || !completed,
-        study: advance,
-      });
-      onProgress(id, result.completed);
-      if (advance) {
-        if (result.nextId) navigate("library/" + result.nextId + "?study=1");
-        else {
-          notify(daily ? "今日阅读任务已完成" : "已记录本节学习");
-          navigate("home");
-        }
-      }
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
   if (error && !data)
     return (
       <div className="page reading-page">
@@ -325,15 +136,6 @@ export function Reader({
       </div>
     );
   }
-  const similar =
-    !fullSource && meta.topicId
-      ? catalog.sections.filter(
-          (s) =>
-            s.id !== meta.id &&
-            s.topicId === meta.topicId &&
-            isQuestion(s) === interview,
-        )
-      : [];
   return (
     <div className="page reading-page">
       {preview && (

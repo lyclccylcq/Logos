@@ -5,7 +5,7 @@ import { useSubmissions } from "./useSubmissions.js";
 import { api } from "../api.js";
 import { useWorkspace, navigate } from "../context.jsx";
 import { Button, Field, ErrorNotice, Modal } from "../ui.jsx";
-import ReadingMarkdown from "../reading/ReadingMarkdown.jsx";
+import { ReadingMarkdown } from "../reading/DeferredReading.jsx";
 const labels = {
   queued: "排队中",
   fetching: "采集清单与正文",

@@ -716,7 +716,11 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         );
         assert.equal((await post({ ...classify, stages: [1] })).status, 400);
         assert.equal((await post({ ...classify, stages: [1, 5] })).status, 400);
+        const beforeRevision = (await asBob("library")).value.catalogRevision;
         assert.equal((await post(classify)).status, 200);
+        const changed = (await asBob("library?since=" + beforeRevision)).value;
+        assert.notEqual(changed.catalogRevision, beforeRevision);
+        assert.ok(changed.sections.length);
         assert.equal((await post(classify)).status, 409);
         const preview = (await api("library/source/" + copy.id, owner)).value;
         assert.equal(preview.subjectId, "jvm");

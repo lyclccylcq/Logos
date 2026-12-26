@@ -21,6 +21,7 @@ export default function App({ onLogout, onSwitch, confirmNoteLeave }) {
     useWorkspaceState(notify, router.requested.page, config, setConfig);
   const [accountDialog, openAccountDialog] = useState("");
   const flushDraft = useRef(null);
+  const catalogCache = useRef(null);
 
   const [assessment, setAssessment] = useState(null);
 
@@ -71,6 +72,7 @@ export default function App({ onLogout, onSwitch, confirmNoteLeave }) {
       else open();
     },
     flushDraft,
+    catalogCache,
     showAssessment: setAssessment,
     setReading,
   };
