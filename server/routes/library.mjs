@@ -77,7 +77,9 @@ export function libraryRoutes(
         studyCatalog(library.catalog()).lessons,
         readWorkspace().studyPlan,
       );
-      saved.nextId = status?.queue[0]?.id || null;
+      // Only a reader who started ahead of schedule should go past today's goal.
+      const remaining = body.ahead === true ? status?.unread : status?.queue;
+      saved.nextId = remaining?.[0]?.id || null;
     }
     return saved;
   });

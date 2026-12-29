@@ -1,5 +1,5 @@
 import { isQuestion, readingAreas } from "../../shared/reading-tracks.mjs";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { scrollTo, Outline, ChapterNav } from "./ReaderNavigation.jsx";
 import { Annotations } from "./Annotations.jsx";
 import { readerSelection } from "./selection.js";
@@ -14,7 +14,7 @@ import {
 import { studyCatalog, planStatus } from "../../shared/study.mjs";
 import { characters, subjectUrl, readingUrl } from "./format.js";
 import { useTypography } from "../app/ReaderOptions.jsx";
-import NoteEditor from "../NoteEditor.jsx";
+import ReadingProgress from "./ReadingProgress.jsx";
 
 function originalLink(source, section) {
   if (!section) return source.url;
@@ -31,26 +31,26 @@ export function Reader({
   bank = false,
   archive = false,
   plan,
-  notify,
   onReading,
 }) {
   const { style, controls } = useTypography();
   const study =
     fromPlan && !isQuestion(catalog.sections.find((item) => item.id === id));
-  const [dirty, setDirty] = useState(false);
   const daily = useMemo(
     () =>
-      study && plan ? planStatus(studyCatalog(catalog).lessons, plan) : null,
-    [study, catalog, plan],
+      study && plan?.ids.includes(id)
+        ? planStatus(studyCatalog(catalog).lessons, plan)
+        : null,
+    [study, catalog, plan, id],
   );
-  const { data, error, busy, fullSource, completed, toggle } = useReading({
-    id,
-    catalog,
-    preview,
-    onProgress,
-    daily,
-    notify,
-  });
+  const { data, error, busy, fullSource, completed, saveProgress } = useReading(
+    {
+      id,
+      catalog,
+      preview,
+      onProgress,
+    },
+  );
   const {
     lessons,
     meta,
@@ -81,8 +81,11 @@ export function Reader({
       }),
     [catalog, id, data, bank, fullSource, archive, preview],
   );
-  const go = (item) =>
-    navigate(preview ? "library/" + item.id : readingUrl(item));
+  const go = (item) => {
+    if (preview) return navigate("library/" + item.id);
+    const keepStudy = study && (!daily || plan.ids.includes(item.id));
+    navigate(readingUrl(item) + (keepStudy ? "?study=1" : ""));
+  };
   useEffect(() => {
     if (!onReading || !data || preview) return;
     onReading({
@@ -95,8 +98,6 @@ export function Reader({
 
   const handbook = source?.kind === "handbook";
 
-  const plannedNext =
-    daily?.queue[0]?.id === id ? daily.queue[1] : daily?.queue[0];
   const toc = useMemo(
     () =>
       fullSource
@@ -415,45 +416,17 @@ export function Reader({
               {!preview && (
                 <>
                   <ErrorNotice message={error} />
-                  {study && plannedNext && plannedNext.id !== next?.id && (
-                    <p className="reading-planned-next">
-                      计划下一节 · {plannedNext.title}
-                    </p>
-                  )}
-                  <div className="reading-end">
-                    {study && (
-                      <Button
-                        icon="check"
-                        variant="primary"
-                        disabled={busy || dirty}
-                        onClick={() => toggle(true)}
-                      >
-                        {completed
-                          ? "继续学习"
-                          : plannedNext
-                            ? "完成并继续计划"
-                            : "完成并返回首页"}
-                      </Button>
-                    )}
-                    <Button
-                      icon="check"
-                      variant={completed || study ? "secondary" : "primary"}
-                      onClick={() => toggle()}
-                      disabled={busy}
-                    >
-                      {completed
-                        ? "已读完 · 点击取消"
-                        : foundation
-                          ? "标记本课已读"
-                          : "标记本节已读"}
-                    </Button>
-                    <span>
-                      {dirty && study
-                        ? "请先保存笔记再继续"
-                        : "阅读状态保存在服务器"}
-                    </span>
-                  </div>
-                  <NoteEditor key={id} id={id} onDirty={setDirty} />
+                  <ReadingProgress
+                    key={id}
+                    id={id}
+                    daily={daily}
+                    interview={interview}
+                    next={next}
+                    go={go}
+                    completed={completed}
+                    busy={busy}
+                    saveProgress={saveProgress}
+                  />
                 </>
               )}
               <nav className="reading-pagination" aria-label="学习顺序">

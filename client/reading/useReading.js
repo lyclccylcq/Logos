@@ -1,15 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { api } from "../api.js";
-import { navigate } from "../context.jsx";
 
-export function useReading({
-  id,
-  catalog,
-  preview,
-  onProgress,
-  daily,
-  notify,
-}) {
+export function useReading({ id, catalog, preview, onProgress }) {
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -39,30 +31,28 @@ export function useReading({
       controller.abort();
     };
   }, [id, fullSource]);
-  async function toggle(advance = false) {
-    if (preview) return;
+  async function saveProgress(value, { study = false, ahead = false } = {}) {
+    if (preview || fullSource || busy) return;
+    const route = window.location.hash;
     setBusy(true);
     try {
       setError("");
       const result = await api("library/progress", {
         id,
-        completed: advance || !completed,
-        study: advance,
+        completed: value,
+        study,
+        ...(ahead && { ahead: true }),
       });
+      if (result.completed !== value)
+        throw new Error("阅读状态未更新，请重试。");
       onProgress(id, result.completed);
-      if (!mounted.current) return;
-      if (advance) {
-        if (result.nextId) navigate("library/" + result.nextId + "?study=1");
-        else {
-          notify(daily ? "今日阅读任务已完成" : "已记录本节学习");
-          navigate("home");
-        }
-      }
+      // A slow save must not take the reader away from a newer destination.
+      if (mounted.current && window.location.hash === route) return result;
     } catch (e) {
       setError(e.message);
     } finally {
       setBusy(false);
     }
   }
-  return { data, error, busy, fullSource, completed, toggle };
+  return { data, error, busy, fullSource, completed, saveProgress };
 }
