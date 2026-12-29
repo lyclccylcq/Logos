@@ -475,7 +475,10 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         assert.equal(calls.at(-1).key, "Bearer alice-fake-key");
         const system = calls.at(-1).messages[0].content;
         assert.match(system, /1 到 3 句.*80 字/);
-        assert.match(system, /每个知识点一个独立小案例.*再回到综合案例/);
+        assert.match(system, /它是什么、有什么用.*基本原理.*使用方法/);
+        assert.match(system, /不用例子代替定义/);
+        assert.match(system, /初始化.*常用方法.*返回值.*状态变化/);
+        assert.doesNotMatch(system, /再回到综合案例/);
         assert.match(system, /对、不对或哪部分对/);
         assert.match(system, /明确要求展开/);
         const context = JSON.stringify(calls.at(-1).messages);

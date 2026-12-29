@@ -1,3 +1,4 @@
+import { cardGuide } from "../../shared/card-guides.mjs";
 import { useEffect, useState } from "react";
 import { useWorkspace, navigate } from "../context.jsx";
 import { Icon, Button, Stage, Badge, Empty, SectionTitle } from "../ui.jsx";
@@ -29,6 +30,7 @@ export default function PointDetail({ id }) {
     );
   const questions = state.questions.filter((item) => item.pointId === id);
   const mastery = stats.points.get(id);
+  const guide = cardGuide(point);
   return (
     <div className="detail-layout">
       <div className="detail-main">
@@ -44,7 +46,7 @@ export default function PointDetail({ id }) {
         <div className="detail-heading">
           <div>
             <h1>{point.title}</h1>
-            <p>{point.summary}</p>
+            <p>{guide?.definition || point.summary}</p>
           </div>
           {point.canEdit !== false && (
             <button
@@ -99,13 +101,22 @@ export default function PointDetail({ id }) {
         </div>
         {tab === "learn" && (
           <article className="knowledge-article">
+            {guide && (
+              <section>
+                <h2>怎么用</h2>
+                <p>{guide.usage}</p>
+              </section>
+            )}
             <section>
-              <h2>概念与定义</h2>
+              <h2>{guide ? "原理详解" : "概念与用法"}</h2>
+              {guide && point.summary !== point.explanation && (
+                <p>{point.summary}</p>
+              )}
               <p>{point.explanation}</p>
             </section>
             {point.principles.length > 0 && (
               <section>
-                <h2>理解底层原理</h2>
+                <h2>要点</h2>
                 <ul className="principle-list">
                   {point.principles.map((text, i) => (
                     <li key={i}>
@@ -116,34 +127,44 @@ export default function PointDetail({ id }) {
                 </ul>
               </section>
             )}
-            {point.example && (
-              <section>
-                <h2>把原理放进一个例子</h2>
-                <div className="example-callout">
-                  <Icon name="terminal" size={19} />
-                  <p>{point.example}</p>
-                </div>
-              </section>
-            )}
-            {point.code && (
-              <section className="code-section">
-                <header>
-                  <span>{point.language || "code"}</span>
-                  <button
-                    onClick={() =>
-                      navigator.clipboard
-                        .writeText(point.code)
-                        .then(() => notify("代码已复制"))
-                        .catch(() => notify("复制失败，请手动选择代码"))
-                    }
-                  >
-                    复制代码
-                  </button>
-                </header>
-                <pre>
-                  <code>{point.code}</code>
-                </pre>
-              </section>
+            {(point.example || point.code) && (
+              <details className="card-example">
+                <summary>
+                  {point.example && point.code
+                    ? "示例与代码"
+                    : point.code
+                      ? "查看代码"
+                      : "查看示例"}
+                </summary>
+                {point.example && (
+                  <section>
+                    <div className="example-callout">
+                      <Icon name="terminal" size={19} />
+                      <p>{point.example}</p>
+                    </div>
+                  </section>
+                )}
+                {point.code && (
+                  <section className="code-section">
+                    <header>
+                      <span>{point.language || "code"}</span>
+                      <button
+                        onClick={() =>
+                          navigator.clipboard
+                            .writeText(point.code)
+                            .then(() => notify("代码已复制"))
+                            .catch(() => notify("复制失败，请手动选择代码"))
+                        }
+                      >
+                        复制代码
+                      </button>
+                    </header>
+                    <pre>
+                      <code>{point.code}</code>
+                    </pre>
+                  </section>
+                )}
+              </details>
             )}
             {point.misconceptions.length > 0 && (
               <section>

@@ -235,12 +235,7 @@ export function Reader({
                   : ""}
         </p>
         <div className="reading-source-meta">
-          {!fullSource && data.example && !interview && (
-            <button onClick={() => scrollTo("lesson-example")}>
-              随课例题 ↓
-            </button>
-          )}
-          {fullSource && parts.length !== raw.length && (
+          {fullSource && parts.length !== data.sections.length && (
             <button onClick={() => navigate("library/" + id + "?archive=1")}>
               查看完整原文（含问答）
             </button>
@@ -317,8 +312,22 @@ export function Reader({
             )}
           </div>
         )}
+      {foundation && meta.concepts?.length > 0 && (
+        <details key={id} className="lesson-terms">
+          <summary>本课术语 · {meta.concepts.length}</summary>
+          <dl className="reading-concepts">
+            {meta.concepts.map(({ term, definition }) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{definition}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
       {introductions.length > 0 && (
         <details
+          key={id}
           className="reading-foundation-context"
           aria-label="本节前置概念"
         >
@@ -335,17 +344,16 @@ export function Reader({
               </button>
             ))}
           </div>
-          {!fullSource && (
+          {!interview && (
             <dl className="reading-concepts">
-              {introductions
-                .flatMap((course) => course.concepts)
-                .slice(0, android ? undefined : 7)
-                .map(({ term, definition }) => (
-                  <div key={term}>
+              {introductions.map((course) =>
+                course.concepts.map(({ term, definition }) => (
+                  <div key={course.id + term}>
                     <dt>{term}</dt>
                     <dd>{definition}</dd>
                   </div>
-                ))}
+                )),
+              )}
             </dl>
           )}
         </details>
@@ -385,15 +393,10 @@ export function Reader({
                 catalog={catalog}
               />
               {!fullSource && part.example && !interview && (
-                <aside
-                  id="lesson-example"
-                  className="lesson-example"
-                  aria-label="随课例题"
-                >
-                  <h3>
-                    <Icon name="practice" size={16} />
-                    随课例题 <small>Logos 原创</small>
-                  </h3>
+                <details className="lesson-example">
+                  <summary>
+                    随课自检 <Icon name="down" size={14} />
+                  </summary>
                   <p>{part.example[0]}</p>
                   <details>
                     <summary>
@@ -403,7 +406,7 @@ export function Reader({
                     </summary>
                     <p>{part.example[1]}</p>
                   </details>
-                </aside>
+                </details>
               )}
             </section>
           ))}
@@ -502,7 +505,7 @@ export function Reader({
               <>
                 Logos 基础教学
                 <br />
-                概念、示例与自检独立编写，文末提供核对来源。
+                原理、用法与自检独立编写，文末提供核对来源。
                 <br />
                 原仓库正文另行完整保留。
               </>

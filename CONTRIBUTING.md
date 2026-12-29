@@ -26,6 +26,8 @@ git diff --check
 
 要查某个功能的实现和针对性测试，见[重构记录](docs/refactoring.md)。
 
+课程和导读的审查包含在测试中。单独运行 `node scripts/check-teaching.mjs --details` 可以查看每节课的概念、实际操作、术语和代码行数，以及文章、题库和练习卡的覆盖情况。编写规则见[教学结构审查](docs/foundation-concepts.md)。
+
 完整资料库另运行 `node scripts/check-reading-library.mjs`、`node scripts/check-linked-reading.mjs` 和 `node scripts/prepare-android-images.mjs --check` 校验私有包。CI 使用获许可的 AI、Android 原始快照、Logos 课程和合成测试数据。Java 全文、归档配图及预览数据库留在被忽略的 `data/`，不上传公开 PR 或 CI artifact。资料准备及后端导入见 [资料库说明](content/reading-library/README.md)。
 
 ## PR 与合并

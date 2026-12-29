@@ -142,7 +142,7 @@ export function CreationForm({
                 maxLength={2000}
                 value={values.summary}
                 onChange={change("summary")}
-                placeholder="用几句话说明这个概念。"
+                placeholder="先说明是什么，再写基本原理和常用操作。"
               />
             </Field>
           </>
@@ -286,10 +286,10 @@ export function PointEditor({ point, onClose }) {
         {[
           ["title", "标题", 1],
           ["summary", "简明定义", 2],
-          ["explanation", "详细解释", 5],
+          ["explanation", "基本原理与用法", 5],
           ["principles", "底层原理（每行一条）", 5],
-          ["example", "实际示例", 3],
-          ["code", "代码示例", 6],
+          ["example", "简短示例（选填）", 3],
+          ["code", "代码示例（选填）", 6],
           ["misconceptions", "常见误区（每行一条）", 3],
         ].map(([key, label, rows]) => (
           <Field key={key} label={label}>

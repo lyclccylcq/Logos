@@ -184,11 +184,12 @@ export default function Teacher({
               {kind !== "general" &&
                 [
                   ["用白话解释一下", "simple"],
+                  ["怎么用？有哪些常用操作？", "standard"],
                   ["举个最简单的例子", "standard"],
                   ["这一步为什么成立？", "deep"],
                 ].map(([prompt, level]) => (
                   <button
-                    key={level}
+                    key={prompt}
                     disabled={!!pending}
                     onClick={() => send(prompt, level)}
                   >
@@ -222,7 +223,7 @@ export default function Teacher({
                 <p>也可以直接阅读已有资料，不调用模型。</p>
                 {Object.entries(offlineDepths).map(([level, label]) => (
                   <button
-                    key={level}
+                    key={prompt}
                     disabled={!!pending}
                     onClick={() => send(label, level)}
                   >
