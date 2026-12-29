@@ -85,6 +85,29 @@ test("request validation and stale actions leave the saved workspace unchanged",
   assert.deepEqual(await (await api("workspace")).json(), before);
 });
 
+test("finishing today's goal stops the daily queue while explicit early study continues", async (t) => {
+  const api = await fixture(t);
+  const plan = await api("action", {
+    type: "study-plan",
+    value: { subjectIds: ["java"], tutorialsOnly: true, count: 3, days: 3 },
+  });
+  assert.equal(plan.status, 200);
+  const [today, early, last] = (await plan.json()).studyPlan.ids;
+  async function finish(id, ahead = false) {
+    const response = await api("library/progress", {
+      id,
+      completed: true,
+      study: true,
+      ahead,
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).nextId;
+  }
+  assert.equal(await finish(today), null);
+  assert.equal(await finish(early, true), last);
+  assert.equal(await finish(last, true), null);
+});
+
 test("card notes compare the edited version, not the workspace revision", async (t) => {
   const api = await fixture(t);
   const {

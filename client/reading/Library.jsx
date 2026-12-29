@@ -20,7 +20,7 @@ function ReadingRedirect({ item }) {
   );
 }
 export default function Library({ pointId, query, bank = false }) {
-  const { state, notify, setReading } = useWorkspace();
+  const { state, setReading } = useWorkspace();
   const [search, setSearch] = useState("");
   const { catalog, legacyBackend, error, load, onProgress } = useCatalog();
   const view = query.get("view") || "path";
@@ -114,7 +114,6 @@ export default function Library({ pointId, query, bank = false }) {
         archive={query.get("archive") === "1"}
         study={!bank && query.get("study") === "1"}
         plan={state.studyPlan}
-        notify={notify}
         onReading={setReading}
         catalog={catalog}
         onProgress={onProgress}
