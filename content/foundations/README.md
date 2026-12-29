@@ -1,18 +1,14 @@
 # 基础教程
 
-Logos 的 99 节原创课按 17 个领域、54 个章节组织，约 31 万个 Markdown 字符，含 316 条术语解释。可以从目录直接选知识点，也可以在学习计划中勾选「只学基础教程」，按前置关系学习。阅读原始资料请切换到「手册精读」「技术文章」或「延伸阅读」，成组的问答放在「面试题库」。
+Logos 的 112 节原创课覆盖 22 个领域、67 个章节，含 361 条术语解释。基础目录提供 99 节，余下 13 节在相关领域载入后显示。可以从目录直接选知识点，也可以在学习计划中勾选「只学基础教程」，按前置关系学习。阅读原始资料请切换到「手册精读」「技术文章」或「延伸阅读」，成组的问答放在「面试题库」。
 
-## 怎样读一个章节
+## 怎样读一节课
 
-[逐节案例检查表](../../docs/foundation-concepts.md)列出了每个讲解小节里的独立案例。读到一个新操作，先在它自己的例子里预测结果，再看“回到…”中的完整场景。编写或拆分操作时，同步维护检查表中对应行，检查范围包括标题下的正文、代码和边界条件。
+先看基本原理，再看怎么使用。比如 [Queue 接口与 ArrayDeque](java-queue.md) 先讲先进先出，再用 `Queue<Integer> q = new ArrayDeque<>();` 创建队列。接着按表格顺序执行 `offer`、`peek` 和 `poll`，比较每次返回的值和操作后的队列。查空队列的行为可以直接跳到最后一个知识点。
 
-从小节标题开始读就可以。比如 [String 与 StringBuilder](java-text.md) 先用名字两侧的空格解释 `trim()`，用“早安”演示 `append()`，再用路线记录演示 `toString()`。读懂这三段后，再把它们用到一张小票。完整程序在课末自检之前。
+读命令或 API 时先确认初始状态。读公式时先确定各个符号的含义，再代入给定的数值。遇到生词可展开「本课术语」。文末的「随课自检」和答案分开折叠。
 
-Java 短代码可以分别放进 `public static void main(String[] args) throws Exception` 的方法体。若结果后标有需导入的包，在类声明前添加相应的 import 语句，例如 `import java.util.*;`。完整程序按课文给出的文件名独立运行。
-
-以 Java 的[集合框架概览](java-collections.md)为例。书店每扫描一本书，就要多存一个书号。先试着把三个书号装进长度为 2 的数组，看看问题出在哪里，再学习列表如何追加记录。接下来根据要保留的信息分别学 List、Set 和 Map，随后练习排队和遍历。对象怎样判等、怎样定位键，放在学完基本操作后的[集合实现原理](java-hash.md)中。
-
-Java 共 14 章、31 节。选题参考[菜鸟教程的 Java 目录](https://www.runoob.com/java/java-tutorial.html)，例子和推演由 Logos 编写。安装 JDK 后运行 `node --test tests/foundation-examples.test.mjs tests/linked-library.test.mjs`，从课文提取并核对标有预期输出的独立 Java 代码，再将 26 个入门程序和 5 个 Java 8 示例按 Java 8 编译并核对输出。其他示例中使用较新 API 的地方按课文说明选择 JDK。
+Java 共 14 章、31 节，选题参考[菜鸟教程的 Java 目录](https://www.runoob.com/java/java-tutorial.html)。独立短代码可放进 `public static void main(String[] args) throws Exception` 的方法体。在类声明之前导入文中指定的包，例如 `import java.util.*;`。已有类和入口的代码可按类名保存为源文件。安装 JDK 后运行 `node --test tests/foundation-examples.test.mjs`，按 Java 8 核对代码和集合操作表。
 
 ## 按知识点阅读
 
@@ -72,11 +68,24 @@ Java 共 14 章、31 节。选题参考[菜鸟教程的 Java 目录](https://www
 | Android 开发 | 构建与测试 | [模块、构建产物与测试](android-build.md) |
 | Android 开发 | 性能诊断 | [主线程卡顿、慢帧与 ANR](android-diagnostics.md) → [Android 页面引用与内存泄漏](android-memory.md) |
 | Android 开发 | 综合案例 | [Android 故障复现与验证](android-interview.md) |
+| Python 语言与并发 | 对象与迭代 | [Python 对象、引用与迭代器](python-objects.md) |
+| Python 语言与并发 | 任务调度 | [Python 线程、进程与协程](python-tasks.md) |
+| Python 语言与并发 | 接口与性能 | [Python 函数接口与性能分析](python-profile.md) |
+| Spring 框架 | 容器与依赖 | [Spring 容器与依赖注入](spring-container.md) |
+| Spring 框架 | 初始化与配置 | [Bean 生命周期与自动配置](spring-lifecycle.md) |
+| Spring 框架 | 事务边界 | [Spring 声明式事务](spring-transactions.md) |
+| 关系数据库 | 表与事务 | [关系表、SQL 与事务](database-sql.md) |
+| 关系数据库 | 索引设计 | [索引与组合查询](database-index.md) |
+| 关系数据库 | 查询诊断 | [执行计划与慢查询定位](database-plan.md) |
+| 计算机网络 | 请求与响应 | [域名解析与 HTTP 请求](networks-http.md) |
+| 计算机网络 | 连接与会话 | [HTTPS、Cookie 与会话](networks-session.md) |
+| 计算机网络 | 实时通信 | [WebSocket 与服务端推送](networks-push.md) |
+| 设计模式与工程质量 | 工程设计 | [模块职责、接口与部署](engineering-design.md) |
 
 ## 新增与修订
 
-- 每课用一份 Markdown 讲清一个主题。每个讲解小节以“**小案例 · 具体问题**”开头，先写清输入、操作、可观察结果和原因。一个标题涉及多种独立操作时，分别举例。用“**回到具体场景**”接续，补全当前步骤的变量、输入和条件，再解释它们在综合案例中的作用。检查时从小节标题直接读，确保不用回翻上文寻找变量或数值。
-- Java 短代码的围栏写 `java snippet`，紧跟“输出 `结果`。”及原因。每段独立编译，附上需要导入的包。含独立类和入口的短例写 `java program`，综合程序仍用 `java`。说明简化条件和版本边界。自检给出能核对的答案。文末链接供进一步核对。
+- 一份 Markdown 讲清一个主题。先交代规则，接着给出初始化、操作或判断步骤。代码就地定义输入，用返回值和状态变化解释结果。会改变结论的边界条件紧跟相关操作。文末保留核对来源。具体写法和检查方法见[基础教程编写与核对](../../docs/foundation-concepts.md)。
+- Java 片段用 `java snippet`，带入口的短程序用 `java program`，紧跟“输出 `结果`。”及原因和所需导入。集合操作表用 `java` 标记初始化语句，在表中分别写调用、返回值和执行后的容器内容。
 - [课程索引](index.mjs)维护领域、阶段、前置课程及术语解释，[章节表](../reading-library/chapters.mjs)按文件名指定章节，[随课例题](examples.mjs)按同一文件名查找。[服务端](../../server/foundations.mjs)读取正文并计算校验值。笔记与进度依赖稳定的课程 ID。
 - 基础包和 Android 路径的 81 个阶段里，61 个阶段首次引入基础课，其余 20 个阶段引用前课。复习链接不重复计入课程或计划。原有路径见[基础包审计](../reading-library/audit/2026-12-09-foundation-gaps.md)与 [Android 选源记录](../reading-library/audit/2026-12-16-android.md)。
-- 70 节手册有单独的[配套示例](handbook-guides.mjs)，按来源和起始块关联，单节阅读时排在手册原文之前，整篇模式保留原文。更换资料包时需复核起始块、课程跳转和例题顺序。原始资料按[资料库保留规则](../reading-library/README.md)独立保存。
+- 70 节手册有单独的[概念与用法](handbook-guides.mjs)，按来源和起始块关联，单节阅读时排在手册原文之前，整篇模式保留原文。更换资料包时需复核起始块、课程跳转和例题顺序。104 个技术文章和延伸阅读主题另有[独立导读](article-guides.mjs)。原始资料按[资料库保留规则](../reading-library/README.md)独立保存。

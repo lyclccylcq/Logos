@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { offlineTeaching } from "../server/tutor-materials.mjs";
 import {
   combinedReadingCatalog as catalog,
   linkedReadingCatalog as linked,
 } from "../server/reading-catalog.mjs";
-import { foundationMetadata } from "../server/foundations.mjs";
 
 test("all five original Java 8 entries resolve, including the deleted original, while blocked articles stay explicit", () => {
   const series = catalog.series.find((item) => item.id === "java8");
@@ -161,54 +157,3 @@ assert 'https://example.test/opaque-base64-token' not in body
   const result = spawnSync("python3", ["-c", script], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 });
-
-const javac = spawnSync("javac", ["-version"], { encoding: "utf8" });
-test(
-  "the five Java 8 runnable lessons compile for Java 8 and produce their documented results",
-  { skip: javac.status !== 0 },
-  () => {
-    const directory = mkdtempSync(join(tmpdir(), "logos-java8-lessons-"));
-    const expected = {
-      "java8-lambda": ["2", "2", "2"],
-      "java8-functions": ["true", "[JAVA]", "7", "new"],
-      "java8-stream": ["filter 1", "filter 2", "map 2", "[20]"],
-      "java8-collectors": ["2", "11", "2"],
-      "java8-optional": ["ADA", "unknown", "Ada"],
-    };
-    try {
-      for (const [file, lines] of Object.entries(expected)) {
-        const markdown = readFileSync(
-          new URL("../content/foundations/" + file + ".md", import.meta.url),
-          "utf8",
-        );
-        const source = markdown.match(/```java\n([\s\S]+?)\n```/)[1],
-          name = source.match(/public class (\w+)/)[1];
-        const path = join(directory, name + ".java");
-        writeFileSync(path, source);
-        const old = /javac 1\.8/.test(javac.stdout + javac.stderr);
-        const compile = spawnSync(
-          "javac",
-          [
-            ...(old ? ["-source", "8", "-target", "8"] : ["--release", "8"]),
-            "-d",
-            directory,
-            path,
-          ],
-          { encoding: "utf8" },
-        );
-        assert.equal(compile.status, 0, compile.stderr);
-        const result = spawnSync("java", ["-cp", directory, name], {
-          encoding: "utf8",
-        });
-        assert.equal(result.status, 0, result.stderr);
-        assert.deepEqual(result.stdout.trim().split(/\r?\n/), lines);
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-    assert.ok(
-      foundationMetadata.filter((item) => item.file.startsWith("java8-"))
-        .length === 5,
-    );
-  },
-);

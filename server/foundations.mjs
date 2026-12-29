@@ -21,7 +21,10 @@ const documents = new Map(
       stage: item.stages[0],
       chapter: readingChapter({ kind: "foundation", file: item.file }),
       characters: markdown.length,
-      readingMinutes: Math.max(4, Math.ceil(markdown.length / 250)),
+      readingMinutes: Math.max(
+        1,
+        Math.ceil(markdown.split("## 延伸核对")[0].length / 250),
+      ),
       sha256: createHash("sha256").update(markdown).digest("hex"),
     };
     return [
@@ -66,10 +69,16 @@ export function curriculumWithFoundations(catalog, available) {
   const readable = available
     ? sections.filter((item) => available.has(item.sourceId))
     : sections;
+  // Some subjects are introduced by an optional handbook or a contribution.
+  // Do not expose a course without its subject in search, export or the plan.
+  const subjects = new Set(catalog.subjects.map((subject) => subject.id));
+  const active = foundationMetadata.filter((item) =>
+    subjects.has(item.subjectId),
+  );
   const links = new Map();
   for (const subject of catalog.subjects) {
     for (const bank of [false, true]) {
-      const path = subjectPath(subject, foundationMetadata, readable, bank);
+      const path = subjectPath(subject, active, readable, bank);
       path.forEach((item, index) =>
         links.set(item.id, {
           previousId: path[index - 1]?.id || null,
@@ -82,7 +91,7 @@ export function curriculumWithFoundations(catalog, available) {
   return {
     ...catalog,
     sections: sections.map((item) => ({ ...item, ...links.get(item.id) })),
-    foundations: foundationMetadata.map((item, index) => ({
+    foundations: active.map((item, index) => ({
       ...item,
       track: "lesson",
       sequence: index + 1,

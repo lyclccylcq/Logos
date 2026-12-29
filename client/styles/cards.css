@@ -263,6 +263,15 @@
   font-size: 14px;
   line-height: 2;
 }
+.card-example > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.card-example[open] > summary {
+  margin-bottom: 12px;
+}
+.card-example,
 .knowledge-article > section {
   margin-bottom: 30px;
 }

@@ -424,13 +424,13 @@ test("self-contained Kotlin/JVM examples compile and print their documented resu
   const examples = [
     [
       foundationDocument("read-foundation-android-kotlin").markdown,
-      ["[7]", "2", "[draft]", "[draft, saved]"],
+      ["0", "[ADA]"],
     ],
     [
       foundationDocument("read-foundation-android-kotlin").markdown.split(
-        "### 示例 · 共享同一份标签列表",
+        "## 复制对象和列表",
       )[1],
-      ["[draft, saved]", "[draft, saved]", "[draft]"],
+      ["[A, B]", "[A]"],
     ],
     [
       foundationDocument("read-foundation-android-architecture").markdown,

@@ -49,7 +49,7 @@ export function selectTrack(catalog, bank) {
           title: bank ? "AI 与后端面试题" : "AI 与后端基础知识",
           description: bank
             ? "按手册顺序查阅面试问答。"
-            : "按手册顺序阅读基础知识和随课例题。",
+            : "先看概念与用法，再按手册顺序阅读原文。",
         },
       ];
     return [{ ...s, sourceIds: filtered }];

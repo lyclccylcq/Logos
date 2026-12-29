@@ -156,6 +156,37 @@ test("the Java catalog opens a single chapter and separates source reading from 
   assert.equal(window.document.querySelectorAll(".reading-lesson").length, 29);
 });
 
+test("Queue renders a copyable initializer and comparable results in the reader", async (t) => {
+  const { ui, find, window } = await mountClient(
+    t,
+    `
+    import ReadingMarkdown from "./client/reading/ReadingMarkdown.jsx";
+    export function render(markdown) {
+      flushSync(() => root.render(
+        <WorkspaceContext.Provider value={{notify(){}}}>
+          <ReadingMarkdown markdown={markdown} prefix="queue" />
+        </WorkspaceContext.Provider>
+      ));
+    }
+  `,
+  );
+  ui.render(sectionMarkdown(foundationDocument("read-foundation-java-queue")));
+  const body = find(".reading-markdown");
+  assert.equal(body.querySelectorAll("pre").length, 1);
+  assert.equal(
+    body.querySelector("pre code").textContent.trim(),
+    "Queue<Integer> q = new ArrayDeque<>();",
+  );
+  assert.ok(body.querySelector(".reading-copy-code"));
+  const rows = Array.from(window.document.querySelectorAll("tbody tr"), (row) =>
+    Array.from(row.querySelectorAll("td"), (cell) => cell.textContent),
+  );
+  assert.deepEqual(rows.slice(2, 4), [
+    ["q.peek()", "10", "[10, 20]"],
+    ["q.poll()", "10", "[20]"],
+  ]);
+});
+
 test("the previous collection URL preserves notes, supports chapter search and ranks the named lesson first", (t) => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
@@ -212,6 +243,25 @@ test(
           seen.add(doc.id);
           const type = readingArea(item);
           counts[type] = (counts[type] || 0) + 1;
+          if (type === "article" || type === "extra") {
+            assert.ok(
+              doc.introduction?.definition && doc.introduction?.usage,
+              item.id,
+            );
+            assert.equal(sectionMarkdown(doc, true), doc.markdown, item.id);
+            assert.ok(sectionMarkdown(doc).endsWith(doc.markdown), item.id);
+          } else assert.equal(doc.introduction, undefined, item.id);
+          if (type === "bank") {
+            assert.equal(doc.guide, undefined, item.id);
+            assert.ok(
+              c.foundations.some(
+                (f) =>
+                  f.subjectId === item.subjectId &&
+                  f.stages.includes(item.stage),
+              ),
+              item.id,
+            );
+          }
           if (doc.guide)
             assert.equal(
               foundationDocument(doc.guide.foundationId).subjectId,
@@ -220,7 +270,7 @@ test(
         }
       }
     assert.deepEqual(counts, {
-      tutorial: 99,
+      tutorial: 112,
       handbook: 70,
       article: 254,
       extra: 22,

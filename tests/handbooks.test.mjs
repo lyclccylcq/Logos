@@ -43,18 +43,18 @@ test("all handbook introductions follow the pinned source blocks, outside the or
         guide && foundationDocument(guide.foundationId),
         name + startLine,
       );
-      bodies.add(guide.body);
+      bodies.add(guide.definition);
       const lesson = { ...part, guide };
       const single = sectionMarkdown(lesson);
       assert.ok(
-        single.includes(guide.body) &&
-          single.indexOf(part.markdown) >= 0 &&
-          single.indexOf(guide.body) < single.indexOf(part.markdown),
+        single.includes(guide.definition) &&
+          single.indexOf(guide.definition) < single.indexOf(guide.usage) &&
+          single.indexOf(guide.usage) < single.indexOf(part.markdown),
       );
       assert.ok(single.includes("#/library/" + guide.foundationId));
       assert.deepEqual(
         markdownHeadings(single).map((h) => h.text),
-        ["配套示例 · " + guide.title, "手册原文", "Original"],
+        ["概念与用法 · " + guide.title, "手册原文", "Original"],
       );
       assert.equal(sectionMarkdown(lesson, true), part.markdown);
       assert.equal(
@@ -238,10 +238,10 @@ test(
       assert.ok(store.section(item.id).guide, item.id);
     assert.ok(
       store
-        .search("东馆周日的闭馆时间", "rag", "lesson")
+        .search("先把文档分块并建立索引", "rag", "lesson")
         .some((item) => item.sourceId === "hb-rag" && item.startLine === 3),
     );
-    assert.deepEqual(store.search("东馆周日的闭馆时间", "rag", "bank"), []);
+    assert.deepEqual(store.search("先把文档分块并建立索引", "rag", "bank"), []);
     const examples = courses.map((s) => store.section(s.id).example);
     assert.equal(new Set(examples.map((e) => e[0])).size, 70);
     for (const pair of examples)

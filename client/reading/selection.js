@@ -64,7 +64,7 @@ export function readerSelection({
     return direction;
   };
   const introductions =
-    !meta || foundation || interview || isSupplement(meta)
+    !meta || foundation || isSupplement(meta)
       ? []
       : (catalog.foundations || []).filter(
           (course) =>

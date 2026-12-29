@@ -1308,37 +1308,38 @@ details.reading-foundation-context:not([open]) {
   border: 0;
   border-radius: 14px;
 }
+.lesson-terms {
+  margin: 14px 0;
+  font-size: 14px;
+}
+.lesson-terms summary {
+  color: var(--secondary);
+  cursor: pointer;
+  width: fit-content;
+}
 .lesson-example {
-  margin: 32px 0 0;
-  border-radius: 18px;
-  padding: 22px 24px;
+  margin: 28px 0 0;
+  border-radius: 14px;
+  padding: 14px 18px;
   background: var(--cyan-bg);
-  scroll-margin-top: var(--reading-anchor-offset);
   overflow-wrap: anywhere;
-}
-.lesson-example h3,
-.lesson-example summary {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--cyan);
-  font-size: 16px;
-}
-.lesson-example h3 small {
-  font-size: 12px;
-  font-weight: 400;
-  margin-left: auto;
 }
 .lesson-example p {
   line-height: 1.9;
   margin: 12px 0 0;
 }
 .lesson-example summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--cyan);
   cursor: pointer;
   font-size: 14px;
+  font-weight: 600;
+}
+.lesson-example details summary {
   margin-top: 14px;
   width: fit-content;
-  font-weight: 600;
 }
 .lesson-example summary::-webkit-details-marker {
   display: none;
@@ -1347,6 +1348,7 @@ details.reading-foundation-context:not([open]) {
 .lesson-example details[open] span:first-child {
   display: none;
 }
+.lesson-example[open] > summary svg,
 .lesson-example details[open] svg {
   transform: rotate(180deg);
 }

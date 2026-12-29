@@ -72,6 +72,19 @@ const courses = chapterIndex([
   ["构建与测试", "android-build"],
   ["性能诊断", "android-diagnostics", "android-memory"],
   ["综合案例", "android-interview"],
+  ["对象与迭代", "python-objects"],
+  ["任务调度", "python-tasks"],
+  ["接口与性能", "python-profile"],
+  ["容器与依赖", "spring-container"],
+  ["初始化与配置", "spring-lifecycle"],
+  ["事务边界", "spring-transactions"],
+  ["表与事务", "database-sql"],
+  ["索引设计", "database-index"],
+  ["查询诊断", "database-plan"],
+  ["请求与响应", "networks-http"],
+  ["连接与会话", "networks-session"],
+  ["实时通信", "networks-push"],
+  ["工程设计", "engineering-design"],
 ]);
 
 const articles = chapterIndex([

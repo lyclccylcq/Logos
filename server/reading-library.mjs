@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { handbookExample } from "../content/foundations/handbook-examples.mjs";
+import { articleGuide } from "../content/foundations/article-guides.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
 import { studyDay } from "../shared/study.mjs";
 import { communityLibrary } from "./community-library.mjs";
@@ -8,7 +9,6 @@ import { combinedReadingCatalog as readingCatalog } from "./reading-catalog.mjs"
 import { transaction } from "./storage/transaction.mjs";
 import { readingNotes } from "./storage/versioned-text.mjs";
 import {
-  foundationMetadata,
   foundationDocument,
   curriculumWithFoundations,
 } from "./foundations.mjs";
@@ -153,6 +153,7 @@ export function readingStore(database, { personal = () => database } = {}) {
             source: sources.get(meta.sourceId),
             example: handbookExample(meta, sources.get(meta.sourceId)),
             guide: handbookGuide(meta),
+            introduction: articleGuide(meta),
           }
         : null;
     },
@@ -182,6 +183,11 @@ export function readingStore(database, { personal = () => database } = {}) {
           .all(query)
           .map((row) => row.id),
       );
+      const matchesGuide = (guide) =>
+        guide &&
+        [guide.title, guide.definition, guide.usage].some((value) =>
+          value?.toLowerCase().includes(normalized),
+        );
       const results = catalog.sections
         .filter(
           (section) =>
@@ -189,10 +195,7 @@ export function readingStore(database, { personal = () => database } = {}) {
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
               section.chapter?.toLowerCase().includes(normalized) ||
-              handbookGuide(section)
-                ?.title.toLowerCase()
-                .includes(normalized) ||
-              handbookGuide(section)?.body.toLowerCase().includes(normalized) ||
+              matchesGuide(handbookGuide(section) || articleGuide(section)) ||
               section.notes?.some((note) =>
                 [note.text, note.code].some((value) =>
                   value?.toLowerCase().includes(normalized),
@@ -215,6 +218,11 @@ export function readingStore(database, { personal = () => database } = {}) {
             track !== "bank" &&
             (!subject || item.subjectId === subject) &&
             (item.chapter?.toLowerCase().includes(normalized) ||
+              item.concepts.some(
+                ({ term, definition }) =>
+                  term.toLowerCase().includes(normalized) ||
+                  definition.toLowerCase().includes(normalized),
+              ) ||
               foundationDocument(item.id)
                 .markdown.toLowerCase()
                 .includes(normalized)),
@@ -222,10 +230,9 @@ export function readingStore(database, { personal = () => database } = {}) {
         .map((item) => ({
           ...item,
           sequence: 0,
-          sourceTitle: "基础课程 · 概念与示例",
+          sourceTitle: "基础课程 · 原理与用法",
         }));
-      // A chapter or lesson named by the query should precede incidental
-      // mentions in code samples or in a long original article.
+      // Prefer the named lesson, chapter or operation to an incidental mention.
       const rank = (item) =>
         !normalized
           ? 0
@@ -233,7 +240,11 @@ export function readingStore(database, { personal = () => database } = {}) {
             ? 0
             : item.chapter?.toLowerCase().includes(normalized)
               ? 1
-              : 2;
+              : item.concepts?.some(
+                    ({ term }) => term.toLowerCase() === normalized,
+                  )
+                ? 2
+                : 3;
       return [...foundations, ...results]
         .sort((a, b) => rank(a) - rank(b))
         .slice(0, 100);
@@ -299,7 +310,7 @@ export function readingStore(database, { personal = () => database } = {}) {
         activity: this.activity(),
         version: catalog.version,
         catalog,
-        foundations: foundationMetadata.map((item) =>
+        foundations: catalog.foundations.map((item) =>
           foundationDocument(item.id),
         ),
         documents: database

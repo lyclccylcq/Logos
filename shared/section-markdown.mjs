@@ -2,14 +2,24 @@
 // The single-question reader already shows the question as its page title.
 // Keep the document heading and numbered questions in full-article mode.
 export function sectionMarkdown(part, fullSource = false) {
-  if (!fullSource && part.kind === "handbook" && part.guide) {
-    const { title, body, foundationId } = part.guide;
+  if (!fullSource && part.kind === "handbook" && part.guide?.definition) {
+    const { title, definition, usage, foundationId } = part.guide;
     return [
-      "## 配套示例 · " + title,
-      body,
+      "## 概念与用法 · " + title,
+      definition,
+      "**用法**　" + usage,
       "[继续阅读相关基础课](#/library/" + foundationId + ")",
       "---",
       "## 手册原文",
+      part.markdown,
+    ].join("\n\n");
+  }
+  if (!fullSource && part.introduction) {
+    const { definition, usage } = part.introduction;
+    return [
+      "**Logos 导读**　" + definition,
+      "**用法**　" + usage,
+      "---",
       part.markdown,
     ].join("\n\n");
   }

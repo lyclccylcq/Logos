@@ -11,8 +11,8 @@ import {
   readingStore,
 } from "../server/reading-library.mjs";
 
-test("every learning stage has substantive concept teaching, examples and self-checks before interview material", () => {
-  assert.equal(foundationMetadata.length, 99);
+test("foundations start with a principle, teach its use and keep a separate practice question and sources", () => {
+  assert.equal(foundationMetadata.length, 112);
   const ids = new Set();
   for (const item of foundationMetadata) {
     assert.ok(!ids.has(item.id));
@@ -26,9 +26,20 @@ test("every learning stage has substantive concept teaching, examples and self-c
     assert.equal(example.length, 2, item.id);
     for (const sentence of example)
       assert.ok(sentence.trim().length > 3 && sentence.length < 150, item.id);
-    assert.ok(markdown.length > 800, item.id);
-    assert.match(markdown, /## 自检与推演/);
-    assert.match(markdown, /## 延伸核对/);
+    const [title, principle, ...sections] = markdown.trim().split(/^## /m);
+    assert.equal(title.trim(), "# " + item.title);
+    assert.match(principle, /^基本原理\n\n\S.+。/u, item.id);
+    const references = sections.pop();
+    assert.match(references, /^延伸核对\n\n[\s\S]*\]\(https?:\/\//, item.id);
+    assert.ok(sections.length >= 2, item.id);
+    for (const section of sections) {
+      assert.match(section, /^.+\n\n\S/, item.id);
+    }
+    assert.doesNotMatch(
+      markdown,
+      /^\*\*(小案例 · |回到)|^### 示例 · |^## 自检与推演/m,
+      item.id,
+    );
     assert.ok(item.concepts.length >= 3);
   }
   for (const subject of readingCatalog.subjects)
@@ -45,6 +56,39 @@ test("every learning stage has substantive concept teaching, examples and self-c
   assert.match(memory, /后进先出/);
   assert.match(memory, /操作数栈/);
   assert.match(memory, /mainExample/);
+});
+
+test("method lookup prioritizes the Queue lesson and preserves its notes, position and progress", (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  initializeReadingLibrary(db, { bundlePath: "", handbookPath: "" });
+  const store = readingStore(db);
+  assert.equal(
+    store.search("单向链表", "java", "lesson")[0].file,
+    "java-list-storage",
+  );
+  assert.equal(
+    store.search("hasNext", "java", "lesson")[0].file,
+    "java-iteration",
+  );
+  const id = "read-foundation-java-queue";
+  store.saveNote(id, "旧笔记", 0);
+  store.complete(id, true);
+  const reopened = readingStore(db);
+  const queue = reopened.section(id);
+  assert.equal(queue.previousId, "read-foundation-java-map");
+  assert.equal(queue.nextId, "read-foundation-java-iteration");
+  assert.doesNotMatch(queue.summary + queue.example.join(""), /打包|小票/);
+  for (const method of ["offer", "peek", "POLL", "poll()"]) {
+    assert.equal(reopened.search(method, "java", "lesson")[0].id, id, method);
+    assert.ok(
+      !reopened.search(method, "java", "bank").some((row) => row.id === id),
+    );
+  }
+  assert.equal(reopened.note(id).content, "旧笔记");
+  assert.ok(
+    reopened.catalog().progress.some((p) => p.id === id && p.completed),
+  );
 });
 
 test("foundation reading, body search, notes and explicit progress coexist with unchanged repository originals", () => {
