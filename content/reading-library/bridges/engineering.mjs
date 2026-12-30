@@ -38,7 +38,10 @@ export default [
   ],
   [
     "read-hb-interview-c2ef3ada87b9d1",
-    [["engineering-containers", "三个副本，为什么只能找到两个"]],
+    [
+      ["engineering-containers", "三个副本，为什么只能找到两个"],
+      ["engineering-runtime", "追踪一个没有流量的副本"],
+    ],
     "三个副本中一个进程还活着却不能接客，谁能发现并调整？",
     "说明 Pod、Deployment、Service 和就绪探测各自职责，分清期望、实际和可用数量。共享依赖故障还需另查。",
   ],

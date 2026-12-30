@@ -37,6 +37,12 @@ git commit -m "记录学习笔记"
 
 如果已提交 A，改成 B 后暂存，再把文件改成 C，这三条命令分别显示 B 到 C、A 到 B、A 到 C。新建的未跟踪文件先用 `git status` 查看。
 
+## 提交里写的是谁
+
+在练习仓库运行 `git config --local --get user.name` 和 `git config --local --get user.email`，应分别读到练习用的名字与邮箱。配置写在本仓库，避免改动其他项目。提交后用 `git log -1 --format="%an %ae %s"` 检查作者和说明。若提交时另行指定作者或复用已有记录，作者和提交者也可能不同。
+
+上述字段会成为历史的一部分。使用可公开的练习身份，避免公开私人邮箱。作者字段不提供登录能力。没有远端或网络也能查看已有版本、暂存和提交。
+
 ## 延伸核对
 
 [Pro Git：Git 是什么](https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F) · [Pro Git：分支模型](https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell)

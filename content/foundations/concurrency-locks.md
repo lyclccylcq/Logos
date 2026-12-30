@@ -32,6 +32,18 @@ if (lock.tryLock()) {
 
 [ReentrantLock](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html) · [读写锁](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantReadWriteLock.html)
 
+## 两人同时读，一人试写
+
+运行 notes-threads 的 Locks.java。主线程先持有读锁，另一条线程各尝试一次，打印 other read true write false。读锁和写锁来自同一对。千万别拿两份新建的锁互相试。
+
+主线程再两次取得写锁，同一持有者可以重入。对照三行 holds，依次是 2、1、0。只释放一次，其他线程仍不能读。完全退出后另一条线程才能试写成功，得到 after true。程序使用立即返回的 tryLock，所以能在主线程仍持锁时等待测试结果。若改成一直阻塞的获取方式，主线程等结果、工作线程等主线程释放，实验就可能卡住。
+
+## 有动作，但没有结果
+
+甲、乙都拿不到第二把锁，是等待环。若两人反复同时松手、再同时拿回各自的一把，仍然没有人完成工作，这种持续有动作却没有进展的情形叫活锁。只有甲一直抢不到，乙在不断完成任务，就要查甲是否饥饿。要对比一段时间内的状态和完成数。
+
+看到“锁消除”时，先看对象有没有交给其他线程。若运行时编译器能证明某个锁保护的对象只由当前执行路径使用，就有机会省略这次锁操作。若一连串相邻的操作使用同一把锁，有时可以合并保护范围，减少重复进出，代价可能是别人等得更久。仅凭局部变量名不能断定优化一定发生。
+
 ## 延伸核对
 
 [Lock](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Lock.html) · [ReentrantLock](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html)

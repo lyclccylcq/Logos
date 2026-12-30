@@ -14,6 +14,10 @@
 
 每一层合并总共处理 n 项，大约有 log₂ n 层，因此常用数组归并排序耗时 O(n log n)，额外缓冲一般为 O(n)。若数据只要求最大的几项，也可以考虑上一课的小堆，避免把全部记录排好。
 
+## 让一个比较符号暴露问题
+
+配套演示把 4甲 和 4乙 标成 4A 和 4B。合并时先取左边的条件是左值小于或等于右值。若在练习副本中把 `<=` 改成 `<`，两位同分者的顺序就反了。最终检查会失败。只检查 1、2、4、4 四个数字发现不了这个错误。
+
 ## 延伸核对
 
 [Open Data Structures · 排序](https://opendatastructures.org/ods-python/) · [Python 排序与稳定性](https://docs.python.org/3/howto/sorting.html)

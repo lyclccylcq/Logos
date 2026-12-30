@@ -46,6 +46,24 @@ Python 进程内的 queue.Queue 适合同进程线程交接，另一个独立服
 
 [Memcached 线程选项](https://github.com/memcached/memcached/blob/master/doc/memcached.1) · [空间分配](https://docs.memcached.org/serverguide/performance/) · [外部存储](https://docs.memcached.org/features/flashstorage/) · [Redis 旧 VM](https://redis.io/docs/latest/operate/oss_and_stack/reference/internals/internals-vm/)
 
+## 用一组操作选出五种结构
+
+假设同一条笔记既要保存标题，又要保留访问次序、统计不同访客、排名。下载 notes-redis，运行 `python3 structures.py`。每次从全新的本机临时库开始。以下是 Redis 7.2 默认配置下的结果。
+
+| 要解决的事 | 这一步拿什么验证 |
+| --- | --- |
+| 标题占多少字节 | 字符串“书”的 UTF-8 长度为 3 |
+| 只改标题字段，作者会丢吗 | 哈希首次加两个字段返回 2，修改已有字段返回 0，再读作者仍是 Lin |
+| 保存两次到访 | 列表追加 A、A 后长 2 |
+| 数不同的人 | 空集合加入 A、A，新增 1 名 |
+| 同一人更新积分 | 有序集合给已有的 A 改分，新增人数为 0，A 的新分数为 8 |
+
+接着给 C 也设 8 分。按分数升序查看，B 是 5 分排在前面，A 和 C 都是 8 分，按成员的字节顺序排 A、C。用 `ZRANGE top 0 -1 WITHSCORES` 同时看名字和分数。命令里索引 -1 表示最后一项。
+
+最后比较集合内部编码。只放小整数得到 intset，两个短文本得到 listpack，加长一个新成员到 65 字节后变为 hashtable。三种对外的集合操作规则相同。换版本和阈值后内部结果可能不同。若要保留带编号的修改事件，再看本课前面的 XADD 和 XRANGE。
+
+[看内部编码](https://redis.io/docs/latest/commands/object-encoding/) · [有序集合修改分数](https://redis.io/docs/latest/commands/zadd/) · [紧凑表示的阈值](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/)
+
 ## 延伸核对
 
 [Redis 字符串](https://redis.io/docs/latest/develop/data-types/strings/) · [各语言客户端](https://redis.io/docs/latest/develop/clients/) · [Memcached 基本用法](https://docs.memcached.org/userguide/)

@@ -46,6 +46,14 @@ git branch -vv
 
 没有其他提交时，main 可以直接前移，todo.txt 重新出现。此刻 origin/main 仍停在原位。若无法快进，先查看两边新增的提交，保留自己的文件，不要用重置强行对齐。
 
+## 建立分支与切换分支
+
+`git branch experiment` 只创建名字，当前分支不变。`git switch experiment` 切到已存在的分支。`git switch -c experiment` 适用于名字还不存在、想一次完成创建与切换的情况。三种写法要按情景选择，不要连续执行。分支名能否使用可用 `git check-ref-format --branch experiment` 初步核对，也要检查重名。
+
+旧式 checkout 还承担文件恢复。`git checkout HEAD -- note.txt` 会从指定提交更新这个路径的暂存内容和工作文件，未保留的编辑可能丢失。只想预览时用 `git show HEAD:note.txt`。切换前用 status 确认未提交的工作，避免把本地编辑意外带到另一个分支。
+
+[分支选项](https://git-scm.com/docs/git-branch) · [旧式检出](https://git-scm.com/docs/git-checkout) · [检查名字](https://git-scm.com/docs/git-check-ref-format)
+
 ## 延伸核对
 
 [Pro Git：Git 是什么](https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F) · [Pro Git：分支模型](https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell)

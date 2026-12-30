@@ -22,6 +22,23 @@
 
 领导者以多数复制直接推进提交位置时要求该位置属于当前任期，较早的条目可随之被间接提交。节点按顺序应用已提交的记录。不要把单值提案的两个阶段硬套成每条 Raft 日志都要重新选举。
 
+## 换成 ZooKeeper，再算一次票
+
+先限定在 ZooKeeper 3.9.3 的普通等权投票成员和同一选举轮次。LOOKING 表示正在找领导者。参与选举的服务器可以成为领导者或跟随者，Observer 可以学习变更，但不参加投票。投票者只有 1、2、3 时，多数是 2 票。只有 1 能与观察者 8 通信，仍拿不到多数。
+
+当前选举的逻辑轮次用来分清收到的是哪次选举的消息。比较候选提案时，还有另一组字段。先比较候选的 peer epoch，表示相应的领导时期，再比最近的事务标识 zxid。两者相同才看服务器编号，较大者优先。换一张选票不必然开启新一轮。
+
+| 编号 | peer epoch | zxid | 是否投票 |
+| --- | --- | --- | --- |
+| 1 | 4 | 22 | 是 |
+| 2 | 4 | 19 | 是 |
+| 3 | 4 | 19 | 是 |
+| 8 | 4 | 28 | 否 |
+
+只看 2、3 时比较到编号，偏好 3。加入 1 后，1 的 zxid 更大，偏好 1。这里给的是为便于比较而简写的事务序号。运行 notes-ops 里的 `python3 election.py`，核对 preferred 1、tie 3、votes required 2。候选比较只能帮助选择提案，实际还要收集选票、判断法定人数、完成同步与协议状态转换。这个练习不会启动服务。
+
+[候选比较规则](https://github.com/apache/zookeeper/blob/release-3.9.3/zookeeper-server/src/main/java/org/apache/zookeeper/server/quorum/FastLeaderElection.java#L671-L695) · [事务顺序](https://zookeeper.apache.org/doc/r3.9.3/zookeeperInternals.html) · [Observer](https://zookeeper.apache.org/doc/r3.9.3/zookeeperObservers.html)
+
 ## 延伸核对
 
 [Consul 的 Gossip](https://developer.hashicorp.com/consul/docs/concept/gossip) · [Paxos Made Simple](https://www.microsoft.com/en-us/research/publication/paxos-made-simple/) · [Raft 的选举和提交](https://raft.github.io/raft.pdf)

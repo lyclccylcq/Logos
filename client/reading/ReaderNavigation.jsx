@@ -1,4 +1,41 @@
 import { useState, useEffect } from "react";
+
+// Source figures arrive asynchronously. Keep the return point visible while
+// the article settles, but yield as soon as the reader takes control.
+export function focusReadingTarget(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const events = ["wheel", "touchstart", "pointerdown", "keydown"];
+  const scroll = () =>
+    target.scrollIntoView?.({ block: "start", behavior: "instant" });
+  let observer;
+  const frame = window.requestAnimationFrame(() => {
+    scroll();
+    target.setAttribute("tabindex", "-1");
+    target.focus?.({ preventScroll: true });
+    const section = target.closest(".reading-original-section");
+    if (!section || !window.ResizeObserver) return stop();
+    const top = target.getBoundingClientRect().top;
+    observer = new window.ResizeObserver(() => {
+      if (document.activeElement !== target) return stop();
+      if (Math.abs(target.getBoundingClientRect().top - top) > 1) scroll();
+    });
+    observer.observe(section);
+  });
+  const timer = window.setTimeout(stop, 8000);
+  for (const name of events)
+    window.addEventListener(name, stop, { capture: true, passive: true });
+  target.addEventListener("blur", stop);
+  function stop() {
+    window.cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+    observer?.disconnect();
+    for (const name of events) window.removeEventListener(name, stop, true);
+    target.removeEventListener("blur", stop);
+  }
+  return stop;
+}
+
 export const scrollTo = (id) =>
   document.getElementById(id)?.scrollIntoView({
     behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches

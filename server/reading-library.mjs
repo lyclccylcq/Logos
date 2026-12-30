@@ -6,6 +6,7 @@ import { handbookTransfer } from "../content/foundations/handbook-transfer.mjs";
 import { studyDay } from "../shared/study.mjs";
 import { communityLibrary } from "./community-library.mjs";
 import { studyLinks } from "./question-bridges.mjs";
+import { withPracticalInterviews } from "./practical-interviews.mjs";
 import { storedHandbooks, withHandbooks } from "./handbooks.mjs";
 import { combinedReadingCatalog as readingCatalog } from "./reading-catalog.mjs";
 import { transaction } from "./storage/transaction.mjs";
@@ -54,7 +55,9 @@ function canonicalImage(value) {
 }
 
 export function readingStore(database, { personal = () => database } = {}) {
-  const base = withHandbooks(readingCatalog, storedHandbooks(database));
+  const base = withPracticalInterviews(
+    withHandbooks(readingCatalog, storedHandbooks(database)),
+  );
   const community = communityLibrary(database, base);
   // Rebuild all indexes together when an article is published or reclassified.
   // Each operation sees one generation, including links through foundations.
@@ -147,6 +150,7 @@ export function readingStore(database, { personal = () => database } = {}) {
           relatedQuestions: links.related.get(id),
           relatedPractice: links.relatedPractice.get(id),
           relatedHandbooks: links.handbooks.get(id),
+          relatedArticles: links.articles.get(id),
         };
       const row = database
         .prepare("SELECT markdown FROM reading_sections WHERE id=?")
@@ -161,7 +165,9 @@ export function readingStore(database, { personal = () => database } = {}) {
             relatedQuestions: links.related.get(id),
             example: handbookExample(meta, sources.get(meta.sourceId)),
             guide: handbookGuide(meta),
-            transfer: handbookTransfer(meta),
+            preparation: links.byArticle.get(id)?.preparation,
+            transfer:
+              links.byArticle.get(id)?.transfer || handbookTransfer(meta),
             introduction: meta.pending ? undefined : articleGuide(meta),
           }
         : null;
@@ -210,6 +216,10 @@ export function readingStore(database, { personal = () => database } = {}) {
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
               matchesBridge(links.forward.get(section.id)) ||
+              links.byArticle
+                .get(section.id)
+                ?.transfer?.slice(0, 3)
+                .some((text) => text.toLowerCase().includes(normalized)) ||
               handbookTransfer(section)?.some((text) =>
                 text.toLowerCase().includes(normalized),
               ) ||
@@ -253,6 +263,12 @@ export function readingStore(database, { personal = () => database } = {}) {
               foundationDocument(item.id)
                 .transfer?.slice(0, 3)
                 .some((text) => text.toLowerCase().includes(normalized)) ||
+              foundationDocument(item.id)
+                .checkpoint?.scenario.toLowerCase()
+                .includes(normalized) ||
+              foundationDocument(item.id)
+                .checkpoint?.title.toLowerCase()
+                .includes(normalized) ||
               foundationDocument(item.id)
                 .markdown.toLowerCase()
                 .includes(normalized)),

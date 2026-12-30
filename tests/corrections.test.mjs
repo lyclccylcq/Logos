@@ -16,6 +16,7 @@ import {
   withRevision,
 } from "../content/reading-library/revisions.mjs";
 import { candidates, planStatus, studyCatalog } from "../shared/study.mjs";
+import { readerSelection } from "../client/reading/selection.js";
 import katex from "katex";
 
 const bundlePath = "data/library/repository-library.json";
@@ -74,7 +75,7 @@ test("display formulas render all rows without swallowing later text or changing
 test("corrections keep the archived text and make verification exercises searchable", (t) => {
   const lib = library(t);
   const notes = Object.values(revisions);
-  assert.equal(notes.length, 83);
+  assert.equal(notes.length, 203);
   for (const note of notes) {
     assert.ok(note.kind && note.text && note.check && note.sources.length);
     assert.ok(
@@ -134,6 +135,18 @@ test(
     const id = "read-j-redis-core-1022";
     const { lessons } = studyCatalog(lib.catalog());
     assert.ok(lessons.find((l) => l.id === id).pending);
+    const { previousId, nextId } = lib.section(id);
+    const select = (target, planIds) =>
+      readerSelection({
+        id: target,
+        data: lib.section(target),
+        catalog: lib.catalog(),
+        planIds,
+      });
+    assert.equal(select(previousId).next.id, nextId);
+    assert.equal(select(nextId).previous.id, previousId);
+    assert.equal(select(previousId, [previousId, id, nextId]).next.id, id);
+    assert.equal(select(id).next.id, nextId);
     assert.ok(!candidates(lessons, ["redis"]).some((l) => l.id === id));
     lib.saveNote(id, "我的补充", 0);
     assert.equal(lib.note(id).content, "我的补充");

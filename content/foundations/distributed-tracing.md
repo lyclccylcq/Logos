@@ -26,6 +26,27 @@ B 完全落在 A 的时间段内，重叠部分只算一次。两个子调用以
 
 若 B 从 60 开始到 80 结束，覆盖仍是 70。若 A 自己变快，但必须等到 B 的结果才返回，总耗时不一定跟着减少。追踪图不完整或时钟偏移时，先核对缺失区间。
 
+## 每千次请求一定有一条吗
+
+假设每次请求独立地以千分之一的概率保留，一千次中的期望数为 1。期望是多次重复后可比较的平均值。它不要求每一组都有一条。想象三个小框，每次十选一决定保存，三次都没选中完全可能。
+
+执行 notes-ops 包里的 `python3 trace_model.py`。在 Python 3.12 按固定随机种子模拟十个窗口，每个一千次，得到 1、1、1、0、1、1、2、1、2、0。某个窗口查不到轨迹，不能据此断言没有流量。还要看请求总数、采集端是否正常、是否导出以及查询范围。实际系统也可以按错误或延迟选择保留，分布会不同。
+
+如果采用 Zipkin 一类系统，先从业务端生成和发送一段记录开始。收集器接收，存储端保存并供检索，最后通过查询服务展示。请求头用于传递关联信息，完整的追踪记录可以走独立的上报通路。两个地方都可能漏数据。
+
+## 两次都成功，只有一次能连起来
+
+选做。按 notes-ops 的 README 在单独虚拟环境安装 requirements.txt，再运行 telemetry.py。只用本机 HTTP 服务和内存中的 OpenTelemetry 记录。第一轮把外层操作的追踪信息放入请求头。接收方提取它，建立内层操作。第二轮只省去传递信息这一步。
+
+| 行 | HTTP 状态 | 同一个 Trace ID | 内层指向正确父操作 |
+| --- | --- | --- | --- |
+| forward True | 200 | True | True |
+| forward False | 200 | False | False |
+
+同一次调用的两段操作应能通过上下文关联。若 HTTP 都正常而两段没有连线，先查出口有没有注入、入口有没有提取、采集是否完整。实验没有把请求或跟踪信息发送给外部平台。
+
+[上下文传递](https://opentelemetry.io/docs/languages/python/propagation/) · [采样](https://opentelemetry.io/docs/concepts/sampling/) · [Zipkin 组件](https://zipkin.io/pages/architecture.html)
+
 ## 延伸核对
 
 [OpenTelemetry：信号与链路](https://opentelemetry.io/docs/concepts/signals/) · [AWS：幂等 API 与安全重试](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)

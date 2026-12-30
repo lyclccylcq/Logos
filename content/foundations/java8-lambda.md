@@ -25,6 +25,14 @@ System.out.println(scale.applyAsInt(4));
 
 无参写 `() -> ...`，多参写 `(a, b) -> a + b`。需要多条语句时用花括号，有返回值就明确写 `return`，如 `n -> { int x = n + 1; return x * 2; }`。
 
+## 这次是谁收到调用
+
+`s -> s.length()` 由调用者稍后传来字符串，可写成 `String::length`。如果已经有字符串 cat，写 `"cat"::length` 就把接收者固定了，执行时无需再提供字符串。运行 notes-java 的 Actions.java，先只看第一行。左边输入 AB 得到 2，右边不再给输入，结果为 3。
+
+单个能推断类型的参数可以省掉括号，如 `s -> s.length()`。显式写类型时需要 `(String s) -> s.length()`。方法引用中类名或已有对象后面都用双冒号。`obj.run()` 表示现在调用，`obj::run` 表示提供一个之后可以调用的行为。
+
+[JLS · Lambda 参数](https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.27.1) · [方法引用](https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.13)
+
 ## 延伸核对
 
 参考菜鸟教程的 [Lambda 表达式](https://www.runoob.com/java/java8-lambda-expressions.html)。

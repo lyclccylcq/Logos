@@ -10,6 +10,9 @@ import {
 } from "../content/reading-library/handbooks/plan.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
 import { handbookTransfer } from "../content/foundations/handbook-transfer.mjs";
+import { practicalBridges } from "../server/practical-interviews.mjs";
+import { articlePractice } from "../content/foundations/article-practice/index.mjs";
+import { readerSelection } from "../client/reading/selection.js";
 import {
   foundationMetadata,
   foundationDocument,
@@ -74,7 +77,7 @@ function transfer(doc, anchors) {
   assert.notEqual(doc.example?.[0], t[0], doc.id);
 }
 
-test("every tutorial and handbook has a separate changed-condition task, answer, pitfall and exact place to revisit", () => {
+test("all active lessons have a distinct changed-condition task, answer, pitfall and exact place to revisit", () => {
   const prompts = new Set();
   for (const { id } of foundationMetadata) {
     const doc = foundationDocument(id);
@@ -101,6 +104,19 @@ test("every tutorial and handbook has a separate changed-condition task, answer,
       assert.equal(sectionMarkdown(doc, true), "Original");
     }
   assert.equal(prompts.size, foundationMetadata.length + 70);
+  assert.equal(articlePractice.length, 276);
+  assert.equal(new Set(articlePractice.map(([id]) => id)).size, 276);
+  for (const [id, file, heading, ...items] of articlePractice) {
+    const target = "read-foundation-" + file;
+    exact(target, heading);
+    if (id === "read-j-redis-core-1022") {
+      assert.deepEqual(items, []);
+      continue;
+    }
+    transfer({ id, transfer: [...items, heading] }, targets.get(target));
+    prompts.add(items[0]);
+  }
+  assert.equal(prompts.size, foundationMetadata.length + 70 + 275);
 });
 
 test("all pinned questions and review prompts have distinct exercises with one or two unambiguous anchors", () => {
@@ -145,6 +161,8 @@ test("all pinned questions and review prompts have distinct exercises with one o
     for (const row of rows) exercise(row);
   }
   assert.equal(prompts.size, 652 + 97);
+  for (const row of practicalBridges) exercise(row);
+  assert.equal(prompts.size, 652 + 97 + 40);
 });
 
 function verifyLinks(store, c) {
@@ -184,6 +202,11 @@ function verifyLinks(store, c) {
       assert.ok(bank.has(ref.id), ref.id);
     for (const ref of doc.relatedHandbooks || [])
       assert.ok(active.has(ref), ref);
+    for (const ref of doc.relatedArticles || []) {
+      const data = store.section(ref);
+      assert.equal(data?.preparation?.id, id, ref);
+      assert.ok(active.has(ref) || data.pending, ref);
+    }
     if (doc.guide) {
       assert.ok(
         byId.get(doc.guide.foundationId).relatedHandbooks.includes(id),
@@ -204,14 +227,24 @@ test("public readers cannot discover unavailable exercises via a reverse link, c
   const absent = questionBridges.find(([id]) => id.startsWith("read-hb-"));
   assert.equal(store.section(absent[0]), null);
   assert.equal(store.search(absent[2], null, "bank").length, 0);
+  const missing = articlePractice.filter(([id]) => !store.section(id));
+  assert.ok(missing.length);
+  const [id, file, , prompt] = missing.find((row) => row[3]);
+  const intro = store.section("read-foundation-" + file);
+  assert.ok(!intro.relatedArticles?.includes(id));
+  assert.equal(store.search(prompt, null, "lesson").length, 0);
   for (const row of [...c.sections, ...c.foundations]) {
     for (const key of [
       "bridge",
       "transfer",
+      "checkpoint",
       "project",
       "programs",
       "relatedPractice",
       "relatedQuestions",
+      "relatedHandbooks",
+      "relatedArticles",
+      "preparation",
     ])
       assert.equal(row[key], undefined, row.id);
   }
@@ -239,8 +272,11 @@ test(
     const store = fixture(t, true);
     const c = store.catalog();
     const { bank, byId } = verifyLinks(store, c);
-    assert.equal(bank.size, 652);
-    for (const [id, links, prompt, check, more = []] of questionBridges) {
+    assert.equal(bank.size, 652 + 40);
+    for (const [id, links, prompt, check, more = []] of [
+      ...questionBridges,
+      ...practicalBridges,
+    ]) {
       const doc = byId.get(id);
       assert.deepEqual(doc.bridge.extra, more, id);
       assert.equal(doc.bridge.primary.length, links.length, id);
@@ -250,6 +286,43 @@ test(
     }
     const handbooks = c.sections.filter((s) => s.kind === "handbook");
     assert.equal(handbooks.length, 70);
+    const articles = c.sections.filter(
+      (s) => !isQuestion(s) && s.kind !== "handbook",
+    );
+    assert.deepEqual(
+      new Set(articles.map((s) => s.id)),
+      new Set(articlePractice.map(([id]) => id)),
+    );
+    for (const [id, file, heading, ...task] of articlePractice) {
+      const doc = store.section(id);
+      const anchor = "read-foundation-" + file;
+      assert.deepEqual(doc.preparation, { id: anchor, heading });
+      assert.equal(doc.guide, undefined);
+      assert.equal(sectionMarkdown(doc, true), doc.markdown);
+      const backed = byId.get(anchor).relatedArticles;
+      assert.equal(backed.filter((ref) => ref === id).length, 1, id);
+      const selection = readerSelection({ catalog: c, id, data: doc });
+      assert.deepEqual(
+        selection.introductions.map(({ id, heading }) => ({ id, heading })),
+        [doc.preparation],
+      );
+      if (doc.pending) {
+        assert.equal(id, "read-j-redis-core-1022");
+        assert.equal(doc.transfer, undefined);
+        assert.equal(doc.introduction, undefined);
+      } else {
+        assert.deepEqual(doc.transfer, [...task, heading]);
+      }
+    }
+    for (const s of ["read-j-annotation-0028", "read-a-decoding-0056"]) {
+      const d = byId.get(s);
+      assert.ok(
+        store
+          .search(d.transfer[0], d.subjectId, "lesson")
+          .some((r) => r.id === s),
+      );
+      assert.equal(store.search(d.transfer[0], d.subjectId, "bank").length, 0);
+    }
     const h = byId.get(handbooks[0].id);
     assert.ok(
       store

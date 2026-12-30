@@ -74,7 +74,7 @@ export const guidedPaths = [
       stage(
         "看见失败和并发",
         "让一次坏输入有明确结果，再复现两个线程更新同一数字时的差异。",
-        "java-exceptions java-cleanup java-resources os-processes os-scheduling jvm-memory jvm-areas concurrency-threads concurrency-memory concurrency-coordination concurrency-locks",
+        "java-exceptions java-cleanup java-resources java-functions java8-lambda os-processes os-scheduling jvm-memory jvm-areas concurrency-threads concurrency-execution concurrency-memory concurrency-coordination concurrency-locks",
       ),
       stage(
         "把笔记写进库",
@@ -91,7 +91,7 @@ export const guidedPaths = [
       stage(
         "让 Spring 管理依赖",
         "替换服务依赖，再发请求保存、查询，复现重试、冲突和事务回滚。",
-        "java-annotations java-functions java8-lambda java-reflection java-proxy spring-start spring-container spring-lifecycle spring-wiring spring-boot spring-transactions spring-service",
+        "java-annotations java-reflection java-proxy spring-start spring-container spring-lifecycle spring-wiring spring-boot spring-transactions spring-mapping spring-service",
       ),
       stage(
         "面对过期与重复通知",

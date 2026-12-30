@@ -1,10 +1,22 @@
 import { isQuestion, readingAreas } from "../../shared/reading-tracks.mjs";
 import { useEffect, useMemo, useState } from "react";
-import { ApplyLesson, QuestionBridge, ReturnLink } from "./QuestionBridge.jsx";
-import { scrollTo, Outline, ChapterNav } from "./ReaderNavigation.jsx";
+import {
+  ApplyLesson,
+  QuestionBridge,
+  ReturnLink,
+  FurtherReading,
+} from "./QuestionBridge.jsx";
+import { linkedUrl } from "./return-path.js";
+import {
+  scrollTo,
+  Outline,
+  ChapterNav,
+  focusReadingTarget,
+} from "./ReaderNavigation.jsx";
 import { Annotations } from "./Annotations.jsx";
 import { TransferTask } from "./LessonPractice.jsx";
 import PracticeProject from "./PracticeProject.jsx";
+import Checkpoint from "./Checkpoint.jsx";
 import { readerSelection } from "./selection.js";
 import { useReading } from "./useReading.js";
 import { navigate } from "../context.jsx";
@@ -39,6 +51,7 @@ export function Reader({
   fromId,
   viaId,
   focusHeading,
+  resumeTransfer,
   plan,
   onReading,
 }) {
@@ -143,11 +156,43 @@ export function Reader({
   );
   const bridge = !preview && !fullSource && interview && meta?.bridge;
   const byId = (key) => lessons.find((item) => item.id === key);
-  const handbookOrigin =
+  const preparation =
+    !preview && !fullSource && meta?.preparation && introductions[0];
+  const guidePath =
+    !preview && !fullSource && meta?.guide?.heading && introductions[0]
+      ? linkedUrl(introductions[0], {
+          origin: id,
+          heading: meta.guide.heading,
+          study,
+          via: study ? id : null,
+        })
+      : undefined;
+  function prepare(exercise = false) {
+    navigate(
+      linkedUrl(preparation, {
+        origin: id,
+        heading: preparation.heading,
+        study,
+        via: study ? id : null,
+        exercise,
+      }),
+    );
+  }
+  const guidedOrigin =
     !preview &&
     !fullSource &&
-    meta?.relatedHandbooks?.includes(fromId) &&
+    fromId &&
+    (meta?.relatedHandbooks?.includes(fromId) ||
+      meta?.relatedArticles?.includes(fromId) ||
+      meta?.preparation?.id === fromId ||
+      meta?.guide?.foundationId === fromId) &&
     byId(fromId);
+  const readings =
+    !preview && !fullSource && foundation
+      ? [...(meta?.relatedHandbooks || []), ...(meta?.relatedArticles || [])]
+          .map(byId)
+          .filter((item) => item && !item.pending)
+      : [];
   const related =
     !preview && !fullSource && !interview
       ? (meta?.relatedQuestions || []).map(byId).filter(Boolean)
@@ -175,20 +220,27 @@ export function Reader({
           bridge.extra.includes(fromId)) &&
         byId(fromId)
       : backToPart ||
-        handbookOrigin ||
+        guidedOrigin ||
         related.find((item) => item.id === fromId);
   useEffect(() => {
-    if (!focusHeading || !data || preview || fullSource) return;
-    const target = toc.find((h) => h.text === focusHeading);
+    if ((!focusHeading && !resumeTransfer) || !data || preview || fullSource)
+      return;
+    const target =
+      resumeTransfer && meta?.transfer
+        ? { id: id + "-exercise" }
+        : toc.find((h) => h.text === focusHeading);
     if (!target) return;
-    const frame = window.requestAnimationFrame(() => {
-      const heading = document.getElementById(target.id);
-      heading?.scrollIntoView?.({ block: "start", behavior: "instant" });
-      heading?.setAttribute("tabindex", "-1");
-      heading?.focus?.({ preventScroll: true });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [data, focusHeading, preview, fullSource, toc]);
+    return focusReadingTarget(target.id);
+  }, [
+    data,
+    focusHeading,
+    resumeTransfer,
+    id,
+    meta?.transfer,
+    preview,
+    fullSource,
+    toc,
+  ]);
   if (error && !data)
     return (
       <div className="page reading-page">
@@ -244,7 +296,7 @@ export function Reader({
       {origin && (
         <ReturnLink
           item={origin}
-          question={!interview && !handbookOrigin}
+          question={isQuestion(origin)}
           practice={practice}
           study={fromPlan}
           viaId={byId(viaId)?.id}
@@ -325,7 +377,9 @@ export function Reader({
               查看完整原文（含问答）
             </button>
           )}
-          <span>{source.repository}</span>
+          <span>
+            {source.kind === "interview" ? source.rights : source.repository}
+          </span>
           {handbook && meta?.startPage && (
             <span>
               原文第 {meta.startPage}
@@ -424,7 +478,19 @@ export function Reader({
           setClosed={setClosed}
         />
       )}
-      {!bridge && introductions.length > 0 && (
+      {preparation && (
+        <button
+          className="article-preparation"
+          type="button"
+          onClick={() => prepare()}
+        >
+          <span>
+            {meta.pending ? "先学替代课" : "先补这一步"} · {preparation.title}
+          </span>
+          <strong>{preparation.heading} ↗</strong>
+        </button>
+      )}
+      {!bridge && !preparation && introductions.length > 0 && (
         <details
           key={id}
           className="reading-foundation-context"
@@ -435,20 +501,7 @@ export function Reader({
             {introductions.map((course) => (
               <button
                 key={course.id}
-                onClick={() =>
-                  navigate(
-                    "library/" +
-                      course.id +
-                      (meta.guide?.heading && !preview
-                        ? "?" +
-                          new URLSearchParams({
-                            focus: meta.guide.heading,
-                            from: id,
-                            ...(study && { study: "1", via: id }),
-                          })
-                        : ""),
-                  )
-                }
+                onClick={() => navigate(guidePath || "library/" + course.id)}
               >
                 <span>基础课</span>
                 {course.title}
@@ -499,16 +552,22 @@ export function Reader({
                   </div>
                 )}
                 <Annotations notes={part.notes || []} />
-                {!fullSource && foundation && part.project && (
-                  <PracticeProject project={part.project} />
-                )}
+                {!fullSource &&
+                  foundation &&
+                  part.project &&
+                  !part.project.paperFirst && (
+                    <PracticeProject project={part.project} />
+                  )}
                 <ReadingMarkdown
-                  markdown={sectionMarkdown(part, fullSource)}
+                  markdown={sectionMarkdown(part, fullSource, study, guidePath)}
                   source={source}
                   prefix={part.id}
                   programs={part.programs}
                   catalog={catalog}
                 />
+                {!fullSource && foundation && part.project?.paperFirst && (
+                  <PracticeProject project={part.project} />
+                )}
                 {!fullSource && part.example && !interview && (
                   <details className="lesson-example">
                     <summary>
@@ -531,7 +590,11 @@ export function Reader({
                     task={part.transfer}
                     toc={toc}
                     preview={preview}
+                    revisit={preparation ? () => prepare(true) : null}
                   />
+                )}
+                {!fullSource && foundation && part.checkpoint && (
+                  <Checkpoint checkpoint={part.checkpoint} toc={toc} />
                 )}
                 {(related.length > 0 || exercises.length > 0) && (
                   <ApplyLesson
@@ -541,6 +604,9 @@ export function Reader({
                     current={fromId}
                     study={study}
                   />
+                )}
+                {readings.length > 0 && (
+                  <FurtherReading id={id} items={readings} study={study} />
                 )}
               </section>
             ))}

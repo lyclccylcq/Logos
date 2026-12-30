@@ -38,6 +38,18 @@
 
 [8.1 应用线程](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-8.1.0_r1/core/java/android/app/ActivityThread.java#L711) · [14 系统侧调度](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-14.0.0_r1/services/core/java/com/android/server/wm/ActivityTaskSupervisor.java#L845) · [14 客户端启动事务](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-14.0.0_r1/core/java/android/app/servertransaction/LaunchActivityItem.java#L96)
 
+## 源码太长时只追五次交接
+
+读旧版调用链先在纸上画出桌面、系统、目标应用三列。给每一步填入“谁做了什么”和“我还不能断定什么”。下面沿普通冷启动举例，细节以对应版本源码为准。
+
+1. 桌面把目标线索交给系统。看到启动调用返回，还不能断定目标页面已经显示。
+2. 系统解析目标并挑选或建立任务。任务是用户能回去的一段页面历史，进程是运行代码的地方。即使任务还在，进程也可能已经消失。
+3. 若没有可用进程，系统安排创建。新进程准备主循环并向系统报到。能报到还不等于页面已经创建。
+4. 应用绑定时要创建应用对象，启动时安装的内容提供者可能在 Application.onCreate 前就运行。沿应用侧接收调度的入口追到主线程。单量这一个回调，可能漏掉提供者的初始化时间。
+5. 框架在应用一侧创建页面，交付参数并推动生命周期。把创建、可交互、首帧和业务就绪分别记录。旧文的类名和新系统对不上，先在上表找同一份职责。
+
+[Application 回调对提供者的例外](https://developer.android.com/reference/android/app/Application#onCreate()) · [进程的生存期](https://developer.android.com/guide/components/activities/process-lifecycle)
+
 ## 延伸核对
 
 [启动时间](https://developer.android.com/topic/performance/issues/launch-time) · [启动画面](https://developer.android.com/develop/ui/views/launch/splash-screen) · [宏基准](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview)

@@ -32,6 +32,14 @@ class Marks {
 
 [元注解所在包](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/annotation/package-summary.html)
 
+## 标签由谁执行
+
+在纸上给一个方法贴“记录耗时”的标签。只在方法体返回 7，没人读取标签时，调用通常只得到 7，不会凭空打印耗时。有些标记由编译器检查，有些交给编译阶段的处理器，还有些由运行时工具读取。运行时自动在前后插入处理，还需要确实装配相应机制并经它调用。
+
+`@Inherited` 只影响类声明上某些注解沿父类链的查询。把标记写在接口上，不能由此推断实现类自动拥有该标记。子类重写父类的方法时，也不能假设新的方法声明会自动得到旧方法的标记。
+
+[Inherited 的适用范围](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/annotation/Inherited.html)
+
 ## 延伸核对
 
 [JLS · 注解与元注解](https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6)

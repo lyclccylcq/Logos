@@ -4,6 +4,7 @@ import {
   foundationMetadata,
 } from "../server/foundations.mjs";
 import { combinedReadingCatalog } from "../server/reading-catalog.mjs";
+import { withPracticalInterviews } from "../server/practical-interviews.mjs";
 import { readingArea } from "../shared/reading-tracks.mjs";
 import { initialWorkspace } from "../server/seed.mjs";
 import { mergeKnowledgePack } from "../server/knowledge-import.mjs";
@@ -90,6 +91,7 @@ const objectives = {
   "android-animation": ["属性动画", "scrollTo", "插值器", "SurfaceView"],
   "android-network": ["拦截器", "OkHttp", "Retrofit", "WebView"],
   "android-tests": ["断言", "ResultStateTest", "receive", "模拟器"],
+  "android-modules": ["模块", "screen", "NoteKey", "runtimeClasspath"],
   "redis-types": ["字节", "STRLEN", "ZADD", "客户端"],
   "redis-access": ["事件循环", "SCAN", "游标", "MEMORY"],
   "redis-transactions": ["排队", "MULTI", "WATCH", "订阅"],
@@ -105,6 +107,8 @@ const objectives = {
   "engineering-boundaries": ["模块", "保存", "上下文", "重复"],
   "engineering-patterns": ["策略", "format_long", "责任链", "命令模式"],
   "engineering-containers": ["容器", "8017", "Compose", "Deployment"],
+  "distributed-devices": ["总线", "设备发现", "回执", "确认"],
+  "engineering-runtime": ["控制平面", "镜像层", "调度", "容器运行时"],
   "os-files": ["工作目录", "pwd", "Get-Location", "notes.txt"],
   "os-processes": ["进程", "线程", "共享"],
   "os-scheduling": ["调度", "就绪", "时间片"],
@@ -116,6 +120,12 @@ const objectives = {
   "algorithms-trees": ["树", "中序", "最小堆"],
   "algorithms-sort": ["稳定排序", "插入", "归并"],
   "algorithms-graph": ["图", "队列", "标记", "深度优先"],
+  "git-files": ["跟踪", "MM", "git add -u", ".gitignore"],
+  "git-sync": ["远程跟踪分支", "origin/main", "git fetch", "--ff-only"],
+  "git-conflict": ["共同祖先", "UU", "B+C", "--squash"],
+  "git-history": ["可达", "git log", "git blame", "git bisect", "reflog"],
+  "git-release": ["标签", "HEAD", "git archive", "子模块"],
+  "git-tools": ["兼容性", "插件", "依赖树", "反例"],
   "java-access": ["顶层类", "public", "private", "package"],
   "java-nesting": ["嵌套类", "new Page", "static", "Runnable"],
   "java-strings": ["字符串", "equals", "length()", "codePointCount"],
@@ -159,6 +169,7 @@ const objectives = {
   ],
   "spring-wiring": ["依赖环", "refresh", "Wiring", "构造"],
   "spring-service": ["控制器", "NoteController", "409", "回滚"],
+  "spring-mapping": ["映射器", "mvn", "mapper.add", "rollback", "selectOne"],
   "database-join": ["左连接", "LEFT JOIN", "COUNT(n.id)", "GROUP BY"],
   "database-transactions": ["事务", "BEGIN", "ROLLBACK", "COMMIT"],
   "database-isolation": ["快照", "WAL", "READ COMMITTED", "REPEATABLE READ"],
@@ -335,7 +346,7 @@ export function inspectLesson({ file, markdown, concepts }) {
 }
 
 export function auditTeaching() {
-  const { topics, sections } = combinedReadingCatalog;
+  const { topics, sections } = withPracticalInterviews(combinedReadingCatalog);
   const courses = foundationMetadata.map(({ id }) =>
     inspectLesson(foundationDocument(id)),
   );

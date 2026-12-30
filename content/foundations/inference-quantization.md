@@ -45,6 +45,14 @@
 
 [GPTQ](https://arxiv.org/abs/2210.17323) · [AWQ](https://arxiv.org/abs/2306.00978)
 
+## 文件、存储和计算分三栏
+
+假定有 1000 个权重。每个按 4 位紧凑保存，光权重编码约 500 字节，实际文件还要存缩放、形状和其他数据。算一次乘法时，可以把低位编码在硬件里还原成浮点数再与激活相乘。只知道文件用了 4 位，推不出每步都用整数运算。
+
+GGUF 是存放模型张量和元数据的文件格式。同一格式可以容纳不同数值类型。运行工具与设备支持决定能否把一部分工作交给 GPU。把“如何得到低位权重”“装进什么文件”“在哪里如何执行”分别写清，才有办法复现实验。
+
+[GPTQ 的实际计算示例](https://github.com/IST-DASLab/gptq/blob/main/quant_cuda_kernel.cu) · [GGUF 规范](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md) · [运行后端](https://github.com/ggml-org/llama.cpp)
+
 ## 延伸核对
 
 [PyTorch · 量化概念](https://docs.pytorch.org/docs/stable/quantization.html)

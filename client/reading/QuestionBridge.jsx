@@ -1,18 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { navigate, useWorkspace } from "../context.jsx";
 import { readingArea, readingAreas } from "../../shared/reading-tracks.mjs";
-import { readingUrl } from "./format.js";
-
-function linkedUrl(item, origin, practice, heading, part, study, via) {
-  const query = new URLSearchParams();
-  if (origin) query.set("from", origin);
-  if (practice) query.set("try", "1");
-  if (heading) query.set("focus", heading);
-  if (part) query.set("part", part);
-  if (study) query.set("study", "1");
-  if (via) query.set("via", via);
-  return readingUrl(item) + (query.size ? "?" + query : "");
-}
+import { linkedUrl, backUrl } from "./return-path.js";
 
 function ReviewPicker({ id, fromId, closed, parts, part, study }) {
   const select = useRef(null);
@@ -23,7 +12,10 @@ function ReviewPicker({ id, fromId, closed, parts, part, study }) {
   }, [part]);
   function choose(value) {
     navigate(
-      linkedUrl({ id, track: "bank" }, fromId, closed, null, value, study),
+      linkedUrl(
+        { id, track: "bank" },
+        { origin: fromId, practice: closed, part: value, study },
+      ),
     );
   }
   return (
@@ -111,15 +103,14 @@ export function QuestionBridge({
             type="button"
             onClick={() =>
               navigate(
-                linkedUrl(
-                  course,
-                  id,
-                  closed,
-                  course.heading,
+                linkedUrl(course, {
+                  origin: id,
+                  practice: closed,
+                  heading: course.heading,
                   part,
                   study,
-                  fromId,
-                ),
+                  via: fromId,
+                }),
               )
             }
           >
@@ -137,7 +128,14 @@ export function QuestionBridge({
                 key={s.id}
                 type="button"
                 onClick={() =>
-                  navigate(linkedUrl(s, id, closed, null, null, study, fromId))
+                  navigate(
+                    linkedUrl(s, {
+                      origin: id,
+                      practice: closed,
+                      study,
+                      via: fromId,
+                    }),
+                  )
                 }
               >
                 <span>{readingAreas[readingArea(s)]}</span>
@@ -197,7 +195,14 @@ export function ApplyLesson({ id, questions, exercises, current, study }) {
       key={item.id + "/" + (item.part || 0)}
       type="button"
       onClick={() =>
-        navigate(linkedUrl(item, id, true, null, item.part, study))
+        navigate(
+          linkedUrl(item, {
+            origin: id,
+            practice: true,
+            part: item.part,
+            study,
+          }),
+        )
       }
     >
       <span>
@@ -237,6 +242,32 @@ export function ApplyLesson({ id, questions, exercises, current, study }) {
   );
 }
 
+export function FurtherReading({ id, items, study }) {
+  return (
+    <details className="lesson-readings">
+      <summary>继续读相关资料 · {items.length} 节</summary>
+      <div className="reading-foundation-links">
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() =>
+              navigate(
+                linkedUrl(item, { origin: id, study, via: study ? id : null }),
+              )
+            }
+          >
+            <span>
+              {readingAreas[readingArea(item)]} · {item.chapter}
+            </span>
+            {item.title} ↗
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export function ReturnLink({ item, question, practice, study, viaId }) {
   return (
     <button
@@ -244,14 +275,12 @@ export function ReturnLink({ item, question, practice, study, viaId }) {
       type="button"
       onClick={() =>
         navigate(
-          linkedUrl(
-            item,
-            question ? viaId : null,
-            question && practice,
-            null,
-            question && item.part,
+          backUrl(item, {
+            origin: question ? viaId : null,
+            practice: question && practice,
+            part: question && item.part,
             study,
-          ),
+          }),
         )
       }
     >
@@ -260,7 +289,11 @@ export function ReturnLink({ item, question, practice, study, viaId }) {
           ? "← 回到原题"
           : item.kind === "handbook"
             ? "← 回到手册"
-            : "← 回到课文"}
+            : readingArea(item) === "article"
+              ? "← 回到文章"
+              : readingArea(item) === "extra"
+                ? "← 回到延伸阅读"
+                : "← 回到课文"}
       </strong>
       <span>{item.label || item.title}</span>
     </button>

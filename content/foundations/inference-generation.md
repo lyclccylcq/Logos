@@ -34,6 +34,24 @@
 
 [浏览器事件流](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)
 
+## 负分也除以二会发生什么
+
+先用两项概率验算。A 和 B 各 0.5，A 出现过。把 A 除以 2 后得到 0.25、0.5，两项相加只有 0.75。把它们当权重再除以总和，可以自定义一种规则，得到 1/3、2/3。还不能把这种规则认成所有工具实际使用的算法。
+
+以 Transformers 4.47.1 的 RepetitionPenaltyLogitsProcessor 为例。这里拿采样前的原始分数做实验。分数可以为负。输入给处理器的编号序列为 [0,0,1]，其中 0 出现两次，系数取 2。每个已出现的编号只处理一次。
+
+| 编号 | 原始分数 | 怎样变 | 结果 |
+| --- | --- | --- | --- |
+| 0 | 2 | 非负，除以 2 | 1 |
+| 1 | −2 | 负数，乘以 2 | −4 |
+| 2 | 0 | 没出现过 | 0 |
+
+若把 −2 也除以 2，就会得到更高的 −1，方向反了。对 [1,−4,0] 做 softmax，概率约为 [0.7275,0.0049,0.2676]。系数为 1 时保持原样。这里调低的是对应分数，经过一起归一化，各项概率还彼此影响。若传入的历史包含提示，那些编号也参与处理。按频次扣分和按是否出现扣分是另外的规则。
+
+运行 notes-serving 的 `python3 search.py`，先看最后一行。愿意对照实际库时，照包内 README 用独立环境运行 score_check.py。64 种分数组合、6 种历史、5 个系数应共通过 1920 次。改错负分支再试，失败后恢复。不需要模型。
+
+[固定版本的分数处理实现](https://github.com/huggingface/transformers/blob/v4.47.1/src/transformers/generation/logits_process.py#L309-L319)
+
 ## 延伸核对
 
 [Transformers：生成配置](https://huggingface.co/docs/transformers/main_classes/text_generation) · [生成策略](https://huggingface.co/docs/transformers/generation_strategies)

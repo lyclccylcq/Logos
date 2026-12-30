@@ -56,7 +56,7 @@ export function JavaFile({ program, notify }) {
   );
 }
 
-export function TransferTask({ id, task, toc, preview }) {
+export function TransferTask({ id, task, toc, preview, revisit }) {
   const [question, answer, pitfall, heading] = task;
   const { practiceDrafts } = useWorkspace();
   const drafts = !preview ? practiceDrafts : null;
@@ -70,7 +70,11 @@ export function TransferTask({ id, task, toc, preview }) {
     else drafts?.delete(id);
   }
   return (
-    <section className="lesson-transfer" aria-label="换个条件再做">
+    <section
+      className="lesson-transfer"
+      id={id + "-exercise"}
+      aria-label="换个条件再做"
+    >
       <h3>换个条件再做</h3>
       <p>{question}</p>
       <label>
@@ -108,10 +112,16 @@ export function TransferTask({ id, task, toc, preview }) {
           <strong>容易出错的地方　</strong>
           {pitfall}
         </p>
-        {target && (
-          <button type="button" onClick={() => scrollTo(target.id)}>
-            回看「{heading}」↑
+        {revisit ? (
+          <button type="button" onClick={revisit}>
+            回课文核对「{heading}」↗
           </button>
+        ) : (
+          target && (
+            <button type="button" onClick={() => scrollTo(target.id)}>
+              回看「{heading}」↑
+            </button>
+          )
         )}
         <p>先检查结果，再检查理由。只猜中结果或看过提示，选“还需要提示”。</p>
         <div className="lesson-file-actions" role="group" aria-label="本次自评">

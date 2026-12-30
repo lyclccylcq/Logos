@@ -27,6 +27,23 @@
 
 同一实体的顺序需要同时看分区策略、生产端重试与有序设置、消费端并发。即使 e7 在 e8 前面，若派给两个线程并行写回，旧工作也可能最后完成。可按键串行处理或校验版本。
 
+## 四次重开消费者
+
+选做。先在纸上跟着做，再按 notes-ops 包的 README 启动实际实验。使用本机 Kafka 4.1.2，运行 `python3 broker.py ../kafka_2.13-4.1.2`。Replay.java 把 e7、e8 写入分区 0 的位置 0、1，另外把 e9 写入分区 1 的位置 0。下面只手动分配分区 0 给当前消费者，关闭自动提交。没有进度时从最早保留位置读取。
+
+| 谁重新打开 | 读到 | 这次结束时已保存的恢复位置 |
+| --- | --- | --- |
+| first，读完没有提交 | e7 | 无 |
+| first，再读后提交 | e7 | 1 |
+| first，再读后提交 | e8 | 2 |
+| second，读完没有提交 | e7 | 无 |
+
+第一次就把进度提交到 1，再重开 first 会直接拿到 e8。若 e7 之前只读了却没完成业务，就可能被跳过。改 Replay.java 的第一次 read，把 false 改为 true，保留下一行预期，检查会报 received e8。每次运行都从新建的临时环境开始。
+
+生产者重试、消费位置、外部业务结果是三个独立问题。启用生产者幂等可以处理其覆盖范围内的发送重试。Kafka 事务能把消费进度和写入其他 Kafka 主题的结果放在同一事务，读方也要按约定只读已提交记录。要把外部存储或通知纳入保证，还需相应存储和接收方配合，不能只看一次发送确认。
+
+[消费进度](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html) · [交付语义](https://kafka.apache.org/41/design/design/)
+
 ## 延伸核对
 
 [Kafka 核心概念](https://kafka.apache.org/41/getting-started/introduction/) · [Kafka 设计与语义](https://kafka.apache.org/41/design/design/)

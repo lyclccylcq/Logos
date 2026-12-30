@@ -19,6 +19,29 @@ Git 中的恢复可以是还原文件、调整暂存内容或撤销提交。操�
 
 覆盖文件前先另存仍要保留的内容。仅整理尚未共享的本地提交时，`git reset --soft HEAD~1` 可以把分支退回父提交，保留暂存区和工作区。误移分支时先用 `git reflog` 查找旧位置，用 `git branch rescue <提交号>` 保留找到的提交。
 
+## 临时切走前，什么还留在原处
+
+运行 notes-git 的 `python3 replay.py`。第一段把已提交的 A 改成 draft，再新建 loose.txt。普通 `git stash push` 后，note.txt 回到 A，但未跟踪的 loose.txt 还在，显示两个问号。确实要把未跟踪文件也收进去时可了解 -u 的范围。先用 status 清点，尤其不要把需要妥善保存的文件误当临时产物。
+
+apply 尝试恢复改动并保留记录，pop 在成功应用后通常移除那项，发生冲突时可能保留。脚本用 apply 后显示 draft，记录仍有 1 条。无论哪种，都先核对实际工作区和列表，别用清空列表解决冲突。
+
+## 保留历史还是重放改动
+
+| 目标 | 核对的变化 |
+| --- | --- |
+| 已共享的变化需要抵消 | revert 通常新建反向提交。若选择暂不提交，要另看暂存区 |
+| 本地整理最新提交 | amend 可以连暂存内容一起纳入替代提交。内容或提交信息改变时，原提交号不再代表新的提交 |
+| 从别处只取一个修复 | cherry-pick 通常把该提交引入的改动应用到当前分支形成新提交，确认是否还依赖其他修改 |
+| 把一串本地工作移到更新的起点 | rebase 通常在新起点上逐个重放，父提交与提交号可能变化，不随意改写他人正在使用的历史 |
+
+脚本第二段先把原位置保存到 before，随后 main 换成 B。把 feature 上新增的 todo.txt 重放到新起点之后，原提交号和重放后的提交号不同。另建 pick 从相同起点只取那一次改动。比较两份工作树，内容差异为空。before 仍能打开老的 A。
+
+## 把撤回动作写成三个位置
+
+纸面状态是上次提交 A，暂存区 B，工作区 C，目标为更早的 Z。若讨论移动分支的普通提交级 reset，soft 之后是 Z、B、C，mixed 是 Z、Z、C，hard 通常为 Z、Z、Z。最后一种会覆盖受影响的内容，遇到阻碍写入的未跟踪项也有风险。本练习不执行它。指定文件的恢复与移动分支是不同操作。
+
+[临时存放](https://git-scm.com/docs/git-stash) · [变基](https://git-scm.com/docs/git-rebase) · [挑选提交](https://git-scm.com/docs/git-cherry-pick) · [不同范围的 reset](https://git-scm.com/docs/git-reset)
+
 ## 延伸核对
 
 [Pro Git · 记录更新](https://git-scm.com/book/zh/v2/Git-基础-记录每次更新到仓库) · [Git 的恢复操作说明](https://git-scm.com/docs/git#_reset_restore_and_revert)

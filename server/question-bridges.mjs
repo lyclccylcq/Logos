@@ -1,6 +1,8 @@
 import { questionBridges } from "../content/reading-library/bridges/index.mjs";
+import { practicalBridges } from "./practical-interviews.mjs";
 import { reviewPractice } from "../content/reading-library/review-practice.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
+import { articlePractice } from "../content/foundations/article-practice/index.mjs";
 import { isQuestion } from "../shared/reading-tracks.mjs";
 
 // Compile per installed catalog. A public-only reader must not see links,
@@ -11,8 +13,13 @@ export function studyLinks(catalog, available) {
   const lessons = new Set(tutorials);
   const questions = new Map();
   const handbooks = new Map();
+  const byArticle = new Map();
+  const articles = new Map();
+  const reading = new Map();
   for (const row of catalog.sections) {
-    if (!available.has(row.sourceId) || row.pending) continue;
+    if (!available.has(row.sourceId)) continue;
+    if (!isQuestion(row)) reading.set(row.id, row);
+    if (row.pending) continue;
     if (isQuestion(row)) questions.set(row.id, row);
     else lessons.add(row.id);
     const course = handbookGuide(row)?.foundationId;
@@ -20,6 +27,20 @@ export function studyLinks(catalog, available) {
       if (!handbooks.has(course)) handbooks.set(course, []);
       handbooks.get(course).push(row.id);
     }
+  }
+  // A placeholder can point to a real lesson but must not masquerade as
+  // another exercise or enter the recommended follow-up list.
+  for (const [id, file, heading, prompt, answer, pitfall] of articlePractice) {
+    const row = reading.get(id);
+    const course = "read-foundation-" + file;
+    if (!row || !tutorials.has(course)) continue;
+    byArticle.set(id, {
+      preparation: { id: course, heading },
+      transfer:
+        !row.pending && prompt ? [prompt, answer, pitfall, heading] : undefined,
+    });
+    if (!articles.has(course)) articles.set(course, []);
+    articles.get(course).push(id);
   }
   const forward = new Map();
   const reverse = new Map();
@@ -32,7 +53,10 @@ export function studyLinks(catalog, available) {
     if (!reverse.has(lesson)) reverse.set(lesson, []);
     reverse.get(lesson).push({ question, priority });
   };
-  for (const [id, targets, prompt, check, more = []] of questionBridges) {
+  for (const [id, targets, prompt, check, more = []] of [
+    ...questionBridges,
+    ...practicalBridges,
+  ]) {
     const question = questions.get(id);
     if (!question) continue;
     const primary = targetsFor(targets);
@@ -63,5 +87,5 @@ export function studyLinks(catalog, available) {
       entries.map(({ question }) => question.id),
     );
   }
-  return { forward, related, relatedPractice, handbooks };
+  return { forward, related, relatedPractice, handbooks, byArticle, articles };
 }

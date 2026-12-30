@@ -74,10 +74,11 @@ GET n
 
 
 @contextmanager
-def local_server(folder, name, *settings):
+def local_server(folder, name, *settings, config=None):
     path = Path(folder, name + ".sock")
     server = subprocess.Popen([
-        "redis-server", "--port", "0", "--unixsocket", str(path),
+        "redis-server", *([str(config)] if config else []),
+        "--port", "0", "--unixsocket", str(path),
         "--unixsocketperm", "700", "--appendonly", "no", "--save", "",
         "--dir", str(folder), *settings,
     ], cwd=folder, stdout=subprocess.DEVNULL)

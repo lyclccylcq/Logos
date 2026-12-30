@@ -66,7 +66,7 @@ test("topic chapters isolate the type of material and keep the complete tutorial
       }
     }
   }
-  assert.equal(seen.size, 233 + 580);
+  assert.equal(seen.size, 243 + 580);
   assert.deepEqual(
     collection.items.map((s) => s.file),
     [
@@ -275,11 +275,11 @@ test(
         }
       }
     assert.deepEqual(counts, {
-      tutorial: 233,
+      tutorial: 243,
       handbook: 70,
       article: 254,
       extra: 22,
-      bank: 652,
+      bank: 692,
     });
     assert.ok(
       groups(c, "networks", true).some((g) => g.title === "HTTP 方法与会话"),

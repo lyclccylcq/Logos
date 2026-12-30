@@ -32,6 +32,30 @@
 
 [HTTP 缓存与共享范围](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/Caching)
 
+## 用暂停的一次读取复现旧值回填
+
+在 notes-redis 中运行 `python3 cache.py`。数据库由变量模拟，读写缓存使用实际的临时 Redis。先看 stale_fill 函数。把一次并发访问拆成四个可以手推的动作。
+
+1. 甲缓存未命中，从数据源查出 old，准备稍后回填。
+2. 乙把数据源改成 new，提交后删缓存。此时缓存本来就没有这条，删除数为 0。
+3. 甲现在才把手上的 old 写回缓存，设置了 60 秒过期。
+4. 随后的读取看到 source new cache old。设置了有效期也不能让这次读取立刻正确。
+
+第二轮假设变更后有可靠的版本标记 2，删缓存不会删它。小脚本把比较版本和写缓存放在同一次操作里。旧请求带 1 被拒绝，新请求带 2 可以写，输出 old accepted 0 new accepted 1 cache new。实际系统还要处理版本标记缺失、更新通知丢失及版本来源可靠性。这个局部例子没有提供跨库原子提交。
+
+## 由谁读写，什么时候回复成功
+
+| 约定 | 谁完成关键动作 | 还要处理的失败 |
+| --- | --- | --- |
+| 旁路 Cache Aside | 应用自己读数据库、回填、失效 | 晚到的旧值、失效失败 |
+| 按需代读 Read Through | 缓存组件在未命中时负责加载 | 加载超时、回源过载 |
+| 直写 Write Through | 组件按约定同步更新后端再确认 | 其中一边成功后另一边失败 |
+| 异步写回 Write Behind | 先接收更新，后续再写数据源 | 待写内容丢失、重复或乱序 |
+
+这里的 Read Through 是由组件代为读取的方式。故障分类中常说的“缓存穿透”则指反复查询连数据源也没有的记录。第一次请求合法的新笔记，缓存未命中而数据库查到，不能单凭这一次未命中判断故障。
+
+[旁路缓存的局限](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside) · [通过缓存读写与延迟写入](https://docs.oracle.com/en/middleware/fusion-middleware/coherence/14.1.2/develop-applications/caching-data-sources.html)
+
 ## 延伸核对
 
 [Redis 客户端缓存与失效机制](https://redis.io/docs/latest/develop/reference/client-side-caching/) · [Redis 缓存入门](https://redis.io/docs/latest/develop/get-started/)

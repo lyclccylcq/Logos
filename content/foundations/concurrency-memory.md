@@ -33,6 +33,26 @@ System.out.println(before + " " + after);
 
 [AtomicInteger](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html)
 
+## 刻意让两个人都看见零
+
+运行 notes-threads 的 Lost.java。先只看 add 里的三句话。读出 split 保存在各自的 before，等双方读完，再分别把自己的 before 加一写回。中间的 CountDownLatch 是一道门，初值 2。每到一人报到一次，到齐才放行。程序设置五秒保护，超时要先查任务是否都能启动。
+
+| 时刻 | 甲 | 乙 | 共享的 split |
+| --- | --- | --- | --- |
+| 都到门口 | 读到 0 | 读到 0 | 0 |
+| 其中一人先写，假设是甲 | 写 0 + 1 | 手里仍是 0 | 1 |
+| 另一人再写 | 已写完 | 也写 0 + 1 | 1 |
+
+因此第一行是 read 0 0。字段有 volatile，问题仍会发生。whole 采用一次原子加一，第二行得到 separate 1 whole 2。这个程序特意安排了先读后写的顺序，证明更新有可能丢。平时偶尔跑出 2 不能排除这种顺序。
+
+## 用先后关系解释一次发布
+
+甲先把正文改成 A，再把同一个 volatile 标记设为 true。乙读到这次 true 后才打开正文。在没有其他写入的前提下，可以靠同一线程中的程序顺序和这一对写读，把两边连起来。把甲的两步倒过来，正文就可能还没写完。不要把这个保证背成固定次数的物理读盘、缓存刷新或一条特定的处理器指令。
+
+只要线程还在共享同一个可修改的对象，把引用放入不同的局部变量也不隔离对象。相反，构造后不再改、按正确方式交付的对象可以安全共享。先标出共享状态，再检查读写协议。
+
+[Java 内存模型](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)
+
 ## 延伸核对
 
 [Java 内存模型与同步规则](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html) · [java.util.concurrent 原子类](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/package-summary.html)

@@ -40,6 +40,14 @@ RecyclerView 是按需创建和复用条目视图的列表组件。它会让同�
 
 [Glide 4 缓存键与查找次序](https://bumptech.github.io/glide/doc/caching.html) · [请求管理器的范围](https://github.com/bumptech/glide/blob/v4.16.0/library/src/main/java/com/bumptech/glide/manager/RequestManagerRetriever.java) · [位图池](https://github.com/bumptech/glide/blob/v4.16.0/library/src/main/java/com/bumptech/glide/load/engine/bitmap_recycle/BitmapPool.java)
 
+## 固定的是列表还是每行
+
+先把列表外框画成 360 × 600 的矩形。短文占 60 高，长文占 120 高，改标题后长文变成 180 高。如果父布局始终给列表相同的尺寸，外框仍是 360 × 600，内容改变只会改变滚动范围等内部结果。这时可以考虑 `setHasFixedSize(true)`。它允许框架利用“适配器内容不会改变列表自身尺寸”这个条件。
+
+再把列表改成按内容包裹，高度随未超上限的行数增长。两行都高 60，增加一行后外框可能从 120 变成 180。这时即使每行一样高，也不能承诺外框不变。父布局自身变化仍可能改变外框。把复用、测量和图片加载分开，对同一批数据记录慢帧与内存后再作判断。
+
+[RecyclerView 的尺寸约定](https://developer.android.com/reference/androidx/recyclerview/widget/RecyclerView#setHasFixedSize(boolean))
+
 ## 延伸核对
 
 - [列表复用](https://developer.android.com/develop/ui/views/layout/recyclerview)

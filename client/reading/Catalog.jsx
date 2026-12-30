@@ -59,19 +59,30 @@ export function selectTrack(catalog, bank) {
   return { subjects, sections, foundations, sources, series };
 }
 
-function RelatedPractice({ subject, catalog, blocked = false }) {
+function CardShortcut({ subject, fallback = null, variant }) {
   const { state } = useWorkspace();
   const domain = subject.id === "git" ? "engineering" : subject.id;
   const topic = subject.id === "git" ? "ig-git" : null;
   const topics = new Set(
-    state.topics
+    (state.topics || [])
       .filter((t) => t.domainId === domain && (!topic || t.id === topic))
       .map((t) => t.id),
   );
-  const count = state.points.filter((p) => topics.has(p.topicId)).length;
-  const first = catalog.foundations?.find((f) => f.subjectId === subject.id);
+  const count = (state.points || []).filter((p) =>
+    topics.has(p.topicId),
+  ).length;
+  if (!count) return fallback;
   const query = new URLSearchParams({ view: "cards", domain });
   if (topic) query.set("topic", topic);
+  return (
+    <Button variant={variant} onClick={() => navigate("library?" + query)}>
+      {subject.id === "git" ? "Git" : subject.title} 练习卡片 · {count}
+    </Button>
+  );
+}
+
+function RelatedPractice({ subject, catalog, blocked = false }) {
+  const first = catalog.foundations?.find((f) => f.subjectId === subject.id);
   return (
     <section className="empty-bank">
       <h3>
@@ -87,14 +98,7 @@ function RelatedPractice({ subject, catalog, blocked = false }) {
             从「{first.title}」开始
           </Button>
         )}
-        {count > 0 && (
-          <Button
-            variant="primary"
-            onClick={() => navigate("library?" + query)}
-          >
-            {subject.id === "git" ? "Git" : subject.title} 练习卡片 · {count}
-          </Button>
-        )}
+        <CardShortcut subject={subject} variant="primary" />
       </div>
     </section>
   );
@@ -126,13 +130,15 @@ function Lesson({ row, source, read, bank }) {
       <span className="reading-lesson-label">
         {!ready
           ? "正文待导入"
-          : course
-            ? "基础课 · " + row.readingMinutes + " 分钟"
-            : bank
-              ? characters(row.characters)
-              : basics
-                ? "基础知识"
-                : "原文"}
+          : row.pending
+            ? "原文待补"
+            : course
+              ? "基础课 · " + row.readingMinutes + " 分钟"
+              : bank
+                ? characters(row.characters)
+                : basics
+                  ? "基础知识"
+                  : "原文"}
       </span>
       <Icon name="chevron" size={14} />
     </button>
@@ -206,7 +212,10 @@ export default function Catalog({
     ["series", "专题系列"],
     ...(bank ? [] : [["coverage", "来源核对"]]),
   ];
-  const count = rows.filter(available).length;
+  const count = rows.filter((row) => available(row) && !row.pending).length;
+  const allCards = (
+    <Button onClick={() => navigate("library?view=cards")}>练习卡片</Button>
+  );
   const otherHasSubject =
     catalog.sections.some(
       (s) => isQuestion(s) !== bank && s.subjectId === subject?.id,
@@ -250,9 +259,14 @@ export default function Catalog({
           >
             {bank ? "回到课程" : "面试题库"}
           </Button>
-          <Button onClick={() => navigate("library?view=cards")}>
-            练习卡片
-          </Button>
+          {bank &&
+          !emptyBank &&
+          view === "path" &&
+          ["git", "os", "algorithms"].includes(subject?.id) ? (
+            <CardShortcut subject={subject} fallback={allCards} />
+          ) : (
+            allCards
+          )}
         </div>
       </header>
       <div className="reading-view-tabs">

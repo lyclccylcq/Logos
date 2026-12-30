@@ -60,6 +60,19 @@ ViewModel 可以通过 `StateFlow` 暴露加载中、成功和失败状态。界
 
 三个练习各自隔离了一种变化。只用一次、不会再变的调用，增加中间层可能更难查错。这里没有实际 HTTP、RecyclerView 或自动生命周期管理。解释项目时要说清自己跑了什么、哪一处由真实框架负责。普通继承也不能证明使用了抽象工厂，后者要有创建一族相关对象的统一接口。
 
+## 从英文案例追一次收藏
+
+把英文里的 repository 读成“负责协调数据来源的仓库”，data source 是“具体从哪里读写”，use case 是“能复用的一条业务规则”，UI state 是“这一刻页面能直接画出的内容”。暂时不需要记住每个类名。
+
+1. 同步工作拿到远端数据，写进本地。另一路订阅早就可以开始，它先看到本地旧内容，写入完成后再看到新内容。网络成功、本地写入成功、界面显示是三个观察点。
+2. 页面还要画收藏标记。文章列表给出 7 和 9，收藏集合给出 7，合成后应为“7 已收藏、9 未收藏”。用户取消收藏后，事件向下交给负责写入的对象，变化再随数据回到页面。只有一屏需要的文字放在页面状态转换中，多处复用的筛选规则才考虑单独抽成用例。
+3. 在 notes-android 根目录执行 `gradle :app:testDebugUnitTest --tests "*FeedTest"`。到 app/src/test/java/learn/notes 看 FeedTest.kt 和 FlowExamples.kt。三项测试分别改变“有没有收到过值”“哪个值最新”“顺序是否改变”。用 runCurrent 在每个指定点处理已排队的工作。
+4. 一边先送空列表，另一边没有发过值，此时还没有合成结果。另一边发出空集合后，结果才是一个有效的空列表。两条同名记录换位，收藏仍跟着编号。把 `it.id in savedIds` 改成 `savedIds.isNotEmpty()`，测试会发现两条都被点亮。试完恢复。
+
+这里用真实 Flow 验证合并，用手动发值代替仓库。没有下载新闻，也没有运行后台同步。区分“能证明合并规则”和“还要验证断网、写库失败、重新订阅”是回答这道架构题的一部分。
+
+[示例应用的架构路径](https://github.com/android/nowinandroid/blob/main/docs/ArchitectureLearningJourney.md) · [合并最新值](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/combine.html)
+
 ## 延伸核对
 
 - [应用架构指南](https://developer.android.com/topic/architecture)

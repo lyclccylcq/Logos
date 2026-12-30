@@ -30,6 +30,37 @@ Redis Cluster 使用 16384 个槽。假设客户端计算出的槽号是 42，�
 
 再问一遍未收到回执的写入会怎样。异步复制允许 A 已确认而 a 尚未收到更新，此时切换到 a 仍可能丢最后几笔。上面讲的是 Cluster 自己的故障检测和选举，前文的 Sentinel 票数不能拿来相加。
 
+## 用三个本地进程对账
+
+在 notes-redis 目录执行 `python3 copies.py`。程序为每个进程准备独立临时目录，保留保护模式和临时认证。客户端只用各自的本地套接字，主库还在回环地址临时开放一个复制端口。无需现成服务器。三个进程在脚本退出时一起清理。
+
+| 步骤 | 先猜，再看程序输出 |
+| --- | --- |
+| 主库先有 A，副本一和二追上 | initial A A |
+| 同一连接先写 B，再用 WAIT 2 4000 等复制确认 | ack 2 copies B B |
+| 试着直接往副本写 X | replica READONLY |
+| 结束副本二，写 C，仍要求两份确认，限时一秒 | ack 1 primary C one C |
+
+WAIT 的结果是已确认复制的副本数量。少一份确认并不会让 C 自动撤销。收到两份也不能单独证明磁盘已同步或下次选主必定保留这笔写入。只运行本例没有启动 Sentinel，更没有把三个进程分散到三台独立机器。
+
+## 任期已过，谁还能改正文
+
+在同一目录运行 `python3 owner.py`。练习用固定标签 A、B 代表两次不同的获取。为免靠睡眠猜时间，脚本把 A 的到期时刻改到过去，让 B 接替。A 迟到的释放请求在同一个短脚本里核对标签、决定是否删除。结果是 old removed 0 owner B，B 的租约保留。
+
+第二段换成纸面模型。写入端保留最新接受的授权序号。先收到序号 2 的更新，再收到序号 1 的旧更新。只接受严格更大的编号，结果 latest 2 page current。真正的资源要有可靠发号方式，并把比较与更新原子地执行。该模型没有解决多次合法写入、相同请求的重放或故障时如何发号。
+
+若业务是扣最后一份可用量，先在权威存储里把“剩余至少一份”与“减一”放在同一个条件更新里，核对受影响行数。订单还要能识别重试，定义失败后怎样对账。只比较释放标签解决不了这些业务约束。
+
+[确认的范围](https://redis.io/docs/latest/commands/wait/) · [复制](https://redis.io/docs/latest/operate/oss_and_stack/management/replication/) · [本地访问保护](https://redis.io/docs/latest/operate/oss_and_stack/management/security/) · [租约和释放条件](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/)
+
+## 在纸上选出一台合格副本
+
+五个 Sentinel 把判故障的门槛设为 2。两个同意只能跨过这个门槛，选举还需要至少 3 票，若配置更高的门槛还要同时满足它。假设选举已完成，有三个连接和进度都合格的副本，优先级配置分别是 0、10、100。0 表示不提升，另外两者选择正数更小的 10。优先级相同时，再看较大的复制偏移，仍相同时可按运行编号排序。
+
+把负责复制、监测选主、客户端重连的人分成三列。在每列写下验收证据。主库当前记录、两个副本的实际内容是一类证据，哨兵是否认可新主是一类，客户端重新连接并完成新请求又是一类。
+
+[Sentinel 选择副本与授权条件](https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/)
+
 ## 延伸核对
 
 [复制](https://redis.io/docs/latest/operate/oss_and_stack/management/replication/) · [Sentinel](https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/) · [槽与重定向](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/) · [锁的保证和局限](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/)

@@ -47,6 +47,16 @@
 
 [指令与反馈训练](https://arxiv.org/abs/2203.02155) · [不同推理后训练方法](https://arxiv.org/abs/2501.12948v1)
 
+## 读部署图时先数一份模型用几张卡
+
+想象一份模型有四层。张量并行（TP）把同一层的计算分给多张卡，部分结果要通信组合。流水线并行（PP）把不同层放在不同阶段，上一段把中间结果交给下一段。前者要看卡间通信，后者还要看各阶段速度和空等。并行方式与机器边界是两个选择。
+
+假定每个工作单元独占一张卡，每个副本有两个阶段，每阶段用两张卡分担同层计算。写成 TP=2、PP=2，一个完整副本就需要 4 张卡。再独立放两份，共需 8 张卡。请求先被分给某一份，再由那一份内部协作。若只有一份且某阶段停机，就算前面有分发器也不能凭空生成备用副本。
+
+四张卡都在同一台机器上也可以用流水线。把某个框架列在表格里只说明它值得考察。比较时固定模型版本、输出质量要求、输入与输出长度、设备、精度、并发与到达节奏。分别统计成功率、首段和完成耗时、单位时间完成量与峰值内存。若实验一边全用短问题、另一边全用长文，无法判断差异来自哪个框架。
+
+[并行配置示例](https://docs.vllm.ai/en/stable/serving/parallelism_scaling/) · [服务测试参数](https://docs.vllm.ai/en/stable/cli/bench/serve/)
+
 ## 延伸核对
 
 [推理服务预热](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/model_configuration.html#model-warmup) · [语义检索实验](https://sbert.net/examples/sentence_transformer/applications/semantic-search/README.html)

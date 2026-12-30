@@ -38,7 +38,7 @@ function checkOrder(draft, completed = []) {
 
 test("every beginner route starts on paper, then runs through complete stages in prerequisite order without optional sources", () => {
   const publicOnly = lessons.filter((l) => l.foundation);
-  const sizes = { starter: 15, backend: 72, android: 41, ai: 36, model: 37 };
+  const sizes = { starter: 15, backend: 74, android: 41, ai: 36, model: 37 };
   assert.deepEqual(pathOptions(publicOnly), guidedPaths);
   assert.deepEqual(
     guidedPaths.map((p) => p.id),
@@ -143,7 +143,7 @@ test("first 30 lessons show actual coverage and absent subjects, and prerequisit
       single.pool.findIndex((l) => l.id === id("spring-start")),
   );
   const knownIds = ids(single.external);
-  const input = custom(["spring"], { knownIds, days: 7, count: 7 });
+  const input = custom(["spring"], { knownIds, days: 7, count: 8 });
   const saved = createPlan(data, input, day);
   assert.deepEqual(saved.knownIds, knownIds);
   assert.equal(saved.ids[0], id("spring-start"));

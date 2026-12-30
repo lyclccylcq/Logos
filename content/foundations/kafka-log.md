@@ -41,6 +41,34 @@ KRaft 用控制器组成的法定人数集群管理元数据，如分区由哪�
 
 [Kafka 3.9 的 KRaft 操作说明](https://kafka.apache.org/39/operations/kraft/)
 
+## 先数总副本，再数同步副本
+
+以 Kafka 4.1.2 的 Java 生产者为例。acks 默认为 all。设 0 表示不等服务器确认，1 等领导副本的本地追加，all 等当前同步副本集合确认。这个集合常写成 ISR，包含领导者。若要求 all，还要看生效的最小同步副本数，配置名是 min.insync.replicas。ISR 有 3 份时，即使最小值为 2，也不能把 all 说成永远只等 2 份。
+
+| 总共分配 | 配置最小值 | 当前同步 | 本次条件能否通过 |
+| --- | --- | --- | --- |
+| 3 | 2 | 2 | 可以，仍要等同步集合确认 |
+| 3 | 2 | 1 | 不可以 |
+| 1 | 2 | 1 | 4.1.2 下这个特殊配置的生效门槛只有 1 |
+
+先手推表格。最后一行容易算错。4.1.2 实现取配置值和分区副本总数的较小值。即使写成功，也只有一份，承受不了这唯一副本永久丢失。不要通过夸大配置值来增加实际副本。
+
+选做实测。在个人练习环境里解压 notes-ops，按 README 准备 JDK 21、Python 3.11+ 和 Kafka 4.1.2 二进制包。两个解压目录并列时，在 notes-ops 运行 `python3 broker.py ../kafka_2.13-4.1.2 --pair`。它为本机回环上的临时进程生成空目录，退出时清理。请给练习留下足够内存，只有本机模拟事件。
+
+先看单副本那行的 stored 0。接着看最后两行，另一个分区实际分配两份、要求两份。两份同步时成功写到位置 0。停止第二台并等待同步集合降到一份，再写得到 NotEnoughReplicasException。这三个结果都只说明生产者这一段，未证明消费、业务落库或断电恢复。
+
+[4.1 生产者设置](https://kafka.apache.org/41/configuration/producer-configs/) · [同步副本限制](https://kafka.apache.org/41/configuration/broker-configs/) · [4.1.2 实际取值](https://github.com/apache/kafka/blob/4.1.2/core/src/main/scala/kafka/cluster/Partition.scala#L359-L361)
+
+## 一条记录经过文件的哪一段
+
+在纸上写分区 0 的两段日志。为方便计算，旧段放偏移 0 到 99，新段从 100 开始。收到新的普通消息，通常追加在活动段末尾。要读 105，先定位分区和合适的段，再借索引缩小查找范围。消费进度归消费组和分区，旧段可按保留策略清理。分区不等于一份永远只增不删的文件。
+
+操作系统的页缓存可以保留近期访问的文件内容。内存映射让程序把文件的一段当作可寻址的区域。4.1.2 的索引可以使用映射，普通记录追加则可以沿 FileRecords 看到写入文件通道。不能由索引使用映射就推出每条正文都通过映射写入。写入系统缓存、刷到可靠介质、得到复制确认是三件事。
+
+发送时，适合的文件到网络路径可以使用 sendfile 一类机制，减少数据在用户空间与内核间的往返。这常被称为零拷贝。文件系统、加密路径、已经命中缓存与否都会影响实际成本，不能据名字承诺固定搬运次数或提速比例。
+
+[文件追加实现](https://github.com/apache/kafka/blob/4.1.2/clients/src/main/java/org/apache/kafka/common/record/FileRecords.java) · [索引实现](https://github.com/apache/kafka/blob/4.1.2/storage/src/main/java/org/apache/kafka/storage/internals/log/AbstractIndex.java) · [Kafka 的文件和网络路径](https://kafka.apache.org/41/design/design/)
+
 ## 延伸核对
 
 [Kafka 核心概念](https://kafka.apache.org/41/getting-started/introduction/) · [Kafka 设计与语义](https://kafka.apache.org/41/design/design/)

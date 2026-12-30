@@ -162,12 +162,12 @@ test("reading API serves complete originals and searches their body without chan
   const response = await fetch(base + "/api/library", { headers });
   assert.equal(response.status, 200);
   const catalog = await response.json();
-  assert.equal(catalog.sources.length, 77);
+  assert.equal(catalog.sources.length, 77 + 13);
   assert.equal(
     catalog.sections.filter((s) => s.sourceId === "j-basics").length,
     80,
   );
-  assert.equal(catalog.sources.filter((s) => s.available).length, 36);
+  assert.equal(catalog.sources.filter((s) => s.available).length, 36 + 13);
   const meta = catalog.sections.find(
     (s) => s.sourceId === "a-transformer" && s.title.includes("Self-Attention"),
   );

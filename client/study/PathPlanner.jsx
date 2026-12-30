@@ -75,10 +75,11 @@ function Stages({ stages, count, setCount }) {
                       " 节未读"}
                 </summary>
                 <ul>
-                  {s.items.map((l) => (
+                  {s.items.map((l, order) => (
                     <li key={l.id}>
                       {l.completedOn ? "已读 · " : ""}
                       {l.title}
+                      {order === s.items.length - 1 && " · 课末有两步小测"}
                     </li>
                   ))}
                 </ul>

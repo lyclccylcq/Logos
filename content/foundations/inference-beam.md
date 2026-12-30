@@ -16,6 +16,17 @@
 
 原始对数概率求和容易偏向较短序列。比较不同长度时可设置长度惩罚，并固定相同规则评估。加大束宽会增加计算和缓存开销，已被剪掉的前缀也无法在后续步骤恢复。
 
+## 两步走完再比较
+
+在 notes-serving 运行 `python3 search.py`。第二步只有 x 和 y。接在 A 后面各为 0.5，接在 B 后面分别为 0.1、0.9。先把四张纸排好序。Ax 得 0.30，Ay 得 0.30，Bx 得 0.04，By 得 0.36。
+
+- 宽度 1 在第一轮只留 A，第二轮平手按约定选字母靠前的 Ax。宽度 2 第一轮还留着 B，第二轮才有机会选中 By。初始概率和规则都不变，区别发生在第一次剪枝。
+- 现在只把 B 后面的概率改成各 0.5，By 只得 0.20，两种宽度都会取 Ax。脚本末尾仍在检查原来的赢家，会报错。先写出新预期再恢复。更宽的搜索有额外成本，也未必改变结果。
+
+这里所有路径都长两步。若两条完整输出长度分别为 2、4，累计对数分数为 −2、−3，规定用累计分除以长度的 α 次方。α 取 0 时 −2 胜，取 1 时比较 −1 和 −0.75，长的反超。先说清分母算哪些位置、何时停止，再讨论宽度。分数更高也不保证事实正确。
+
+[束搜索参数](https://huggingface.co/docs/transformers/v4.47.1/en/main_classes/text_generation)
+
 ## 延伸核对
 
 [Transformers：生成配置](https://huggingface.co/docs/transformers/main_classes/text_generation) · [生成策略](https://huggingface.co/docs/transformers/generation_strategies)

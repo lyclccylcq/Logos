@@ -26,6 +26,12 @@ Windows 可以在 study 中右键打开终端并选择 PowerShell。macOS 可打
 
 提示找不到命令，先看是否装了该程序，安装后重新开终端。提示文件不存在，先列目录，再比对大小写和后缀。能打开但内容乱码，先确认保存和读取用的编码。一个汉字可能需要多个字节，不能用文件大小直接推断字数。
 
+## 同名文件也可能读对名字、读错内容
+
+先用纸做。在 study 里也放一份 notes.txt，写 B。把 demo 里的那份改成 A。在两个目录各读一次，先写下你预期的字母。只换工作目录，结果就从 B 变成 A。排查时先确认自己的位置和输入文件的完整路径。
+
+没装 Python 做到这里就够了。若已装 Python 3.11 或更高版本，下面的选做练习可以在临时目录替你复现。`one file missing A` 表示第一轮只有子目录有这份文件。`two files B A` 表示第二轮两个位置读到了不同版本。实验退出后会清理自己的临时目录。
+
 ## 延伸核对
 
 [Python 文档中的路径与当前目录](https://docs.python.org/3/library/pathlib.html) · [PowerShell 的位置与导航](https://learn.microsoft.com/powershell/scripting/samples/managing-current-location)

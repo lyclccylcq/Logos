@@ -59,7 +59,10 @@ const courses = chapterIndex([
     "concurrency-isolation",
   ],
   ["共享容器", "concurrency-collections"],
-  ["版本管理", "git-model", "git-branches", "git-recovery"],
+  ["版本管理", "git-model", "git-files", "git-branches"],
+  ["协作的每一步", "git-sync", "git-conflict"],
+  ["查历史与交付", "git-recovery", "git-history", "git-release"],
+  ["资料使用与工具", "git-tools"],
   ["脚本与函数", "python-script", "python-functions"],
   ["对象与迭代", "python-objects", "python-structures", "python-iteration"],
   ["资源与函数包装", "python-resources", "python-modules"],
@@ -76,7 +79,7 @@ const courses = chapterIndex([
   ["容器与依赖", "spring-start", "spring-container"],
   ["初始化与配置", "spring-lifecycle", "spring-wiring", "spring-boot"],
   ["事务边界", "spring-transactions"],
-  ["端到端实践", "spring-service"],
+  ["端到端实践", "spring-mapping", "spring-service"],
   [
     "数据存储与恢复",
     "redis-model",
@@ -100,13 +103,14 @@ const courses = chapterIndex([
   ],
   ["可观测性", "distributed-tracing", "distributed-metrics"],
   ["搜索系统", "distributed-search"],
+  ["跨设备通信", "distributed-devices"],
   [
     "工程设计",
     "engineering-boundaries",
     "engineering-patterns",
     "engineering-design",
   ],
-  ["服务运行与部署", "engineering-containers"],
+  ["服务运行与部署", "engineering-containers", "engineering-runtime"],
   ["Kotlin 起步", "android-start", "android-kotlin"],
   ["从工程到启动", "android-project", "android-app", "android-build"],
   [
@@ -124,7 +128,7 @@ const courses = chapterIndex([
   ["列表与复用", "android-recycling"],
   ["声明式界面", "android-compose"],
   ["网络与本地数据", "android-network"],
-  ["数据与架构", "android-data", "android-architecture"],
+  ["数据与架构", "android-data", "android-architecture", "android-modules"],
   ["从测试到诊断", "android-tests"],
   ["性能诊断", "android-diagnostics", "android-memory"],
   ["综合案例", "android-interview"],
@@ -495,6 +499,7 @@ const bySource = {
 
 export function readingChapter(item) {
   if (item.kind === "foundation") return courses.get(item.file);
+  if (item.practicalChapter) return item.practicalChapter;
   const specific = bySource[item.sourceId]?.get(item.startLine);
   if (specific) return specific;
   if (item.track !== "bank") return articles.get(item.sourceId);

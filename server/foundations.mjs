@@ -2,6 +2,7 @@ import { readingChapter } from "../content/reading-library/chapters.mjs";
 import { withRevision } from "../content/reading-library/revisions.mjs";
 import { lessonExamples } from "../content/foundations/examples.mjs";
 import { transferTasks } from "../content/foundations/transfer.mjs";
+import { checkpoints } from "../content/foundations/checkpoints.mjs";
 import { javaPrograms } from "./lesson-practice.mjs";
 import { isSupplement, readingTrack } from "../shared/reading-tracks.mjs";
 import { subjectPath } from "../shared/study.mjs";
@@ -71,6 +72,7 @@ const documents = new Map(
         markdown,
         example: lessonExamples[item.file],
         transfer: transferTasks[item.file],
+        checkpoint: checkpoints[item.file],
         programs: javaPrograms(item.file, markdown),
         project: projectsByLesson.get(item.file),
         source: {
@@ -88,7 +90,16 @@ const documents = new Map(
 );
 
 export const foundationMetadata = [...documents.values()].map(
-  ({ markdown, source, example, transfer, programs, project, ...meta }) => meta,
+  ({
+    markdown,
+    source,
+    example,
+    transfer,
+    checkpoint,
+    programs,
+    project,
+    ...meta
+  }) => meta,
 );
 export const foundationDocument = (id) => documents.get(id) || null;
 

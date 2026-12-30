@@ -14,6 +14,10 @@
 
 按 A、B、C 顺序放入。编辑器撤销先撤 C，适合后进先出的栈。打印机按到达顺序先打 A，适合先进先出的队列。用数组实现队列时，可以保存队首和队尾下标，走到末尾再绕回开头，避免每取一次就移动所有剩余元素。另记元素个数可以区分空与满。
 
+## 手动把搬动顺序反过来
+
+在纸上先把 B 写到 C 的格子，再把第三格搬到第四格，会得到 A、B、B、B。最后填 X 也找不回 C。配套演示的两行 `copy` 先保存 C，最后 `array` 和 `links` 都得到 A、X、B、C。
+
 ## 延伸核对
 
 [Open Data Structures · 数组与链表](https://opendatastructures.org/ods-python/) · [Python 数据结构示例](https://docs.python.org/3/tutorial/datastructures.html)

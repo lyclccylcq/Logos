@@ -1574,6 +1574,7 @@ details.reading-foundation-context:not([open]) {
   }
 }
 .lesson-file,
+.lesson-checkpoint,
 .lesson-transfer {
   margin: 18px 0 26px;
   padding: 16px 20px;
@@ -1590,6 +1591,7 @@ details.reading-foundation-context:not([open]) {
   padding-block: 10px;
 }
 .lesson-file summary,
+.lesson-checkpoint summary,
 .lesson-transfer summary {
   cursor: pointer;
   color: var(--accent);
@@ -1598,6 +1600,50 @@ details.reading-foundation-context:not([open]) {
 .lesson-transfer h3 {
   font-size: 1.08em;
   margin: 0;
+}
+.lesson-checkpoint fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.lesson-checkpoint legend {
+  max-width: 100%;
+  padding: 0;
+  font-weight: 600;
+}
+.lesson-checkpoint label {
+  display: flex;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-top: 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.lesson-checkpoint label:has(input:checked) {
+  border-color: var(--accent);
+}
+.lesson-checkpoint input[type="radio"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: calc(0.925em - 8px) 0 0;
+  accent-color: var(--accent);
+}
+.lesson-checkpoint p {
+  margin: 10px 0;
+}
+.lesson-checkpoint small {
+  color: var(--muted);
+}
+.lesson-checkpoint :is([tabindex], button, label) {
+  scroll-margin-block: calc(var(--topbar-height) + 18px)
+    calc(88px + env(safe-area-inset-bottom));
+}
+.lesson-checkpoint .checkpoint-submit:disabled {
+  color: var(--muted);
 }
 .lesson-transfer p {
   margin: 10px 0;
@@ -1664,6 +1710,7 @@ details.reading-foundation-context:not([open]) {
 }
 @media (max-width: 600px) {
   .lesson-file,
+  .lesson-checkpoint,
   .lesson-transfer {
     padding: 12px;
   }
@@ -1858,4 +1905,45 @@ details.reading-foundation-context:not([open]) {
 .lesson-apply p {
   color: var(--secondary);
   font-size: 0.94em;
+}
+.article-preparation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+  padding: 12px 16px;
+  margin: 0 0 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--secondary);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.article-preparation strong,
+.lesson-readings summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+.lesson-readings {
+  margin-block: 24px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  overflow-wrap: anywhere;
+}
+.lesson-readings summary {
+  cursor: pointer;
+  font-size: 0.95em;
+}
+.lesson-readings .reading-foundation-links {
+  margin-top: 12px;
+}
+.lesson-transfer {
+  scroll-margin-top: var(
+    --reading-anchor-offset,
+    calc(var(--topbar-height) + 12px)
+  );
 }

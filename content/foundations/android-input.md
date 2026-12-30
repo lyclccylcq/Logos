@@ -22,6 +22,19 @@
 
 按钮防抖只能减少短时间触发次数，不能保证最后一次加载最先返回。把防抖间隔设为 300 毫秒，甲在 0 发出，乙在 500 发出，乙先完成。两次都允许发出，最后显示仍需最新请求编号校验。
 
+## 输入又改回来，还用搜索吗
+
+把搜索框想成三张小纸条，分别记现在显示的字、正在等的字、上次已经交付给搜索逻辑的字。连续输入时每次改动都把等待重新计时，安静满 300 毫秒才选出候选值，这叫防抖。候选值还要和上次交付的值比较，连续相同就跳过。这里假设输入流仍开启。
+
+1. 运行 notes-android 根目录下的 `gradle :app:testDebugUnitTest --tests "*InputTest"`。打开 app/src/test/java/learn/notes 中的 InputTest.kt 和 FlowExamples.kt。测试用虚拟时间，不操作输入框。advanceTimeBy 推进时钟，runCurrent 执行正好排到当前时刻的任务。
+2. 0 毫秒输入 A，200 毫秒改成 AB。到 499 毫秒仍然空，500 毫秒收到 AB。把 debounce(300) 改成 debounce(100)，第一项测试就会失败。恢复后再做下一步。
+3. 已交付过 A，输入 AB，100 毫秒后又改回 A。新候选仍是 A，输出应为空。若没有任何值交付过，同样操作要交付一次 A。空字符串也可以是有效输入，示例用 null 单独表示从未交付。
+4. searchTerms 先等输入安静。如果已有旧值，就先把旧值交给去重步骤，随后丢掉这条用来比较的旧记录。调整计时不能撤回已发出的请求。对已经出发的请求，另看取消或按编号忽略过期结果。
+
+真实输入框还要处理初始值、页面解绑和监听器移除。这里的测试只检验输入选择逻辑。有限流结束时 debounce 还会交付待发的最后一个值，别把本例的等待结论直接搬到正在关闭的流上。
+
+[Kotlin 的防抖规则](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/debounce.html) · [虚拟时间](https://developer.android.com/kotlin/coroutines/test)
+
 ## 延伸核对
 
 - [ViewGroup 触摸分发](https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup)

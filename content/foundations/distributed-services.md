@@ -24,6 +24,16 @@
 
 运行 notes-ops 的 `python3 service.py`，浏览器访问打印的地址并把路径改成 `/health`，正常返回 ok。按 Control+C 停掉实例，在原地址强制刷新可观察到连接失败。这次没有 HTTP 状态码。注册表和第二个节点是纸面推演。
 
+## 注册、发现与名单刷新
+
+同一个服务名有 A、B 两个地址。把服务及健康检查交给 Consul 可以使用配置文件或注册接口。之后可通过 DNS 或 HTTP 查询等途径找到候选地址。服务方先登记、调用方再查询，是两次不同的动作。
+
+假设 B 在第 2 秒停止，系统在第 12 秒才判断它异常。客户端上次在第 8 秒更新名单，每十秒刷新一次。按这个例子，下一次第 18 秒才有机会移走 B。第 15 秒仍可能尝试失败。若采用等待更新的阻塞查询，服务端可在数据变化或到达等待时限时返回。还要看网络、客户端如何接受结果和本地缓存策略。
+
+成员探测与数据一致性也要分开。Consul 可通过 Gossip 传播成员信息，服务器间用 Raft 协调一部分需要一致决定的状态。能跨数据中心部署不等于已经能应对任意故障。先写出一次网络分区后哪些地址可查、哪些更新仍有多数支持。
+
+[Consul 登记与查询](https://developer.hashicorp.com/consul/docs/register) · [等待变更](https://developer.hashicorp.com/consul/api-docs/features/blocking) · [组件分工](https://developer.hashicorp.com/consul/docs/architecture) · [多数与共识](https://developer.hashicorp.com/consul/docs/architecture/consensus)
+
 ## 延伸核对
 
 [OpenTelemetry：信号与链路](https://opentelemetry.io/docs/concepts/signals/) · [AWS：幂等 API 与安全重试](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)

@@ -30,6 +30,14 @@ try {
 
 输出 `A`。同一个 `ThreadLocal` 在不同线程上各有一份绑定。线程池会复用线程，当前任务结束时用 `remove()` 清除自己设置的值，避免下一次任务读到旧数据。
 
+## 归零、超时和任务成功
+
+运行 notes-threads 的 Signals.java。只有一个工作线程，顺次接收 1、2、3 三张票。它每次结束都在 finally 报到一次，包括失败的第二张。初始计数按三次报到设置。正式开始前用零秒试等一次，得到 before false，表示还没等到，不会取消后面的工作。
+
+主线程等到归零，再分别向三个 Future 取结果。应看到 ok 1、failed unavailable、ok 3，最后是 remaining 0 successes 2。若第二张在异常时没有报到，等五秒也不能凑齐。除了判断超时，还要处理等待线程本身被中断。门闩打开后再次等待会直接通过，下一轮需要另建实例。
+
+[CountDownLatch](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html)
+
 ## 延伸核对
 
 [Java 并发工具](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/package-summary.html) · [Object.wait 规则](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait())

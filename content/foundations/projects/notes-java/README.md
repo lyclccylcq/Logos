@@ -40,3 +40,14 @@
 - Exit 故意演示不良写法。运行 `java -ea Exit` 会在断言处报错。删掉 finally 内的 `return 9;` 并重新编译，再次带 -ea 运行，预期 try finally 7 和 end。
 - Archive 只读本次运行自己生成的内存数据，勿改成加载外部对象。移除 transient 后重新编译，观察预览字符串能否带回来。
 - Relay 只代理一个业务方法。把最后一行的 dynamic 改为 target，观察最后一行的前缀消失。对照 InvocationHandler，找到代理如何把成功结果和失败交给调用方。
+
+## 方法引用、流与缺失值
+
+- 用 `javac -encoding UTF-8 Actions.java` 编译，运行 `java Actions`。应依次为 2 3、6 7 和 false。第一项调用时提供 AB，第二项在创建时已经绑定 cat。最后一行先判断是否为空，所以不访问 null 的长度。把 and 前后的两个谓词换个顺序，重新运行会在最后一行抛出异常，核对后恢复。
+- 用 `javac -encoding UTF-8 Values.java` 编译，运行 `java Values`。前四行是 A 1、A 1、backup 2、failed at of 2，数字是备用函数累计执行次数。后三个表达式里只有遇到空 Optional 时才执行了备用函数。再看最后两行的 [x!, y] 和 consumed。前一行演示可变元素被共用，后一行演示这次 JDK 检测到同一条流被再次使用。
+- 练习先学流再学 Optional 时，可先读 Values.java 后半段。学到 Optional 再回到上半段。若只希望得到带感叹号的新字符串，可用 map 生成新值并收集，在新结果与原列表分别检查。
+
+## 对照情景问答
+
+- 在迭代器课，运行 `javac -encoding UTF-8 Walk.java` 和 `java Walk`。两次 hasNext 都是 true，然后才依次读到 A、空串、B。最后剩下 [A, B]。把删除条件取反，重新运行，留下的空字符串打印起来很像空列表。试着再输出 titles.size()，结果应为 1。
+- 学完流的收集和归约，运行 `javac -encoding UTF-8 Rules.java` 和 `java Rules`。四行分别为 true true false、letters 5、3 7、[B, C] []。改动比较对象的位置、将过滤条件改为长度至少 3、注释掉 setCharAt，每次只做一处改变，重新编译并观察哪行不同。

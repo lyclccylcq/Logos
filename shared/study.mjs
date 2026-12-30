@@ -18,8 +18,13 @@ export function subjectGroups(subject, foundations, sections, bank = false) {
     subject.stages.map((stage, i) => [stage.id, { ...stage, order: i }]),
   );
   const byStage = (a, b) =>
+    // New practice chapters follow established questions without renumbering
+    // the original sections. Their own order follows the authored course.
+    Number(!!a.practicalChapter) - Number(!!b.practicalChapter) ||
+    (a.practicalChapter ? a.sequence - b.sequence : 0) ||
     (stages.get(a.stage)?.order ?? Infinity) -
-      (stages.get(b.stage)?.order ?? Infinity) || a.sequence - b.sequence;
+      (stages.get(b.stage)?.order ?? Infinity) ||
+    a.sequence - b.sequence;
   const local = (row) => row.subjectId === subject.id;
   const rows = [
     ...(bank ? [] : foundations.filter(local)),

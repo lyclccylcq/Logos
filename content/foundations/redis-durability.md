@@ -37,6 +37,21 @@ RDB 只覆盖快照时已有的状态。AOF 的 `always` 更频繁地同步，`e
 
 这里仅用很小的临时库演示同步 SAVE，保存时会阻塞其他命令。实验使用正常停止和重启，不能直接代替突然断电、磁盘损坏或丢失日志的验证。没有 --restart 时，默认模式和 --shell 模式都不会自动保存。
 
+## 同一份快照为什么恢复出两个结果
+
+只在 notes-redis 运行 `python3 snapshot.py`。从一个全新实例写入 page=7，手动生成一份快照，把它复制到两个全新目录。起初两边都没有追加日志。程序分别启动 Redis 7.2.17，查询 page 是否存在。
+
+| 启动选项 | 观察 | 怎么解释 |
+| --- | --- | --- |
+| AOF 关闭 | AOF no found 1 | 读到了那份快照 |
+| AOF 开启 | AOF yes found 0 | 进入日志加载分支，没有自动改读独立快照 |
+
+不能据此推断旧快照坏了，更不要直接在已有库上切换配置。这里仅比较两个目录的启动选择。实际操作需要先留存完整副本，在隔离环境中验证再确定恢复方法。
+
+Redis 从 7.0 开始使用多部分 AOF，包括清单、至多一份基础文件和增量文件。基础文件自身也可能采用 RDB 格式，要与独立的 dump.rdb 区分。日志缺失、末尾被截断、文件中间损坏的结果可能不同，核对版本、配置、日志与恢复后的业务值。
+
+[文件布局](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/) · [7.2.17 启动分支](https://github.com/redis/redis/blob/7.2.17/src/server.c#L6771-L6796)
+
 ## 延伸核对
 
 [Redis 持久化](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/) · [Redis 复制](https://redis.io/docs/latest/operate/oss_and_stack/management/replication/)

@@ -26,3 +26,50 @@
 接着按编号除以 3 取余，20 个命中全在一处。改按 7 取余，得到 3、3、3、3、3、3、2。这里演示数据分布对路由的影响，未实现具体产品的路由函数。最后，按 1、3、2、3、4、3 的顺序送达一条记录，只有第一、二、五次生效。第 4 版是带编号的删除标记，最后到达的第 3 版不会让它复活。这里没有多写入方或标记过期。
 
 这些数是输入规模、匹配结果与模拟分布。不能将候选数的缩减写成真实延迟倍数。
+## 选做一，用真实 Kafka 验证消费进度
+
+本节与前面用列表模拟的实验分开。macOS、Linux 或 WSL 需要 Python 3.11+、JDK 21 和 [Apache Kafka 4.1.2 二进制包](https://kafka.apache.org/41/getting-started/quickstart/)。按官方说明核对发行文件后解压。包内应有 bin、libs 两个目录。先确认 java -version 和 javac -version 都是 21，若设置了 JAVA_HOME 也要指向相同 JDK。没有这些条件时，先做前面的 lab.py。
+
+把解压得到的 kafka_2.13-4.1.2 与本练习包放在同一个父目录，两者并列。进入 notes-ops 目录运行 `python3 broker.py ../kafka_2.13-4.1.2`。如果放在其他位置，将第二个参数换成该解压目录。请使用个人电脑的隔离练习环境，不要放到共享服务器。
+
+脚本只会给这次新建的空目录初始化存储。地址固定为本机回环，使用临时端口和练习生成的集群编号，启动后先核对编号再创建测试主题。程序没有真实凭据，不要改成业务数据。实验结束时关闭自己启动的进程并清理临时目录，不要从外部强制终止。端口冲突、内存不足或受限环境禁止本机连接，都可能导致启动失败。
+
+从 Replay.java 的 main 看起。前两条记录 e7、e8 写入分区 0，偏移量分别为 0、1。第三条 e9 写入分区 1，偏移量也可以为 0。接着的 replicas 行对应另一主题，见下一节。再读最后四行。
+
+| 进程内重建消费者 | 读到 | 已保存位置 |
+| --- | --- | --- |
+| first 首次，不提交 | e7 | none |
+| first 重开，处理后提交 | e7 | 1 |
+| first 重开，处理后提交 | e8 | 2 |
+| second 首次，不提交 | e7 | none |
+
+当前程序只分配了分区 0，每次 poll 最多交给这段程序一条记录。没有提交进度时从最早保留位置读。不演示动态再分配。把第一次 read 的 false 改为 true，保留第二次的期望值 e7。第二次应提示 received e8，说明过早标记进度可能跳过尚未完成的业务。恢复改动再继续。
+
+## 选做二，同步副本从两份降到一份
+
+执行 `python3 broker.py ../kafka_2.13-4.1.2 --pair`。这次会先重复单节点实验，再临时增加一台 Broker。先画“总共分配几份”和“其中几份同步”两列。程序在管理接口核对配置与副本状态后再写入。三次写入都用 acks=all。
+
+| 总副本数 | 配置的最小值 | 同步副本数 | 4.1.2 的实际结果 |
+| --- | --- | --- | --- |
+| 1 | 2 | 1 | stored 0 |
+| 2 | 2 | 2 | stored 0 |
+| 2 | 2 | 1 | NotEnoughReplicasException |
+
+第一行故意选了大于总份数的配置。这个版本的实现会把生效门槛限制在该分区配置的副本数以内。不要用这种错配来证明有两份数据。后两行针对同一个新分区，用固定分配让第一台为领导者，再停止第二台。练习为看清第一次失败，在双副本比较中关闭自动重试与生产者幂等。生产系统要另行确定可靠性和重试策略。
+
+回到 [4.1.2 的 effectiveMinIsr](https://github.com/apache/kafka/blob/4.1.2/core/src/main/scala/kafka/cluster/Partition.scala#L359-L361) 和 [Broker 配置](https://kafka.apache.org/41/configuration/broker-configs/#min.insync.replicas) 对照。两台进程只在一台机器，控制器也只有一个。这组结果不覆盖机房故障、自动选主成功、业务最终完成或吞吐量。
+## 三个纸面模型和一个本机请求实验
+
+- `python3 devices.py` 按顺序核对 offline、denied、unsupported、unknown 和 confirmed。没有连接任何真实设备。试把电视的授权值改为 True，回执仍为 False，预期从 denied 变为 unknown，原检查会报错。
+- `python3 election.py` 对相同选举轮次的简化候选比较三项。先看 peer_epoch，再看 zxid，最后看 server。预期优先候选为 1，两份记录并列时选 3。三名投票者需要两票。一个投票者加一个观察者仍不能凑够。试把候选 2 的 zxid 从 19 改为 24，原检查会失败。这个脚本没有启动 ZooKeeper。
+- `python3 trace_model.py` 固定随机种子，对十个窗口分别模拟一千次独立判断，每次保留机会为千分之一。Python 3.12 下看到 1、1、1、0、1、1、2、1、2、0。再看三个操作中有两个属于同一条轨迹，后一个的父编号为 1。未向监控系统发送任何数据。
+
+选做跟踪。使用单独虚拟环境，在本目录运行以下命令。首次需要联网安装依赖。本练习的 requirements.txt 只供 telemetry.py 使用，基础实验不用安装。
+
+```text
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python telemetry.py
+```
+
+Windows 使用 `py -3 -m venv .venv`，后两行把 Python 路径改成 `.venv\Scripts\python.exe`。本机需要允许回环连接。程序使用 OpenTelemetry SDK 和同一进程中的临时 HTTP 服务，只有内存导出。预期两次状态码都是 200，有上下文时 same True parent True，不传时 same False parent False。先看 propagation.inject 对应的请求头，再看接收端从请求头提取的父信息。

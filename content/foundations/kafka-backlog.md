@@ -26,6 +26,16 @@ RabbitMQ 里 ready 增长表示等待交付的工作变多，unacked 增长说�
 
 恢复后验证净差额为负、最老年龄下降、无遗漏且重复可控。要在保留时限到达前完成，不能为了让图表归零直接越过旧位点。
 
+## 先核对吞吐量的单位
+
+一秒成功处理 10 万条，每条有效载荷 100 字节。忽略压缩与额外开销，处理的是每秒 1,000 万字节，按十进制是 10 MB/s。同样 10 MB/s，若每条 1,000 字节，就只有每秒 1 万条。传过多少字节和完成多少业务不能互相代替。
+
+生产者可以按分区收集一批再发送，压缩有时能节省网络流量。消费者按位置请求一段记录。服务端返回记录批次，通常无须把整个日志段发给应用。消费端的 max.poll.records 限定一次 poll 最多交给程序多少条，不等于每次网络取回的字节数。低流量时要同时监测等批的延迟。
+
+若看到“提速 65%”，先问比较相同工作量的耗时，还是单位时间完成量。100 毫秒降为 35 毫秒是耗时下降 65%。同一份工作且无其他等待时，理想吞吐变为约 2.86 倍。没有消息大小、硬件、复制条件、确认方式、延迟和错误率就不能照搬。
+
+[Kafka 读取限制](https://kafka.apache.org/41/configuration/consumer-configs/) · [批次与压缩](https://kafka.apache.org/41/configuration/producer-configs/)
+
 ## 延伸核对
 
 [Kafka 消费者与位点](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html) · [Kafka 运维与增加分区](https://kafka.apache.org/41/operations/basic-kafka-operations/) · [RabbitMQ 死信](https://www.rabbitmq.com/docs/dlx)

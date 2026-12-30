@@ -46,11 +46,23 @@ export function readerSelection({
       ? raw.filter((part) => isQuestion(part) === interview)
       : raw;
   const path = !preview && interview ? "bank" : "library";
-  const neighbor = (id) =>
-    lessons.find((s) => s.id === id && isQuestion(s) === interview);
+  // Keep incomplete source slots in the archive and in previously saved
+  // plans. Ordinary next/previous navigation skips them in either direction.
+  const neighbor = (direction) => {
+    const seen = new Set();
+    let id = meta?.[direction];
+    while (id && !seen.has(id)) {
+      seen.add(id);
+      const item = lessons.find(
+        (s) => s.id === id && isQuestion(s) === interview,
+      );
+      if (!item?.pending) return item;
+      id = item[direction];
+    }
+  };
   const planned = planIds && !interview && !fullSource;
-  let previous = neighbor(meta?.previousId),
-    next = neighbor(meta?.nextId);
+  let previous = neighbor("previousId"),
+    next = neighbor("nextId");
   if (planned) {
     const available = new Set(
       catalog.sources.filter((s) => s.available).map((s) => s.id),
@@ -89,21 +101,26 @@ export function readerSelection({
     Number.isInteger(practicePart) && practicePart > 0
       ? meta?.bridge?.parts?.[practicePart - 1]
       : null;
-  const introductions =
+  const targets =
     interview && meta?.bridge?.primary
-      ? (part || meta.bridge).primary.flatMap(({ id, heading }) => {
-          const course = catalog.foundations?.find((item) => item.id === id);
-          return course ? [{ ...course, heading }] : [];
-        })
-      : !meta || foundation || isSupplement(meta)
-        ? []
-        : (catalog.foundations || []).filter(
-            (course) =>
-              meta.subjectId === course.subjectId &&
-              (meta.guide
-                ? course.id === meta.guide.foundationId
-                : course.stages.includes(meta.stage)),
-          );
+      ? (part || meta.bridge).primary
+      : meta?.preparation
+        ? [meta.preparation]
+        : null;
+  const introductions = targets
+    ? targets.flatMap(({ id, heading }) => {
+        const course = catalog.foundations?.find((item) => item.id === id);
+        return course ? [{ ...course, heading }] : [];
+      })
+    : !meta || foundation || isSupplement(meta)
+      ? []
+      : (catalog.foundations || []).filter(
+          (course) =>
+            meta.subjectId === course.subjectId &&
+            (meta.guide
+              ? course.id === meta.guide.foundationId
+              : course.stages.includes(meta.stage)),
+        );
   const similar =
     !fullSource && meta?.topicId
       ? catalog.sections.filter(

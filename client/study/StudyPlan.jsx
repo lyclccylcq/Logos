@@ -100,6 +100,9 @@ export function CurrentGoal({ route, next }) {
         </span>
       </div>
       <p>{stage.goal}</p>
+      {next?.id === stage.ids.at(-1) && (
+        <p>这一节在阶段末尾。课末可以先判断结果，再选理由，查看错因。</p>
+      )}
       <details>
         <summary>查看整条路线</summary>
         <ol>
