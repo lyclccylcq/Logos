@@ -9,13 +9,13 @@ import PointDetail from "./PointDetail.jsx";
 export default function CardLibrary({ pointId, query }) {
   const { state, stats } = useWorkspace();
   const [domainId, setDomainId] = useState(query.get("domain") || "all");
-  const [topicId, setTopicId] = useState("all");
+  const [topicId, setTopicId] = useState(query.get("topic") || "all");
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState("all");
   const [creating, setCreating] = useState(false);
   useEffect(() => {
     setDomainId(query.get("domain") || "all");
-    setTopicId("all");
+    setTopicId(query.get("topic") || "all");
   }, [query.toString()]);
   if (pointId) return <PointDetail key={pointId} id={pointId} />;
   const matches = new Set(
@@ -120,7 +120,9 @@ export default function CardLibrary({ pointId, query }) {
           </div>
           <div className="library-count">
             <strong>
-              {stats.index.domains.get(domainId)?.name || "全部知识点"}
+              {state.topics.find((t) => t.id === topicId)?.name ||
+                stats.index.domains.get(domainId)?.name ||
+                "全部知识点"}
             </strong>
             <span>{filtered.length} 个知识点</span>
           </div>

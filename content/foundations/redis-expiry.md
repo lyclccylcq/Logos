@@ -20,6 +20,12 @@
 
 达到 `maxmemory` 限制后，`allkeys-lru` 从所有键中近似选出较久未使用的键，`volatile-lru` 只考虑带过期时间的键。`noeviction` 不主动淘汰，部分需要更多内存的命令会失败。用 `INFO stats` 对照 `expired_keys` 和 `evicted_keys` 的增量，再结合内存和写入错误判断原因。
 
+## 对照两组返回值
+
+在新的 notes-redis 命令行中分别输入 `SET draft A EX 60`、`SET draft B`、`TTL draft`、`TTL missing`。只看最后两行，结果是 -1 和 -2。接着输入 `EXPIRE draft 1`，等两秒输入 `GET draft`，结果为空。访问时会检查是否过期，后台也会主动抽查带有效期的键。不能从本次空结果推断内存在哪一毫秒释放。
+
+再看上限。若所有键都没有有效期，volatile 系列找不到候选键，需要额外内存的写入可能失败。LRU 偏向淘汰最近少用的键，LFU 关注访问频次，random 从候选中随机选，volatile-ttl 偏向剩余时间短的键。先确定候选范围，再谈选法。保留重要数据还需要容量告警、持久化和恢复演练。
+
 ## 延伸核对
 
 [Redis 键的过期时间](https://redis.io/docs/latest/commands/expire/) · [Redis 内存淘汰](https://redis.io/docs/latest/develop/reference/eviction/)

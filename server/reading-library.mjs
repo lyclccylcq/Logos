@@ -2,8 +2,10 @@ import { createHash } from "node:crypto";
 import { handbookExample } from "../content/foundations/handbook-examples.mjs";
 import { articleGuide } from "../content/foundations/article-guides.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
+import { handbookTransfer } from "../content/foundations/handbook-transfer.mjs";
 import { studyDay } from "../shared/study.mjs";
 import { communityLibrary } from "./community-library.mjs";
+import { studyLinks } from "./question-bridges.mjs";
 import { storedHandbooks, withHandbooks } from "./handbooks.mjs";
 import { combinedReadingCatalog as readingCatalog } from "./reading-catalog.mjs";
 import { transaction } from "./storage/transaction.mjs";
@@ -85,6 +87,7 @@ export function readingStore(database, { personal = () => database } = {}) {
         catalog,
         metadata,
         revision,
+        links: studyLinks(catalog, available),
         sections: byId(catalog.sections),
         sources: byId(catalog.sources),
         foundations: byId(catalog.foundations),
@@ -136,11 +139,14 @@ export function readingStore(database, { personal = () => database } = {}) {
       };
     },
     section(id) {
-      const { sections, sources, foundations } = snapshot();
+      const { sections, sources, foundations, links } = snapshot();
       if (foundations.has(id))
         return {
           ...foundationDocument(id),
           ...foundations.get(id),
+          relatedQuestions: links.related.get(id),
+          relatedPractice: links.relatedPractice.get(id),
+          relatedHandbooks: links.handbooks.get(id),
         };
       const row = database
         .prepare("SELECT markdown FROM reading_sections WHERE id=?")
@@ -151,8 +157,11 @@ export function readingStore(database, { personal = () => database } = {}) {
             ...meta,
             markdown: row.markdown,
             source: sources.get(meta.sourceId),
+            bridge: links.forward.get(id),
+            relatedQuestions: links.related.get(id),
             example: handbookExample(meta, sources.get(meta.sourceId)),
             guide: handbookGuide(meta),
+            transfer: handbookTransfer(meta),
             introduction: meta.pending ? undefined : articleGuide(meta),
           }
         : null;
@@ -173,7 +182,7 @@ export function readingStore(database, { personal = () => database } = {}) {
       };
     },
     search(query, subject, track) {
-      const { catalog, sources, subjectOrder } = snapshot();
+      const { catalog, sources, subjectOrder, links } = snapshot();
       const normalized = query.toLowerCase();
       const matches = new Set(
         database
@@ -188,12 +197,22 @@ export function readingStore(database, { personal = () => database } = {}) {
         [guide.title, guide.definition, guide.usage].some((value) =>
           value?.toLowerCase().includes(normalized),
         );
+      const matchesBridge = (bridge) =>
+        bridge &&
+        ([bridge.label, bridge.prompt, bridge.check].some((text) =>
+          text?.toLowerCase().includes(normalized),
+        ) ||
+          bridge.parts?.some(matchesBridge));
       const results = catalog.sections
         .filter(
           (section) =>
             (!track || section.track === track) &&
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
+              matchesBridge(links.forward.get(section.id)) ||
+              handbookTransfer(section)?.some((text) =>
+                text.toLowerCase().includes(normalized),
+              ) ||
               section.chapter?.toLowerCase().includes(normalized) ||
               (!section.pending &&
                 matchesGuide(
@@ -231,6 +250,9 @@ export function readingStore(database, { personal = () => database } = {}) {
                   term.toLowerCase().includes(normalized) ||
                   definition.toLowerCase().includes(normalized),
               ) ||
+              foundationDocument(item.id)
+                .transfer?.slice(0, 3)
+                .some((text) => text.toLowerCase().includes(normalized)) ||
               foundationDocument(item.id)
                 .markdown.toLowerCase()
                 .includes(normalized)),

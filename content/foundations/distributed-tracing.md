@@ -20,6 +20,12 @@
 
 B 完全落在 A 的时间段内，重叠部分只算一次。两个子调用以外还有 30 毫秒，需要结合其他 Span 和日志判断是计算、排队还是未记录的等待。跨主机比较时还要考虑时钟偏差。
 
+## 把 20 毫秒算进两次会怎样
+
+运行 notes-ops 的 `python3 lab.py`。根区间是 0 至 100，A 是 10 至 60，B 是 40 至 80。涂满 A、B 覆盖的格子，两者在 40 到 60 重叠了 20。相加减重后是 50 + 40 − 20 = 70，故程序打印 outside 30。
+
+若 B 从 60 开始到 80 结束，覆盖仍是 70。若 A 自己变快，但必须等到 B 的结果才返回，总耗时不一定跟着减少。追踪图不完整或时钟偏移时，先核对缺失区间。
+
 ## 延伸核对
 
 [OpenTelemetry：信号与链路](https://opentelemetry.io/docs/concepts/signals/) · [AWS：幂等 API 与安全重试](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)

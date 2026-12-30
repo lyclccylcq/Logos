@@ -112,7 +112,12 @@ export default function Library({ pointId, query, bank = false }) {
         id={pointId}
         bank={bank}
         archive={query.get("archive") === "1"}
-        study={!bank && query.get("study") === "1"}
+        practice={query.get("try") === "1"}
+        focusHeading={query.get("focus")}
+        fromId={query.get("from")}
+        practicePart={Number(query.get("part"))}
+        study={query.get("study") === "1"}
+        viaId={query.get("via")}
         plan={state.studyPlan}
         onReading={setReading}
         catalog={catalog}

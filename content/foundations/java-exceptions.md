@@ -26,6 +26,18 @@ try {
 - `RuntimeException` 及其子类等属于非受检异常，编译器不强制捕获或声明。
 - 批量处理时，想跳过一项后继续，就在循环体内捕获该项的异常。把 `catch` 放在整个循环外，发生异常时会退出循环。
 
+## 从报错定位出错步骤
+
+Throwable 下有 Error 和 Exception 两支。Error 常表示运行环境或资源出了严重问题。RuntimeException 及其子类、Error 及其子类都不受编译器强制捕获检查。遇到受检的 IOException 需要处理或声明，处理不了时别直接吞掉。
+
+| 可复现的错误 | 首先核对 |
+| --- | --- |
+| NumberFormatException | 要转成数字的字符串 |
+| NullPointerException | 接收调用的引用有没有值 |
+| ArrayIndexOutOfBoundsException | 下标是否在 0 到长度减一之间 |
+| ArithmeticException | 整数除数是否为零 |
+| ClassCastException | 对象的实际类型是否符合强制转换 |
+
 ## 延伸核对
 
 参考菜鸟教程的[异常处理](https://www.runoob.com/java/java-exceptions.html)和[文件与 I/O](https://www.runoob.com/java/java-files-io.html)。核对 [NumberFormatException 的继承关系](https://docs.oracle.com/javase/8/docs/api/java/lang/NumberFormatException.html)。

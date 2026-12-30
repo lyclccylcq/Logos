@@ -24,6 +24,18 @@ System.out.println(result);
 
 示例所在方法可声明 `throws ReflectiveOperationException`。若从外部输入选择要调用的方法，应只允许事先确定的类型和方法。
 
+## 三种入口
+
+已知类型写 `String.class`。已有字符串 s 就用 `s.getClass()`。运行时拿到可信的全限定类名，可以用 `Class.forName("java.lang.String")`，这个重载还会请求初始化。再用 getMethod 找成员、invoke 调用。只想让编译器检查普通调用时，直接写方法名更清楚。
+
+## 顺着类型再走一步
+
+已知 `String.class`，用 `String.class.getSuperclass()` 查直接父类，会得到 Object 的类型信息。用 `getDeclaredMethods()` 看当前类声明的方法，包含非公开方法，却不包括单纯从父类继承来的方法。`getMethods()` 则侧重公开可见的方法，包括继承来的公开方法。
+
+也可以用 `getDeclaredFields()` 看当前类声明的字段，用 `getDeclaredConstructor()` 找无参构造器。能读到元数据，不代表普通调用一定有权访问。判断一个结果时分开说“查到哪个成员”和“这次调用能否成功”。
+
+[Class 的成员查询](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html)
+
 ## 延伸核对
 
 参考菜鸟教程的[反射](https://www.runoob.com/java/java-reflection.html)与 [getClass 方法](https://www.runoob.com/java/java-object-getclass.html)。核对 [Class.getMethod](https://docs.oracle.com/javase/8/docs/api/java/lang/Class.html#getMethod-java.lang.String-java.lang.Class...-) 与 [Method.invoke](https://docs.oracle.com/javase/8/docs/api/java/lang/reflect/Method.html#invoke-java.lang.Object-java.lang.Object...-)。

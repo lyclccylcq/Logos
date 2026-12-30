@@ -1,4 +1,5 @@
 import { isQuestion, readingArea, readingAreas } from "./reading-tracks.mjs";
+import { planPreview } from "./plan-preview.mjs";
 const DAY = 86400000;
 // Plans and activity use a single calendar, even when a device is travelling.
 export const studyTimeZone = "Asia/Shanghai";
@@ -85,6 +86,7 @@ export function studyCatalog(catalog) {
           summary,
           characters,
           pending,
+          prerequisites,
         }) => ({
           id,
           title,
@@ -93,6 +95,7 @@ export function studyCatalog(catalog) {
           ...(pending && { pending }),
           ...(!bank && {
             chapter,
+            ...(prerequisites?.length && { prerequisites }),
             minutes:
               readingMinutes ||
               (characters
@@ -104,6 +107,7 @@ export function studyCatalog(catalog) {
         }),
       );
   return {
+    planningVersion: 2,
     subjects: catalog.subjects.map(({ id, title }) => ({ id, title })),
     lessons: ordered(false),
     questions: ordered(true),
@@ -122,7 +126,11 @@ export function candidates(lessons, subjectIds, tutorialsOnly = false) {
 }
 
 export function createPlan(catalog, input, today = studyDay()) {
-  const { subjectIds, count, days } = input || {};
+  const { count, days, program } = input || {};
+  const draft =
+    program === undefined ? null : planPreview(catalog.lessons, input);
+  if (program !== undefined && (!draft || draft.incomplete)) return null;
+  const subjectIds = draft?.ids || input?.subjectIds;
   if (
     !Array.isArray(subjectIds) ||
     !subjectIds.length ||
@@ -131,8 +139,10 @@ export function createPlan(catalog, input, today = studyDay()) {
     subjectIds.some((id) => !catalog.subjects.some((s) => s.id === id))
   )
     return null;
-  const tutorialsOnly = input.tutorialsOnly === true;
-  const eligible = candidates(catalog.lessons, subjectIds, tutorialsOnly);
+  const tutorialsOnly =
+    (draft && program !== "custom") || input.tutorialsOnly === true;
+  const eligible =
+    draft?.pool || candidates(catalog.lessons, subjectIds, tutorialsOnly);
   if (
     !Number.isSafeInteger(count) ||
     count < 1 ||
@@ -144,6 +154,9 @@ export function createPlan(catalog, input, today = studyDay()) {
     return null;
   return {
     subjectIds,
+    ...(draft && { program }),
+    ...(program === "custom" && { order: input.order || "rotate" }),
+    ...(draft?.skipped.length && { knownIds: draft.skipped.map((l) => l.id) }),
     ...(tutorialsOnly && { tutorialsOnly }),
     start: today,
     days,

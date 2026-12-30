@@ -36,7 +36,16 @@ export default function PointDetail({ id }) {
       <div className="detail-main">
         <button
           className="back-link"
-          onClick={() => navigate("library?domain=" + context.domain.id)}
+          onClick={() =>
+            navigate(
+              "library?" +
+                new URLSearchParams({
+                  view: "cards",
+                  domain: context.domain.id,
+                  topic: context.topic.id,
+                }),
+            )
+          }
         >
           <Icon name="chevron" size={13} />
           {context.domain.name}

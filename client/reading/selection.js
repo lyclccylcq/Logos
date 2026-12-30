@@ -14,6 +14,8 @@ export function readerSelection({
   fullSource,
   archive,
   preview,
+  practicePart,
+  planIds,
 }) {
   const lessons = [...(catalog.foundations || []), ...catalog.sections];
   const listed = lessons.find((s) => s.id === id);
@@ -46,9 +48,29 @@ export function readerSelection({
   const path = !preview && interview ? "bank" : "library";
   const neighbor = (id) =>
     lessons.find((s) => s.id === id && isQuestion(s) === interview);
-  const previous = neighbor(meta?.previousId),
+  const planned = planIds && !interview && !fullSource;
+  let previous = neighbor(meta?.previousId),
     next = neighbor(meta?.nextId);
+  if (planned) {
+    const available = new Set(
+      catalog.sources.filter((s) => s.available).map((s) => s.id),
+    );
+    const byId = new Map(
+      lessons
+        .filter(
+          (l) =>
+            l.kind === "foundation" ||
+            (!isQuestion(l) && available.has(l.sourceId)),
+        )
+        .map((l) => [l.id, l]),
+    );
+    const order = planIds.map((id) => byId.get(id)).filter(Boolean);
+    const index = order.findIndex((l) => l.id === id);
+    previous = order[index - 1];
+    next = order[index + 1];
+  }
   const neighborLabel = (item, forward) => {
+    if (planned) return forward ? "计划下一节" : "计划上一节";
     const areaChange = readingArea(item) !== area;
     const direction = interview
       ? forward
@@ -63,16 +85,25 @@ export function readerSelection({
       return direction + " · " + item.chapter;
     return direction;
   };
+  const part =
+    Number.isInteger(practicePart) && practicePart > 0
+      ? meta?.bridge?.parts?.[practicePart - 1]
+      : null;
   const introductions =
-    !meta || foundation || isSupplement(meta)
-      ? []
-      : (catalog.foundations || []).filter(
-          (course) =>
-            meta.subjectId === course.subjectId &&
-            (meta.guide
-              ? course.id === meta.guide.foundationId
-              : course.stages.includes(meta.stage)),
-        );
+    interview && meta?.bridge?.primary
+      ? (part || meta.bridge).primary.flatMap(({ id, heading }) => {
+          const course = catalog.foundations?.find((item) => item.id === id);
+          return course ? [{ ...course, heading }] : [];
+        })
+      : !meta || foundation || isSupplement(meta)
+        ? []
+        : (catalog.foundations || []).filter(
+            (course) =>
+              meta.subjectId === course.subjectId &&
+              (meta.guide
+                ? course.id === meta.guide.foundationId
+                : course.stages.includes(meta.stage)),
+          );
   const similar =
     !fullSource && meta?.topicId
       ? catalog.sections.filter(
@@ -98,6 +129,7 @@ export function readerSelection({
     next,
     neighborLabel,
     introductions,
+    activePart: part ? practicePart : 0,
     similar,
   };
 }

@@ -22,6 +22,12 @@ export default function App({ onLogout, onSwitch, confirmNoteLeave }) {
   const [accountDialog, openAccountDialog] = useState("");
   const flushDraft = useRef(null);
   const catalogCache = useRef(null);
+  // One account, one mounted tab. Never send scratch answers to an API or
+  // keep them across reloads. Following a lesson link should preserve work.
+  const practiceDrafts = useMemo(
+    () => new Map(),
+    [config?.user?.id, config?.user?.username, config?.user?.role],
+  );
 
   const [assessment, setAssessment] = useState(null);
 
@@ -73,6 +79,7 @@ export default function App({ onLogout, onSwitch, confirmNoteLeave }) {
     },
     flushDraft,
     catalogCache,
+    practiceDrafts,
     showAssessment: setAssessment,
     setReading,
   };

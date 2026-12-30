@@ -1,6 +1,6 @@
 import { subjectGroups } from "../../shared/study.mjs";
 import { useMemo, useState } from "react";
-import { navigate } from "../context.jsx";
+import { navigate, useWorkspace } from "../context.jsx";
 import { Icon, Button, Empty, ErrorNotice } from "../ui.jsx";
 import { characters, subjectUrl, readingUrl } from "./format.js";
 import {
@@ -22,8 +22,10 @@ export function selectTrack(catalog, bank) {
   const ids = new Set(sections.map((row) => row.id));
   const foundations = bank ? [] : catalog.foundations || [];
   const rows = [...foundations, ...sections];
-  const subjects = catalog.subjects.filter((s) =>
-    rows.some((row) => row.subjectId === s.id),
+  const subjects = catalog.subjects.filter(
+    (s) =>
+      rows.some((row) => row.subjectId === s.id) ||
+      (bank && catalog.foundations?.some((row) => row.subjectId === s.id)),
   );
   const sources = catalog.sources.flatMap((source) => {
     const sectionIds = source.sectionIds.filter((id) => ids.has(id));
@@ -55,6 +57,47 @@ export function selectTrack(catalog, bank) {
     return [{ ...s, sourceIds: filtered }];
   });
   return { subjects, sections, foundations, sources, series };
+}
+
+function RelatedPractice({ subject, catalog, blocked = false }) {
+  const { state } = useWorkspace();
+  const domain = subject.id === "git" ? "engineering" : subject.id;
+  const topic = subject.id === "git" ? "ig-git" : null;
+  const topics = new Set(
+    state.topics
+      .filter((t) => t.domainId === domain && (!topic || t.id === topic))
+      .map((t) => t.id),
+  );
+  const count = state.points.filter((p) => topics.has(p.topicId)).length;
+  const first = catalog.foundations?.find((f) => f.subjectId === subject.id);
+  const query = new URLSearchParams({ view: "cards", domain });
+  if (topic) query.set("topic", topic);
+  return (
+    <section className="empty-bank">
+      <h3>
+        {subject.title}
+        {blocked ? "的题目暂不可读" : "暂无独立面试题"}
+      </h3>
+      <p>
+        可先用基础课里的换条件练习，独立写下结果和理由后再核对。练习卡片的进度单独记录。
+      </p>
+      <div className="reading-destinations">
+        {first && (
+          <Button icon="book" onClick={() => navigate(readingUrl(first))}>
+            从「{first.title}」开始
+          </Button>
+        )}
+        {count > 0 && (
+          <Button
+            variant="primary"
+            onClick={() => navigate("library?" + query)}
+          >
+            {subject.id === "git" ? "Git" : subject.title} 练习卡片 · {count}
+          </Button>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function Lesson({ row, source, read, bank }) {
@@ -126,6 +169,7 @@ export default function Catalog({
   const rows = [...current.foundations, ...current.sections];
   const forSubject = (id) => rows.filter((row) => row.subjectId === id);
   const local = forSubject(subject?.id);
+  const emptyBank = bank && !local.some(available);
   const groups = subject
     ? subjectGroups(subject, current.foundations, current.sections, bank)
     : [];
@@ -134,7 +178,9 @@ export default function Catalog({
   const chapters = groups.filter((group) => group.area === activeArea);
   const activeChapter = chapters.find((group) => group.title === chapter);
   const shown = activeChapter ? [activeChapter] : chapters;
-  const readable = chapters.flatMap((group) => group.items).filter(available);
+  const readable = chapters
+    .flatMap((group) => group.items)
+    .filter((item) => available(item) && !item.pending);
   const completed = readable.filter((row) => read.has(row.id)).length;
   const visible = (row) =>
     isQuestion(row) === bank && (!unread || !read.has(row.id));
@@ -196,7 +242,9 @@ export default function Catalog({
             icon={bank ? "book" : "questions"}
             onClick={() =>
               navigate(
-                otherHasSubject ? subjectUrl(subject.id, !bank) : otherPath,
+                subject && (otherHasSubject || !bank)
+                  ? subjectUrl(subject.id, !bank)
+                  : otherPath,
               )
             }
           >
@@ -280,13 +328,35 @@ export default function Catalog({
               <div className="subject-headline">
                 <h2>{subject.title}</h2>
                 <span>
-                  {readingAreas[activeArea]} · 已读 {completed} /{" "}
-                  {readable.length}
+                  {emptyBank
+                    ? "当前可读 0 题"
+                    : readingAreas[activeArea] +
+                      " · 已读 " +
+                      completed +
+                      " / " +
+                      readable.length}
                 </span>
               </div>
+              {!bank && subject.description && (
+                <p className="subject-intro">{subject.description}</p>
+              )}
+              {!bank &&
+                local.some(
+                  (row) => available(row) && !row.pending && !read.has(row.id),
+                ) && (
+                  <button
+                    type="button"
+                    className="text-button plan-from-domain"
+                    onClick={() =>
+                      navigate("plan?subject=" + encodeURIComponent(subject.id))
+                    }
+                  >
+                    为这个领域排课，检查缺少的前置知识 ↗
+                  </button>
+                )}
               {!bank && prerequisites.length > 0 && (
                 <div className="reading-prerequisites">
-                  <span>建议先读</span>
+                  <span>本领域部分课程还会用到</span>
                   {prerequisites.map((id) => (
                     <button key={id} onClick={() => openSubject(id)}>
                       {catalog.subjects.find((s) => s.id === id)?.title} ↗
@@ -356,39 +426,48 @@ export default function Catalog({
                   )}
                 </>
               )}
-              <div className="catalog-tools">
-                <div className="reading-search">
-                  <Icon name="search" size={18} />
-                  <input
-                    aria-label={
-                      bank ? "搜索当前领域面试题" : "搜索当前领域完整正文"
-                    }
-                    placeholder={
-                      bank
-                        ? "搜本领域的题目和解答…"
-                        : "搜本领域的课程、正文和代码…"
-                    }
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                  {search && (
-                    <button
-                      onClick={() => setSearch("")}
-                      aria-label="清除正文搜索"
-                    >
-                      ×
-                    </button>
-                  )}
+              {!emptyBank && (
+                <div className="catalog-tools">
+                  <div className="reading-search">
+                    <Icon name="search" size={18} />
+                    <input
+                      aria-label={
+                        bank ? "搜索当前领域面试题" : "搜索当前领域完整正文"
+                      }
+                      placeholder={
+                        bank
+                          ? "搜本领域的题目和解答…"
+                          : "搜本领域的课程、正文和代码…"
+                      }
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                    {search && (
+                      <button
+                        onClick={() => setSearch("")}
+                        aria-label="清除正文搜索"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    aria-pressed={unread}
+                    onClick={() => onlyUnread(!unread)}
+                  >
+                    只看未读
+                  </button>
                 </div>
-                <button
-                  aria-pressed={unread}
-                  onClick={() => onlyUnread(!unread)}
-                >
-                  只看未读
-                </button>
-              </div>
+              )}
             </header>
-            {searching ? (
+            {emptyBank && (
+              <RelatedPractice
+                subject={subject}
+                catalog={catalog}
+                blocked={local.length > 0}
+              />
+            )}
+            {emptyBank && !local.length ? null : searching ? (
               <p role="status">正在搜索…</p>
             ) : !filtered.length ? (
               <Empty title={search ? "没有匹配的内容" : "所选章节已读完"} />

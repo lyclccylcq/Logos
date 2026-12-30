@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>笔记更新实验</title>
+<style>
+body{font:17px/1.8 system-ui;color:#173436;background:#f6f9f7;margin:10vh auto;padding:0 6%;max-width:36rem}
+button{padding:.5em 1em;font:inherit;color:white;background:#126557;border:0;border-radius:.5em}
+button:disabled{opacity:.55}code{color:#126557}a{color:#126557}
+</style>
+<h1>观察两条笔记更新</h1>
+<p>先打开浏览器的网络面板，再点击开始。观察 <code>/events</code> 的响应类型和两条事件的到达顺序。</p>
+<button id="start">开始订阅</button>
+<ol id="list" aria-live="polite"></ol>
+<p id="status" role="status">尚未连接</p>
+<a href="/missing">打开不存在的路径，观察 404</a>
+<script>
+const start = document.querySelector("#start");
+const statusLine = document.querySelector("#status");
+const list = document.querySelector("#list");
+let events;
+function stop(text) {
+  events?.close();
+  start.disabled = false;
+  statusLine.textContent = text;
+}
+start.onclick = () => {
+  list.replaceChildren();
+  start.disabled = true;
+  statusLine.textContent = "等待服务器推送";
+  events = new EventSource("/events");
+  events.onmessage = event => {
+    const row = document.createElement("li");
+    row.textContent = "笔记 " + event.data;
+    list.append(row);
+    if (event.lastEventId === "2") stop("已收到两条，订阅已关闭");
+  };
+  events.onerror = () => stop("连接中断。请核对终端中的服务地址，再点开始。");
+};
+window.addEventListener("pagehide", () => stop("页面已离开"));
+</script>
+</html>

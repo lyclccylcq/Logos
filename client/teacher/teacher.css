@@ -48,7 +48,7 @@
   background: var(--accent-hover);
 }
 .app-main:has(+ .teacher-launch)
-  #main-content:has(.reading-body, .detail-main) {
+  #main-content:has(.reading-body, .detail-main, .question-bridge) {
   padding-bottom: 54px;
 }
 .teacher-panel {

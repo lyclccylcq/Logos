@@ -20,6 +20,37 @@
 
 单独保留无答案、资料冲突和版本过期的问题。无相关证据时，另行检查系统能否说明缺口。比较改动时固定测试集和 k，同时记录延迟和输入长度。
 
+## 多取三条会怎样
+
+运行 `python3 rank.py`。独立练习有四条相关证据。固定顺序是错项、A、B、错项、C，缺 D。截到 2 时只找回 A，召回率 1/4，精确率 1/2。截到 5 时两项都上升到 3/4 和 3/5。只从 3 增到 4 时，新增的是错项，召回率保持 2/4，精确率从 2/3 降为 2/4。
+
+一题首个命中排第 2，另一题没命中，两题的 MRR 为 (0.5 + 0) ÷ 2 = 0.25。库里根本没有相关项的题单列测拒答。若结果可分为完全、部分、无关三档，给 2、1、0 分，再除以 `log₂(名次+1)` 后求和，得到一种 DCG。用它除以同一截断位置的理想排序得分得到 NDCG。两项按 1、2 排时约为 2.26 ÷ 2.63 = 0.86。理想得分为零时单独说明处理口径。
+
+## 找对原文仍然答错
+
+问周日关门时间时，“周日票价 10 元”即使有依据也答非所问。“周日 19 点关门”切题，但与 A2 冲突。分别检查问题是否解决、每个断言能否由授权出处推出，以及上下文是否充满无关片段。用两版相同题逐项比差异，保留错误编号、版本和预期，抽查自动打分与人工核对是否一致。
+
+## 手算一份 Ragas 指标记录
+
+下表采用 Ragas 文档中的几种口径。问题要查开放日期和关门时间。参考答案有两个事实。取回的上下文只支持日期，系统也只答了这个日期。先人工标出每条断言和上下文的对应关系。
+
+| 项目 | 看谁的陈述 | 结果 |
+| --- | --- | --- |
+| Faithfulness 忠实度 | 实际答案里的陈述有多少能由取回内容支持 | 1/1 |
+| Context Recall 上下文召回 | 参考答案的陈述有多少能在取回内容中找到支持 | 1/2 |
+
+再给两个片段，第一条无关、第二条相关。按相关位置的精确率求平均，Context Precision 只有第二名贡献，得到 1/2。把相关项放到第一名，得到 1。两个版本普通 Precision@2 都是 1/2。
+
+Response Relevancy 关心是否切题。一种做法是从答复反推若干可能的问题，再与原问题比相似度。它不能保证数字正确。实际评分前要记录指标实现、所需参考字段、裁判版本及人工复查方法。上表是人工计算，没有调用裁判模型。
+
+[Ragas 忠实度](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/) · [上下文召回](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/) · [上下文精确度](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/) · [回答相关性](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_relevance/)
+
+## 对照送入模型的最后一版材料
+
+窗口 1000 个词元，指令和问题已用 200，输出留 250。先不计额外标记，还能放 550。取到的三段依次长 250、260、150。若只取完整段，第三段就放不进去。若直接从尾部截断，第三段只剩 40，关键数值在它的第 80 项时也会丢。
+
+核对候选列表、重排结果、组装后的文本和实际编码长度。若原文正确，进入模型的文字却少了一行，先试去重、重新排序、保留必要的表头和条件。不要直接认定模型没学会。
+
 ## 延伸核对
 
 [Sentence Transformers：检索与重排](https://www.sbert.net/examples/applications/retrieve_rerank/README.html) · [NDCG 指标定义](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ndcg_score.html)

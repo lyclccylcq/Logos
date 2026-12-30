@@ -4,9 +4,19 @@
 
 Git 是保存和追踪文件版本的工具。仓库记录版本历史，工作区是当前磁盘上的文件。暂存区保存准备提交的版本。`HEAD` 通常指向当前分支的最新提交。`git add` 记录执行当时的文件内容，后续编辑需要重新暂存才会进入下一次普通提交。
 
+## 先准备一份本地练习
+
+在一个新目录打开终端，运行 `git --version`。下面用 Git 2.28 及以上。还没安装时可以从 [Git 安装页](https://git-scm.com/downloads) 选系统。执行下列命令，只在这个练习目录设置虚构作者名和邮箱，不需要远程账号。然后创建 note.txt，第一行只写 A。
+
+```sh
+git init -b main
+git config user.name "Learner"
+git config user.email "learner@example.invalid"
+```
+
 ## 初始化和提交
 
-在新的练习目录执行 `git init` 初始化仓库。已有仓库可用 `git clone <地址>` 获取副本。创建或编辑 `note.txt` 后，依次使用下面的命令。
+上一步已完成初始化。已有仓库可用 `git clone <地址>` 获取副本。创建或编辑 `note.txt` 后，依次使用下面的命令。
 
 ```sh
 git status --short

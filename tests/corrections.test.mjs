@@ -74,7 +74,7 @@ test("display formulas render all rows without swallowing later text or changing
 test("corrections keep the archived text and make verification exercises searchable", (t) => {
   const lib = library(t);
   const notes = Object.values(revisions);
-  assert.equal(notes.length, 29);
+  assert.equal(notes.length, 83);
   for (const note of notes) {
     assert.ok(note.kind && note.text && note.check && note.sources.length);
     assert.ok(
@@ -91,6 +91,17 @@ test("corrections keep the archived text and make verification exercises searcha
   );
   assert.equal(src.notes?.length || 0, 0);
   assert.ok(lib.search("b+c", "llm", "bank").some((s) => s.id === id));
+  const bpe = lib.section("read-a-coding-0127");
+  assert.match(bpe.markdown, /for a, b in self\.merges/);
+  assert.ok(bpe.notes.some((n) => n.code && n.text.includes("合并")));
+  assert.doesNotMatch(JSON.stringify(bpe.notes), /原示例编码的最长前缀/);
+  assert.match(bpe.notes[0].text, /词尾/);
+  assert.ok(
+    revisions["read-hb-interview-71c103d6f7baab"].matrix.some((r) =>
+      r.join(" ").includes("贪心"),
+    ),
+  );
+  assert.match(revisions["read-hb-interview-78235a6adefe0f"].text, /子进程/);
   assert.deepEqual(lib.catalog().progress, []);
   const old = {
     id: "read-hb-java-990acd2455acae",

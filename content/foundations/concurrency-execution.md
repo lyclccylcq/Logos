@@ -32,6 +32,22 @@ try {
 
 `interrupt()` 发出中断请求，任务要检查中断状态或响应可中断的等待。`cancel(true)` 也无法强制保证运行中的任务立即结束。
 
+## 把任务交给谁
+
+一种方法是实现 Runnable 再交给 Thread，把做什么与由谁运行分开。也可继承 Thread 并重写 run。需要返回值时可把 Callable 交给执行器取得 Future。后两种选择并没有让共享写入自动安全。要保护实例方法可以用 synchronized，使争用同一监视器的代码互斥。
+
+在 JDK 21，Thread.stop 和 Thread.suspend 会抛 UnsupportedOperationException。旧实现可能在状态不完整时释放锁，或在持锁时把线程挂起。当前代码用中断表达退出请求，任务收到请求后安排清理。
+
+## 是谁需要等到结果出来
+
+同步调用先等这次操作返回，再做下一件事。异步调用可以先交出任务，调用者继续处理别的工作，稍后再取结果或安排回调。这里说的是如何交付结果。“给共享对象加同步保护”则指控制同时访问的方式。两个问题里都有“同步”，含义不同。
+
+在上面的代码中，把提交和取结果之间标为一段空白。若要先检查另一份本地表格，可以把互不依赖的工作放在这里。若下一步必须用到计算结果，立刻 get 就可能等在原地。异步任务也可能失败、被取消或超时。要为结果安排接收者，为不再需要的工作安排收尾。
+
+连接池也会复用昂贵资源。假设只有两条连接，两个任务各占一条，又各自请求第二条且不肯归还，就可能一直等下去。不能只根据新建的开销决定池子越大越好。
+
+[Future 的结果与取消](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Future.html)
+
 ## 延伸核对
 
 [Java 并发学习入口](https://dev.java/learn/concurrency/) · [Thread API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html)

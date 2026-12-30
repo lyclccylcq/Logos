@@ -25,24 +25,27 @@ function run(command, args, cwd) {
   return result.stdout.trim().split(/\r?\n/);
 }
 
-test("Java fundamentals build on each other before the Java 8 lessons", () => {
+test("Java builds from basic syntax through types and collections to functions, proxies and streams", () => {
   const courses = foundationMetadata.filter((s) => s.subjectId === "java");
   assert.deepEqual(
-    courses.slice(0, 26).map((s) => s.file),
-    "values numbers operators branches control arrays methods classes objects dispatch text collections list set map queue iteration list-storage hash generics exceptions resources serialization reflection proxy functions"
+    courses.slice(0, 32).map((s) => s.file),
+    "values numbers operators branches control arrays methods classes objects dispatch access nesting text strings precision types collections list set map queue iteration list-storage hash ordering generics exceptions cleanup resources serialization annotations functions"
       .split(" ")
       .map((name) => "java-" + name),
   );
   assert.deepEqual(
-    courses.slice(26).map((s) => s.file),
+    courses.slice(32).map((s) => s.file),
     [
       "java8-lambda",
       "java8-functions",
+      "java-reflection",
+      "java-proxy",
       "java8-stream",
       "java8-collectors",
       "java8-optional",
     ],
   );
+  assert.deepEqual(courses[0].prerequisites, ["read-foundation-os-files"]);
   for (const item of courses.slice(1)) assert.ok(item.prerequisites.length);
 });
 

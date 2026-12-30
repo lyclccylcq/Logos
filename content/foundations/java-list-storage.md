@@ -44,6 +44,14 @@ LinkedList<Integer> list = new LinkedList<>();
 
 经常按下标读取时，`ArrayList` 可以直接定位。末尾追加通常只写一个位置，偶尔扩容需要复制已有元素。把扩容开销分到多次追加上，每次追加的均摊代价是常数。`LinkedList` 要从较近的一端沿节点逐个查找，适合直接在两端增删。按下标在中间插入时，链表也要先找到位置。遍历链表用增强 `for` 或迭代器，避免反复从两端查找。
 
+## 旧代码中的 Vector
+
+Vector 和 ArrayList 都能按下标直接读写，底层都使用可增长的数组。Vector 的许多方法带同步，ArrayList 默认不带。比较扩容时既要看实现和配置，也要考虑扩容会复制哪些元素，避免把某个版本的倍数当成接口保证。
+
+两条线程同时看到列表里没有 A，再各加一次 A。即使每次调用都单独同步，合起来仍可能有两个 A。需要让“检查和添加”使用同一把锁保护，或者改用能一次完成目标的并发容器。单线程顺序编辑时，这些同步也并不会让中间插入省掉搬移。
+
+[Vector](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Vector.html) · [ArrayList](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html)
+
 ## 延伸核对
 
 [菜鸟教程 · LinkedList](https://www.runoob.com/java/java-linkedlist.html) · [ArrayList 的操作代价](https://docs.oracle.com/javase/8/docs/api/java/util/ArrayList.html) · [LinkedList 的定位方式](https://docs.oracle.com/javase/8/docs/api/java/util/LinkedList.html)

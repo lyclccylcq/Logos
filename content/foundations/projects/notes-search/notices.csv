@@ -1,0 +1,6 @@
+id,version,access,weekday,field,value,source,keywords
+A,1,public,周日,闭馆,17:00,公告一号第1页,周日 闭馆 开放
+A,2,public,周日,闭馆,18:00,公告二号第1页,周日 闭馆 开放
+B,1,public,工作日,闭馆,20:00,开放时间第2行,工作日 闭馆 开放
+C,1,public,周日,票价,10元,票务表第2行,周日 票价
+D,1,staff,周日,闭馆,21:00,待核闭馆公告第3行,周日 闭馆 开放

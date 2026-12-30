@@ -13,7 +13,18 @@ import TeacherNotes from "../teacher/TeacherNotes.jsx";
 
 const studyMenu = [
   ["home", "学习首页", "home", () => <StudyHome />],
-  ["plan", "学习计划", "calendar", () => <StudyHome planning />],
+  [
+    "plan",
+    "学习计划",
+    "calendar",
+    ({ query }) => (
+      <StudyHome
+        planning
+        initialPath={query.get("path")}
+        initialSubject={query.get("subject")}
+      />
+    ),
+  ],
   [
     "library",
     "八股资料库",

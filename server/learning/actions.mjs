@@ -84,6 +84,16 @@ function studyPlan(state, body, { library }) {
       studyDay(),
     );
     requireValue(plan, "请选择有效的分类、可读的未读节数和 1–365 天的期限。");
+    if (body.value?.program !== undefined) {
+      const expected = body.value.previewIds;
+      requireValue(
+        Array.isArray(expected) &&
+          expected.length === plan.ids.length &&
+          plan.ids.every((id, i) => id === expected[i]),
+        "当前未读课程和预览不一致，请刷新并核对新安排后再保存。",
+        409,
+      );
+    }
     state.studyPlan = plan;
   }
   state.planVersion = (state.planVersion ?? 0) + 1;

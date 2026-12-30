@@ -16,6 +16,17 @@
 - 分代收集利用许多对象存活时间短的特点，对不同区域安排不同频率的回收。
 - 看日志时分别记录回收前后的占用和应用暂停时间。并发阶段能与应用交错运行，仍可能有需要暂停应用线程的阶段。
 
+## 四种引用能保留什么
+
+| 引用 | 用途和边界 |
+| --- | --- |
+| 强引用 | 普通可达路径仍在时保留对象 |
+| 软引用 | 内存紧张时可清理，不适合精确控制缓存容量 |
+| 弱引用 | 对象仅弱可达时，垃圾收集器发现后可清除引用 |
+| 虚引用 | 配合引用队列追踪清理时机，get 取不到对象 |
+
+把对象放在普通列表中又额外挂一个弱引用。只要列表仍被根强引用，弱引用的存在不会让对象提前消失。
+
 ## 延伸核对
 
 [HotSpot GC 调优指南](https://docs.oracle.com/en/java/javase/25/gctuning/introduction-garbage-collection-tuning.html) · [Java 引用 API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ref/package-summary.html)

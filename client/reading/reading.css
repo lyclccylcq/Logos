@@ -1168,6 +1168,20 @@
   background: var(--surface);
   margin: 20px 0 28px;
 }
+.empty-bank {
+  padding: 20px 4px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.empty-bank p {
+  margin: 6px 0 16px;
+  color: var(--secondary);
+}
+.empty-bank .reading-destinations button {
+  white-space: normal;
+  height: auto;
+  text-align: left;
+}
 .reading-foundation-context h2 {
   font-size: 18px;
   margin: 0 0 8px;
@@ -1558,4 +1572,290 @@ details.reading-foundation-context:not([open]) {
   .reading-areas {
     column-gap: 14px;
   }
+}
+.lesson-file,
+.lesson-transfer {
+  margin: 18px 0 26px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--subtle);
+  color: var(--text);
+  font-size: var(--reading-size, 14px);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.reading-code + .lesson-file {
+  margin-top: -6px;
+  padding-block: 10px;
+}
+.lesson-file summary,
+.lesson-transfer summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.lesson-transfer h3 {
+  font-size: 1.08em;
+  margin: 0;
+}
+.lesson-transfer p {
+  margin: 10px 0;
+}
+.lesson-prediction {
+  white-space: pre-wrap;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+}
+.lesson-transfer textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px;
+  margin-top: 5px;
+  resize: vertical;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1em;
+  line-height: 1.75;
+}
+.lesson-transfer small {
+  display: block;
+  color: var(--muted);
+  margin: 5px 0 12px;
+}
+.lesson-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  align-items: center;
+  margin: 12px 0 6px;
+}
+.lesson-file-actions a,
+.lesson-file-actions button,
+.lesson-transfer button {
+  color: var(--accent);
+  font-size: 0.96em;
+  line-height: 1.7;
+  text-align: left;
+}
+.lesson-file-actions button {
+  border: 1px solid var(--border);
+  padding: 5px 12px;
+  border-radius: 5px;
+  background: var(--surface);
+}
+.lesson-file-actions button[aria-pressed="true"] {
+  border-color: var(--accent);
+  font-weight: 650;
+}
+.lesson-file pre {
+  overflow: auto;
+  max-width: 100%;
+  white-space: pre;
+}
+.lesson-file-actions a {
+  scroll-margin-block: calc(var(--topbar-height) + 80px);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .lesson-file,
+  .lesson-transfer {
+    padding: 12px;
+  }
+}
+.lesson-project > strong {
+  color: var(--text);
+  font-size: 1.04em;
+}
+.lesson-project p {
+  margin: 6px 0;
+}
+.lesson-project small {
+  color: var(--muted);
+}
+.lesson-project .lesson-file-actions button {
+  background: var(--accent);
+  color: var(--surface);
+  padding: 7px 12px;
+  border: 0;
+}
+.lesson-project details {
+  margin-top: 12px;
+}
+.lesson-project .project-optional {
+  margin-bottom: 14px;
+}
+.lesson-project .project-optional pre {
+  margin-block: 2px 8px;
+}
+.lesson-project details details {
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+.lesson-project pre {
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.65;
+  padding: 14px;
+  max-height: 55vh;
+  white-space: pre;
+}
+.reading-page.reading-returning {
+  --reading-anchor-offset: calc(var(--topbar-height) + 76px);
+}
+.reading-page:has(.question-bridge) {
+  background: var(--surface);
+}
+.bridge-back {
+  display: flex;
+  position: sticky;
+  top: calc(var(--topbar-height) + 4px);
+  z-index: 3;
+  gap: 16px;
+  align-items: center;
+  text-align: left;
+  line-height: 1.55;
+  width: 100%;
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+  padding: 10px 4px;
+  font-size: 14px;
+  margin: 12px 0 20px;
+}
+.bridge-back strong {
+  color: var(--accent);
+  flex: none;
+}
+.bridge-back span {
+  color: var(--secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reading-returning .reading-toc {
+  top: var(--reading-anchor-offset);
+  max-height: calc(100dvh - var(--reading-anchor-offset) - 16px);
+}
+.reading-returning .reading-markdown :is(h2, h3):focus {
+  outline: none;
+  color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+  padding-left: 12px;
+}
+.question-bridge,
+.lesson-apply {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  font-size: var(--reading-size, 15px);
+}
+.bridge-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.question-bridge .bridge-head h2 {
+  margin: 0;
+  font-size: 1.08em;
+}
+.question-bridge h3,
+.lesson-apply h3 {
+  margin: 14px 0 8px;
+  font-size: 1em;
+}
+.question-bridge > p,
+.lesson-apply p,
+.question-check p {
+  margin: 6px 0 12px;
+  color: var(--text);
+}
+.question-bridge summary,
+.lesson-apply summary,
+.question-bridge .bridge-head button,
+.question-bridge .bridge-reveal {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.95em;
+  font-weight: 600;
+  padding-block: 6px;
+  text-align: left;
+}
+.question-bridge small {
+  color: var(--secondary);
+}
+.review-picker {
+  margin: 8px 0 16px;
+  padding: 12px 0;
+  border-block: 1px solid var(--border);
+}
+.review-picker label {
+  display: block;
+  font-weight: 600;
+}
+.review-picker select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-weight: 500;
+  font-size: max(16px, 1em);
+  margin-top: 6px;
+  scroll-margin-top: calc(
+    var(--reading-anchor-offset, var(--topbar-height)) + 64px
+  );
+}
+.review-picker .bridge-head button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  color: var(--secondary);
+}
+.question-attempt textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  min-height: 84px;
+  font: inherit;
+  font-size: max(16px, 1em);
+  line-height: 1.7;
+  padding: 10px 12px;
+  margin: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+.question-check[open] {
+  margin: 10px 0;
+  padding: 10px 16px;
+  background: var(--subtle);
+  border-radius: 8px;
+}
+.reading-foundation-links button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reading-foundation-links button:hover {
+  border-color: var(--accent);
+}
+.question-extra,
+.lesson-apply details,
+.bridge-reveal {
+  margin-top: 8px;
+}
+.lesson-apply {
+  margin-block: 30px;
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+.lesson-apply p {
+  color: var(--secondary);
+  font-size: 0.94em;
 }

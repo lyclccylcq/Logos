@@ -66,7 +66,7 @@ test("topic chapters isolate the type of material and keep the complete tutorial
       }
     }
   }
-  assert.equal(seen.size, 99 + 580);
+  assert.equal(seen.size, 233 + 580);
   assert.deepEqual(
     collection.items.map((s) => s.file),
     [
@@ -108,16 +108,16 @@ test("a tutorials-only plan skips articles between subjects and keeps earlier sa
   const data = studyCatalog(catalog),
     input = {
       subjectIds: ["java", "jvm"],
-      count: 35,
+      count: 48,
       days: 5,
       tutorialsOnly: true,
     };
   const plan = createPlan(data, input, "2026-12-24");
-  assert.equal(plan.ids.length, 35);
-  assert.equal(plan.ids[31], "read-foundation-jvm-memory");
+  assert.equal(plan.ids.length, 48);
+  assert.equal(plan.ids[39], "read-foundation-jvm-memory");
   assert.ok(plan.ids.every((id) => id.startsWith("read-foundation-")));
-  assert.equal(createPlan(data, { ...input, count: 36 }), null);
-  assert.ok(createPlan(data, { ...input, count: 36, tutorialsOnly: false }));
+  assert.equal(createPlan(data, { ...input, count: 49 }), null);
+  assert.ok(createPlan(data, { ...input, count: 49, tutorialsOnly: false }));
   const old = {
     ids: ["read-foundation-java-collections", "read-foundation-java-generics"],
     start: plan.start,
@@ -143,7 +143,7 @@ test("the Java catalog opens a single chapter and separates source reading from 
   ui.render(catalog);
   const buttons = () =>
     Array.from(window.document.querySelectorAll(".reading-chapters button"));
-  assert.equal(window.document.querySelectorAll(".reading-lesson").length, 31);
+  assert.equal(window.document.querySelectorAll(".reading-lesson").length, 39);
   ui.click(buttons().find((b) => b.textContent === "集合框架"));
   const params = new URLSearchParams(window.location.hash.split("?")[1]);
   assert.equal(params.get("chapter"), "集合框架");
@@ -275,7 +275,7 @@ test(
         }
       }
     assert.deepEqual(counts, {
-      tutorial: 112,
+      tutorial: 233,
       handbook: 70,
       article: 254,
       extra: 22,

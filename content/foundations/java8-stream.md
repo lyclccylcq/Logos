@@ -29,6 +29,10 @@ System.out.println(result);
 
 `findFirst()` 在空流上返回空的 `Optional`。`anyMatch` 一旦能确定结果就可以提前结束，不能依赖每个元素都经过判断来完成额外的写入。
 
+## 先判断结果是否存在
+
+`Optional` 可以装一个非空结果，也能表示这次没有找到。把 `findFirst()` 的结果接上 `.orElse(0)` 可以在本课的整数例子中给出备用值。若 0 本身也可能是真实结果，需要区分两者时就先判断是否存在。
+
 ## 延伸核对
 
 参考菜鸟教程的 [Stream](https://www.runoob.com/java/java8-streams.html)。

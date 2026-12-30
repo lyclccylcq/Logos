@@ -30,6 +30,30 @@ class EditorModel(private val saved: SavedStateHandle) : ViewModel() {
 
 `select` 写入两个值。重建后先用 `selected()` 获取编号，再从存储读取最新正文。若原光标为 12、新文本长度为 8，`coerceIn` 会把位置限制到 8。无法恢复的记录要明确提示。图片和长正文适合保存标识后重新加载。
 
+## 把三种保存位置放到一次转屏里
+
+1. 启动 notes-android，输入 A 并收藏。点“模拟新旧请求”，三秒内旋转一次。观察 Logcat 里 NotesLab 的旧页面 ON_PAUSE、ON_STOP、ON_DESTROY 与新页面的 ON_CREATE、ON_START、ON_RESUME。实际顺序与是否重建还取决于配置和设备。
+2. 等四秒，A 和收藏仍在，结果为“新结果 · 忽略 1 次”。转屏更换了页面实例，原作用域的 NotesModel 仍可接收返回。它用请求编号挡住迟到的旧值。
+3. 保存 A 到本机，再把输入改成 AC，不保存，点读取。屏幕上同时有草稿 AC 和本机记录 A。读取不会偷偷覆盖正在编辑的内容。
+
+配置改变时通常由系统重建页面并重新选择资源。若在清单中声明自己处理某些变化，要在相应回调里正确更新界面。它不能代替进程死亡后的恢复。实例状态由系统在合适时机保存，不保证每次编辑都立即落盘，也不要假定回调与停止的顺序跨版本相同。
+
+## 同一个任务和一张新页面
+
+仅在独立练习模拟器上，让应用退到后台。记下 Logcat 中的进程号，等页面停止，在只连接这一台模拟器的环境按 `adb shell am kill learn.notes.practice` 结束可回收的练习进程。从最近任务选回原卡片，确认进程号真的变化，避免把普通切换当作重建。不要用强制停止、划走任务或“不要保留活动”代替这一步。
+
+这套工程在 API 36 模拟器实测中，回到原任务后，SavedStateHandle 中的短文和 rememberSaveable 中的收藏仍在。仅在 ViewModel 里的请求结果变回“还没请求”。点读取仍能看到数据库里的 A。若另建一张新页面，输入框可以是空的，按返回才看到下面的草稿。先查任务和实例，再判断数据是否真的丢失。
+
+[状态保存的适用范围](https://developer.android.com/topic/libraries/architecture/saving-states) · [adb 的应用管理命令](https://developer.android.com/tools/adb)
+
+## 什么时候能拿到旧状态
+
+用 Bundle 保存少量可重建信息时，系统需要保存状态的过程中会调用 onSaveInstanceState。适用 API 28 及以上目标行为时，它发生在 onStop 后，较早目标行为在停止前，和 onPause 的顺序没有固定保证。显式结束页面时不能依赖这次保存。不要在该回调里才做重要数据的唯一写入。
+
+有状态可恢复时，onCreate 的参数可读取它，onRestoreInstanceState 也可以在 onStart 之后处理。给视图稳定 ID，决定谁负责恢复，避免刚取回旧值就被默认值覆盖。SavedStateHandle 随系统保存对应状态，不能把已经停到后台后更晚的每次修改都视为已保存。
+
+[Activity 保存和恢复](https://developer.android.com/reference/android/app/Activity#onSaveInstanceState(android.os.Bundle))
+
 ## 延伸核对
 
 - [保存界面状态](https://developer.android.com/topic/libraries/architecture/saving-states)

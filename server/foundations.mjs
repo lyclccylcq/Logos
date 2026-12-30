@@ -1,11 +1,47 @@
 import { readingChapter } from "../content/reading-library/chapters.mjs";
 import { withRevision } from "../content/reading-library/revisions.mjs";
 import { lessonExamples } from "../content/foundations/examples.mjs";
+import { transferTasks } from "../content/foundations/transfer.mjs";
+import { javaPrograms } from "./lesson-practice.mjs";
 import { isSupplement, readingTrack } from "../shared/reading-tracks.mjs";
 import { subjectPath } from "../shared/study.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { foundationPlan } from "../content/foundations/index.mjs";
+import { teachingSubjects } from "../content/foundations/subjects.mjs";
+import { projects } from "../content/foundations/projects/index.mjs";
+
+const projectsByLesson = new Map();
+for (const {
+  lessons,
+  files,
+  commands = {},
+  optionalScripts = {},
+  ...description
+} of projects) {
+  const project = {
+    ...description,
+    files: files.map((path) => ({
+      path,
+      text: readFileSync(
+        new URL(
+          "../content/foundations/projects/" + description.name + "/" + path,
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    })),
+  };
+  for (const file of lessons) {
+    if (projectsByLesson.has(file))
+      throw new Error("Duplicate lesson project: " + file);
+    projectsByLesson.set(file, {
+      ...project,
+      command: commands[file] || project.command,
+      optionalScripts: optionalScripts[file],
+    });
+  }
+}
 
 const documents = new Map(
   foundationPlan.map((item) => {
@@ -34,6 +70,9 @@ const documents = new Map(
         ...meta,
         markdown,
         example: lessonExamples[item.file],
+        transfer: transferTasks[item.file],
+        programs: javaPrograms(item.file, markdown),
+        project: projectsByLesson.get(item.file),
         source: {
           id: item.id,
           kind: "foundation",
@@ -49,7 +88,7 @@ const documents = new Map(
 );
 
 export const foundationMetadata = [...documents.values()].map(
-  ({ markdown, source, example, ...meta }) => meta,
+  ({ markdown, source, example, transfer, programs, project, ...meta }) => meta,
 );
 export const foundationDocument = (id) => documents.get(id) || null;
 
@@ -70,14 +109,10 @@ export function curriculumWithFoundations(catalog, available) {
   const readable = available
     ? sections.filter((item) => available.has(item.sourceId))
     : sections;
-  // Some subjects are introduced by an optional handbook or a contribution.
-  // Do not expose a course without its subject in search, export or the plan.
-  const subjects = new Set(catalog.subjects.map((subject) => subject.id));
-  const active = foundationMetadata.filter((item) =>
-    subjects.has(item.subjectId),
-  );
+  const subjects = teachingSubjects(catalog.subjects);
+  const active = foundationMetadata;
   const links = new Map();
-  for (const subject of catalog.subjects) {
+  for (const subject of subjects) {
     for (const bank of [false, true]) {
       const path = subjectPath(subject, active, readable, bank);
       path.forEach((item, index) =>
@@ -91,6 +126,7 @@ export function curriculumWithFoundations(catalog, available) {
   }
   return {
     ...catalog,
+    subjects,
     sections: sections.map((item) => ({ ...item, ...links.get(item.id) })),
     foundations: active.map((item, index) => ({
       ...item,

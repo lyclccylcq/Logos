@@ -10,6 +10,7 @@ import { inFlight } from "../server/in-flight.mjs";
 import { DIMENSIONS } from "../shared/learning.mjs";
 import { readEvents } from "../shared/event-stream.mjs";
 import { startTestServer } from "./helpers/server.mjs";
+import { planPreview } from "../shared/plan-preview.mjs";
 
 async function fixture(t, env) {
   const directory = await mkdtemp(join(tmpdir(), "logos-learning-api-"));
@@ -83,6 +84,59 @@ test("request validation and stale actions leave the saved workspace unchanged",
   assert.equal((await api("practice")).status, 405);
   assert.equal((await api("library/section/missing", {})).status, 405);
   assert.deepEqual(await (await api("workspace")).json(), before);
+});
+
+test("a path preview is rechecked against the current account before saving, including stale progress and individual waivers", async (t) => {
+  const api = await fixture(t);
+  const read = async () => (await api("study")).json();
+  const save = (value, version = 0) =>
+    api("action", { type: "study-plan", version, value });
+  const initial = await read();
+  assert.equal(initial.planningVersion, 2);
+  const input = { program: "backend", count: 4, days: 1 };
+  const previewIds = planPreview(initial.lessons, input)
+    .pool.slice(0, 4)
+    .map((l) => l.id);
+  for (const changed of [undefined, [], previewIds.toReversed()]) {
+    const res = await save({ ...input, previewIds: changed });
+    assert.equal(res.status, 409);
+    assert.match((await res.json()).message, /预览/);
+  }
+  assert.equal(
+    (await api("library/progress", { id: previewIds[0], completed: true }))
+      .status,
+    200,
+  );
+  assert.equal((await save({ ...input, previewIds })).status, 409);
+  const after = await read();
+  assert.equal(after.version, initial.version);
+  assert.deepEqual(after.plan, initial.plan);
+  const request = {
+    program: "custom",
+    subjectIds: ["spring"],
+    tutorialsOnly: true,
+    order: "focus",
+    days: 2,
+    count: 4,
+    knownIds: ["read-foundation-os-files"],
+  };
+  const fresh = planPreview(after.lessons, request)
+    .pool.slice(0, 4)
+    .map((l) => l.id);
+  const response = await save({ ...request, previewIds: fresh });
+  assert.equal(response.status, 200);
+  const plan = (await response.json()).studyPlan;
+  assert.deepEqual(plan.ids, fresh);
+  assert.deepEqual(plan.knownIds, request.knownIds);
+  assert.equal(plan.previewIds, undefined);
+  assert.equal((await save(null)).status, 409);
+  const saved = await read();
+  assert.deepEqual(saved.plan, plan);
+  assert.equal(
+    saved.lessons.find((l) => l.id === request.knownIds[0]).completedOn,
+    null,
+  );
+  assert.ok(saved.lessons.find((l) => l.id === previewIds[0]).completedOn);
 });
 
 test("finishing today's goal stops the daily queue while explicit early study continues", async (t) => {

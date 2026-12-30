@@ -15,8 +15,8 @@ test("all curated lessons, concepts, source topics, handbook sections and cards 
   const { errors, summary } = auditTeaching();
   assert.deepEqual(errors, []);
   assert.deepEqual(summary, {
-    lessons: 112,
-    terms: 361,
+    lessons: 233,
+    terms: 812,
     articleTopics: 104,
     article: 254,
     extra: 22,

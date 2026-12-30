@@ -3,7 +3,9 @@ import { api } from "../api.js";
 import { navigate, useWorkspace } from "../context.jsx";
 import { Button, ErrorNotice, Icon } from "../ui.jsx";
 import { planStatus, studyDay } from "../../shared/study.mjs";
-import StudyPlan, { learn, LessonList } from "./StudyPlan.jsx";
+import StudyPlan, { learn, LessonList, CurrentGoal } from "./StudyPlan.jsx";
+import { findPath, orientationId } from "../../shared/learning-paths.mjs";
+import { PathChooser } from "./PathPlanner.jsx";
 import Landscape from "./Landscape.jsx";
 import StudyLog from "./StudyLog.jsx";
 import { calendarDate } from "./calendarDate.js";
@@ -14,7 +16,7 @@ function Today({ data, status, remaining }) {
   const finished = status && !status.unread.length;
   const rest = status && !finished && !status.queue.length;
   const todayRead = data.lessons.filter(
-    (l) => l.completedOn === data.today,
+    (l) => !l.pending && l.completedOn === data.today,
   ).length;
   const label = finished
     ? "本期已读完"
@@ -73,7 +75,12 @@ function Today({ data, status, remaining }) {
                 : progress
                   ? "下一节"
                   : "从这里开始"}{" "}
-              · {subject?.title} · {next.foundation ? "基础课" : "原文章节"}
+              ·{" "}
+              {next.id === orientationId
+                ? "新手入门 · 学习方法"
+                : subject?.title +
+                  " · " +
+                  (next.foundation ? "基础课" : "原文章节")}
             </small>
             <h2>{next.title}</h2>
           </>
@@ -114,7 +121,7 @@ function Summary({ data, done, status }) {
   const answers =
     stats.answers ??
     state.attempts.filter((a) => a.source !== "example").length;
-  const total = data.lessons.length;
+  const total = data.lessons.filter((l) => !l.pending).length;
   return (
     <section className="panel study-summary">
       <div className="study-row">
@@ -131,6 +138,11 @@ function Summary({ data, done, status }) {
         </span>
       </div>
       <progress aria-label="课程已读" value={done} max={total || 1} />
+      {total < data.lessons.length && (
+        <small>
+          另有 {data.lessons.length - total} 节待补原文，未计入课程进度。
+        </small>
+      )}
       {status && (
         <>
           <div className="study-row">
@@ -168,7 +180,9 @@ function Subjects({ data }) {
   const [expanded, setExpanded] = useState(false);
   const items = data.subjects
     .map((s) => {
-      const lessons = data.lessons.filter((l) => l.subjectId === s.id);
+      const lessons = data.lessons.filter(
+        (l) => l.subjectId === s.id && !l.pending,
+      );
       return {
         ...s,
         total: lessons.length,
@@ -208,7 +222,7 @@ function Subjects({ data }) {
     </section>
   );
 }
-export default function StudyHome({ planning }) {
+export default function StudyHome({ planning, initialPath, initialSubject }) {
   const [data, setData] = useState(null),
     [error, setError] = useState("");
   const [reload, retry] = useState(0);
@@ -248,7 +262,12 @@ export default function StudyHome({ planning }) {
   const status =
     data && planStatus(data.lessons, data.plan, data.today, data.questions);
   const active = status?.total ? status : null;
-  const remaining = data?.lessons.filter((l) => !l.completedOn);
+  const remaining = data?.lessons.filter((l) => !l.completedOn && !l.pending);
+  if (!status?.unread.length) {
+    const intro = remaining?.findIndex((l) => l.id === orientationId);
+    if (intro > 0) remaining.unshift(...remaining.splice(intro, 1));
+  }
+  const route = findPath(data?.plan?.program);
   const list = status?.queue.length
     ? status.queue
     : status?.unread.length
@@ -266,10 +285,13 @@ export default function StudyHome({ planning }) {
       {data &&
         (planning ? (
           <StudyPlan
-            key={data.version}
+            key={[data.version, initialPath, initialSubject].join("/")}
+            initialPath={initialPath}
+            initialSubject={initialSubject}
             data={data}
             status={status}
             onChange={(state) => {
+              if (initialPath || initialSubject) navigate("plan");
               sequence.current++;
               setData({
                 ...data,
@@ -297,10 +319,34 @@ export default function StudyHome({ planning }) {
               <Today data={data} status={active} remaining={remaining} />
               <Summary
                 data={data}
-                done={data.lessons.length - remaining.length}
+                done={
+                  data.lessons.filter((l) => !l.pending && l.completedOn).length
+                }
                 status={active}
               />
             </div>
+            {data.planningVersion === 2 &&
+              !status?.unread.length &&
+              remaining.length > 0 && (
+                <section className="panel study-block direction-picker">
+                  <div className="study-row">
+                    <h2>按目标选方向</h2>
+                    <button
+                      className="study-link"
+                      onClick={() => navigate("library/" + orientationId)}
+                    >
+                      先看学习方法 ↗
+                    </button>
+                  </div>
+                  <PathChooser
+                    lessons={data.lessons}
+                    choose={(id) => navigate("plan?path=" + id)}
+                  />
+                </section>
+              )}
+            {route && status?.unread.length > 0 && (
+              <CurrentGoal route={route} next={status.unread[0]} />
+            )}
             <StudyLog data={data} key={data.today} />
             <div className={list.length ? "study-columns" : ""}>
               <LessonList

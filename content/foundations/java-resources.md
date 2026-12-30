@@ -4,6 +4,12 @@
 
 文件保存字节。I/O 指输入和输出，输入流从文件读取，输出流向文件写入。读写文本要指定字符编码，读写图片等二进制数据则直接使用字节流。`BufferedReader` 先缓冲一批字符，再按需取出，适合逐行读取。
 
+## 准备两份输入
+
+在练习目录保存 UTF-8 文本 `notes.txt`，第一行写“第一行”，第二行写“第二行”。在同一目录启动程序。第二次把文件改成第一行为空，第二行写字，再观察输出。`java.io` 中的类型负责流，`java.nio.file` 中的类型帮助找到文件。完整文件的 main 声明允许把练习中的异常交给调用者报告。
+
+InputStream 和 OutputStream 是字节流的抽象基类，适合图片等原始数据。Reader 与 Writer 是字符流的抽象基类。InputStreamReader 把字节解码为字符，OutputStreamWriter 反向编码，都是两套体系之间的转换器。
+
 ## 打开文件
 
 用 `Path path = Paths.get("notes.txt");` 构造相对路径，它从程序的工作目录开始解析。读取失败可能抛出 `IOException`，需要捕获或声明。
