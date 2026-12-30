@@ -243,7 +243,12 @@ test(
           seen.add(doc.id);
           const type = readingArea(item);
           counts[type] = (counts[type] || 0) + 1;
-          if (type === "article" || type === "extra") {
+          if (doc.pending) {
+            assert.equal(doc.id, "read-j-redis-core-1022");
+            assert.match(doc.markdown, /todo/i);
+            assert.equal(doc.introduction, undefined);
+            assert.match(doc.notes[0].kind, /原文待补/);
+          } else if (type === "article" || type === "extra") {
             assert.ok(
               doc.introduction?.definition && doc.introduction?.usage,
               item.id,

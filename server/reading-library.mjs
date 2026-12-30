@@ -153,7 +153,7 @@ export function readingStore(database, { personal = () => database } = {}) {
             source: sources.get(meta.sourceId),
             example: handbookExample(meta, sources.get(meta.sourceId)),
             guide: handbookGuide(meta),
-            introduction: articleGuide(meta),
+            introduction: meta.pending ? undefined : articleGuide(meta),
           }
         : null;
     },
@@ -195,11 +195,19 @@ export function readingStore(database, { personal = () => database } = {}) {
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
               section.chapter?.toLowerCase().includes(normalized) ||
-              matchesGuide(handbookGuide(section) || articleGuide(section)) ||
+              (!section.pending &&
+                matchesGuide(
+                  handbookGuide(section) || articleGuide(section),
+                )) ||
+              section.originalTitle?.toLowerCase().includes(normalized) ||
               section.notes?.some((note) =>
-                [note.text, note.code].some((value) =>
-                  value?.toLowerCase().includes(normalized),
-                ),
+                [
+                  note.kind,
+                  note.text,
+                  note.check,
+                  note.code,
+                  ...(note.matrix?.flat() || []),
+                ].some((value) => value?.toLowerCase().includes(normalized)),
               ) ||
               section.title.toLowerCase().includes(normalized)),
         )

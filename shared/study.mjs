@@ -84,11 +84,13 @@ export function studyCatalog(catalog) {
           readingMinutes,
           summary,
           characters,
+          pending,
         }) => ({
           id,
           title,
           subjectId,
           foundation: kind === "foundation",
+          ...(pending && { pending }),
           ...(!bank && {
             chapter,
             minutes:
@@ -112,6 +114,7 @@ export function candidates(lessons, subjectIds, tutorialsOnly = false) {
   const selected = new Set(subjectIds);
   return lessons.filter(
     (l) =>
+      !l.pending &&
       !l.completedOn &&
       selected.has(l.subjectId) &&
       (!tutorialsOnly || l.foundation),

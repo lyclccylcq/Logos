@@ -1,4 +1,5 @@
 import { readingChapter } from "../content/reading-library/chapters.mjs";
+import { withRevision } from "../content/reading-library/revisions.mjs";
 import { lessonExamples } from "../content/foundations/examples.mjs";
 import { isSupplement, readingTrack } from "../shared/reading-tracks.mjs";
 import { subjectPath } from "../shared/study.mjs";
@@ -57,7 +58,7 @@ export function curriculumWithFoundations(catalog, available) {
   const sections = catalog.sections.map((item) => {
     const track = readingTrack(item, sources.get(item.sourceId));
     return {
-      ...item,
+      ...withRevision(item),
       track,
       chapter: isSupplement(item)
         ? "延伸阅读"

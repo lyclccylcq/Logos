@@ -30,9 +30,10 @@ export function imageUrl(src, source = {}) {
 }
 // Presentation conversion only: stored source Markdown remains byte-for-byte intact.
 const sourceParser = unified().use(remarkParse).use(remarkMath);
+const plainParser = unified().use(remarkParse);
 export { sectionMarkdown } from "./section-markdown.mjs";
 const literalTypes = new Set(["code", "inlineCode", "math", "inlineMath"]);
-function outsideLiterals(markdown, transform) {
+function outsideLiterals(markdown, transform, parser = sourceParser) {
   const ranges = [];
   function collect(node) {
     if (literalTypes.has(node.type)) {
@@ -41,7 +42,7 @@ function outsideLiterals(markdown, transform) {
     }
     for (const child of node.children || []) collect(child);
   }
-  collect(sourceParser.parse(markdown));
+  collect(parser.parse(markdown));
   let cursor = 0,
     output = "";
   for (const [start, end] of ranges.sort((a, b) => a[0] - b[0])) {
@@ -91,7 +92,25 @@ function journeyMarkdown(text) {
     });
 }
 
+// remark-math treats text on the opening line as metadata. Put the
+// delimiters of standalone displays on their own lines *before* parsing
+// math. Leave existing blocks, embedded expressions and code alone.
+function displayMath(markdown) {
+  if (!markdown.includes("$$")) return markdown;
+  return outsideLiterals(
+    markdown,
+    (text) =>
+      text.replace(
+        /^\$\$(?!\$)([^$\r\n]+(?:\r?\n[^$\r\n]+)*)\$\$[ \t]*$/gm,
+        (whole, formula) =>
+          formula.trim() ? "$$\n" + formula + "\n$$" : whole,
+      ),
+    plainParser,
+  );
+}
+
 export function readingMarkdown(markdown, source) {
+  markdown = displayMath(markdown);
   const normalized = outsideLiterals(markdown, (text) => {
     if (source?.repository === "android/nowinandroid")
       text = journeyMarkdown(text);

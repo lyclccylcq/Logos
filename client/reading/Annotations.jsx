@@ -11,6 +11,37 @@ export function Annotations({ notes }) {
           <details key={index} open>
             <summary>{note.kind}</summary>
             <p>{note.text}</p>
+            {note.matrix && (
+              <div className="reading-table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      {note.matrix[0].map((cell) => (
+                        <th key={cell} scope="col">
+                          {cell}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {note.matrix.slice(1).map(([label, ...cells]) => (
+                      <tr key={label}>
+                        <th scope="row">{label}</th>
+                        {cells.map((cell, i) => (
+                          <td key={i}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {note.check && (
+              <p>
+                <strong>自己核对　</strong>
+                {note.check}
+              </p>
+            )}
             {note.sources?.length > 0 && (
               <div className="reading-verification-links">
                 {note.sources.map((link) => (
@@ -27,7 +58,7 @@ export function Annotations({ notes }) {
             )}
             {note.code && (
               <details className="reading-corrected-code">
-                <summary>查看补充的修正示例（保留原代码）</summary>
+                <summary>展开补充示例</summary>
                 <pre>
                   <code>{note.code}</code>
                 </pre>
@@ -35,6 +66,11 @@ export function Annotations({ notes }) {
             )}
           </details>
         ))}
+        {notes.some((note) => note.check) && (
+          <p className="reading-source-divider">
+            以下保留来源原文，遇到冲突请以上述校正为准。
+          </p>
+        )}
       </aside>
     )
   );
