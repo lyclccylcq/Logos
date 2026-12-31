@@ -89,7 +89,7 @@ export function JavaUpCatalog({ rows, read, area, chapter, bank }) {
             <span>
               {bank
                 ? "按作者原文保留题组，可在文中按问题跳转。"
-                : "按作者目录阅读原文。遇到陌生术语，可以先看文首的关联概念。"}
+                : "按作者目录学习。每篇先看概念，再读八股原文，最后对照面经真题。"}
             </span>{" "}
             <button
               className="text-button"

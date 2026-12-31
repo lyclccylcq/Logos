@@ -6,12 +6,14 @@ import { indexWorkspace, searchWorkspace } from "../../shared/learning.mjs";
 import { Icon, Empty, ErrorNotice, Modal, Stage } from "../ui.jsx";
 import { useReadingSearch } from "../reading/useReadingSearch.js";
 
-export default function Search({ state, stats, admin, onClose }) {
+export default function Search({ state, stats, admin, primary, onClose }) {
   const index = stats?.index || indexWorkspace(state);
   const [query, setQuery] = useState("");
   const { results, searching, error } = useReadingSearch(query, undefined, 200);
   const reading = results || [];
-  const found = searchWorkspace(state, query);
+  const found = primary
+    ? { points: [], questions: [] }
+    : searchWorkspace(state, query);
   function open(path) {
     onClose();
     navigate(path);
@@ -63,9 +65,15 @@ export default function Search({ state, stats, admin, onClose }) {
             </Fragment>
           );
         })}
-        <div className="search-group-label">
-          {query ? "知识点" : "浏览知识点"}
-        </div>
+        {primary ? (
+          <div className="search-group-label">
+            搜索 JavaUp 原文与面经真题。旧资料请到归档内查找。
+          </div>
+        ) : (
+          <div className="search-group-label">
+            {query ? "知识点" : "浏览知识点"}
+          </div>
+        )}
         {found.points.slice(0, 6).map((point) => (
           <button
             key={point.id}
@@ -103,7 +111,8 @@ export default function Search({ state, stats, admin, onClose }) {
             ))}
           </>
         )}
-        {!searching &&
+        {(!primary || query.trim()) &&
+          !searching &&
           !error &&
           !found.points.length &&
           !found.questions.length &&

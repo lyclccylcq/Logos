@@ -113,7 +113,9 @@ export function QuestionBridge({
         <p>{exercise.check}</p>
         <small>对照自己的理由与边界条件。试答不改变已读或掌握状态。</small>
       </details>
-      <h3>回到课文找依据</h3>
+      {primary.length > 0 && (
+        <h3>{bridge.articles ? "关联 JavaUp 原文" : "回到课文找依据"}</h3>
+      )}
       <div className="reading-foundation-links">
         {primary.map((course) => (
           <button
@@ -132,8 +134,10 @@ export function QuestionBridge({
               )
             }
           >
-            <span>{course.title}</span>
-            {course.heading} ↗
+            <span>
+              {course.kind === "javaup" ? course.chapter : course.title}
+            </span>
+            {course.kind === "javaup" ? course.title : course.heading} ↗
           </button>
         ))}
       </div>

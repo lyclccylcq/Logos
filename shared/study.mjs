@@ -77,6 +77,42 @@ export function studyCatalog(catalog) {
   const sections = catalog.sections.filter(
     (s) => !s.sample && available.has(s.sourceId),
   );
+  if (catalog.javaUpPrimary) {
+    const primary = sections
+      .filter((r) => r.shelf === "main")
+      .sort((a, b) => a.upOrder - b.upOrder);
+    const lessons = primary
+      .filter((r) => !isQuestion(r))
+      .map((r) => ({
+        id: r.id,
+        title: r.title,
+        subjectId: "javaup-" + r.module,
+        moduleTitle: r.moduleTitle,
+        chapter: r.chapter,
+        javaUp: true,
+        foundation: false,
+        minutes: Math.max(1, Math.ceil(r.characters / 250)),
+        completedOn: read.get(r.id) || null,
+      }));
+    const subjects = new Map(lessons.map((l) => [l.subjectId, l.moduleTitle]));
+    return {
+      planningVersion: 2,
+      javaUpPrimary: true,
+      subjects: [...subjects].map(([id, title]) => ({ id, title })),
+      lessons,
+      questions: sections
+        .filter(
+          (r) =>
+            (r.shelf === "main" || r.shelf === "interview") && isQuestion(r),
+        )
+        .map((r) => ({
+          id: r.id,
+          title: r.title,
+          subjectId: r.module ? "javaup-" + r.module : r.subjectId,
+          completedOn: read.get(r.id) || null,
+        })),
+    };
+  }
   const ordered = (bank) =>
     catalog.subjects
       .flatMap((subject) =>
@@ -147,7 +183,8 @@ export function createPlan(catalog, input, today = studyDay()) {
   )
     return null;
   const tutorialsOnly =
-    (draft && program !== "custom") || input.tutorialsOnly === true;
+    (!catalog.javaUpPrimary && draft && program !== "custom") ||
+    input.tutorialsOnly === true;
   const eligible =
     draft?.pool || candidates(catalog.lessons, subjectIds, tutorialsOnly);
   if (

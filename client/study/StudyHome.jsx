@@ -204,7 +204,13 @@ function Subjects({ data }) {
         <button
           key={s.id}
           className="study-category"
-          onClick={() => navigate("library?subject=" + s.id)}
+          onClick={() =>
+            navigate(
+              data.javaUpPrimary
+                ? "library?view=javaup&area=" + s.id.slice(7)
+                : "library?subject=" + s.id,
+            )
+          }
         >
           <span>{s.title}</span>
           <progress aria-label={s.title} max={s.total} value={s.done} />
@@ -267,7 +273,7 @@ export default function StudyHome({ planning, initialPath, initialSubject }) {
     const intro = remaining?.findIndex((l) => l.id === orientationId);
     if (intro > 0) remaining.unshift(...remaining.splice(intro, 1));
   }
-  const route = findPath(data?.plan?.program);
+  const route = findPath(data?.plan?.program, data?.lessons);
   const list = status?.queue.length
     ? status.queue
     : status?.unread.length
@@ -309,9 +315,11 @@ export default function StudyHome({ planning, initialPath, initialSubject }) {
             </div>
             {status?.total === 0 && (
               <a className="study-link-bank" href="#/plan">
-                {status.moved
-                  ? "原计划里的面试问答已移至题库。"
-                  : "本期暂无可读课程。"}
+                {data.javaUpPrimary && status.missing
+                  ? "原计划的旧资料已移出主线，历史记录仍可查看。"
+                  : status.moved
+                    ? "原计划里的面试问答已移至题库。"
+                    : "本期暂无可读课程。"}
                 重新安排课程 ↗
               </a>
             )}
@@ -333,9 +341,16 @@ export default function StudyHome({ planning, initialPath, initialSubject }) {
                     <h2>按目标选方向</h2>
                     <button
                       className="study-link"
-                      onClick={() => navigate("library/" + orientationId)}
+                      onClick={() =>
+                        navigate(
+                          data.javaUpPrimary
+                            ? "library"
+                            : "library/" + orientationId,
+                        )
+                      }
                     >
-                      先看学习方法 ↗
+                      {data.javaUpPrimary ? "查看 JavaUp 目录" : "先看学习方法"}{" "}
+                      ↗
                     </button>
                   </div>
                   <PathChooser

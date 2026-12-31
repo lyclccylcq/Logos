@@ -133,7 +133,7 @@ export default function StudyPlan({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const finished = status && !status.unread.length;
-  const route = findPath(data.plan?.program);
+  const route = findPath(data.plan?.program, data.lessons);
   const planned = new Set(data.plan?.ids);
   const assigned = data.lessons.filter((l) => planned.has(l.id));
   async function save(value) {
@@ -196,7 +196,9 @@ export default function StudyPlan({
                         " 天"}
               </h2>
               <span>
-                {data.plan.tutorialsOnly && "基础教程 · "}
+                {!data.javaUpPrimary &&
+                  data.plan.tutorialsOnly &&
+                  "基础教程 · "}
                 {data.plan.start} 至 {status.end}
               </span>
             </div>
@@ -242,7 +244,18 @@ export default function StudyPlan({
             )}
             {status.missing > 0 && (
               <p>
-                其中 {status.missing} 节暂时无法阅读，已从当前统计和安排中跳过。
+                {data.javaUpPrimary ? (
+                  <>
+                    原计划有 {status.missing} 节已移出主线。可在
+                    <a href="#/library?view=supplement">补充阅读</a>和
+                    <a href="#/library?view=archive">旧资料归档</a>查阅。
+                  </>
+                ) : (
+                  <>
+                    其中 {status.missing}{" "}
+                    节暂时无法阅读，已从当前统计和安排中跳过。
+                  </>
+                )}
               </p>
             )}
             {!finished && (

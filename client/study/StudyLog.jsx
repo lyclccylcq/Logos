@@ -23,8 +23,12 @@ export default function StudyLog({ data }) {
   const chosen = days[selected ?? days.length - 1];
   const visible = days[hover] || chosen;
   const questionIds = new Set(data.questions?.map((item) => item.id));
+  for (const row of data.history || [])
+    if (row.track === "bank") questionIds.add(row.id);
   const index = new Map(
-    [...data.lessons, ...(data.questions || [])].map((l) => [l.id, l]),
+    [...data.lessons, ...(data.questions || []), ...(data.history || [])].map(
+      (l) => [l.id, l],
+    ),
   );
   useEffect(() => {
     const container = scroller.current;
