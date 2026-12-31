@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { existsSync } from "node:fs";
 import { questionBridges } from "../content/reading-library/bridges/index.mjs";
+import { workedExamples } from "../content/reading-library/worked/index.mjs";
+import { workedParts } from "../content/reading-library/worked/parts.mjs";
 import { reviewPractice } from "../content/reading-library/review-practice.mjs";
 import {
   concepts,
   questions,
 } from "../content/reading-library/handbooks/plan.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
+import { readingStops } from "../content/foundations/reading-stops.mjs";
 import { handbookTransfer } from "../content/foundations/handbook-transfer.mjs";
 import { practicalBridges } from "../server/practical-interviews.mjs";
 import { articlePractice } from "../content/foundations/article-practice/index.mjs";
@@ -76,6 +79,55 @@ function transfer(doc, anchors) {
   assert.equal(anchors.filter((h) => h === t[3]).length, 1, doc.id);
   assert.notEqual(doc.example?.[0], t[0], doc.id);
 }
+
+test("long foundation lessons have ordered reading stops without changing the lesson or answer catalog", (t) => {
+  const store = fixture(t);
+  const remaining = new Set(Object.keys(readingStops));
+  const questions = new Set();
+  for (const { id, file, readingMinutes } of foundationMetadata) {
+    const { stops, source, transfer, example } = store.section(id);
+    if (readingMinutes >= 8) assert.ok(stops, file);
+    if (!stops) continue;
+    assert.ok(remaining.delete(file), file);
+    const h2 = markdownHeadings(sectionMarkdown(foundationDocument(id)), source)
+      .filter((h) => h.level === 2)
+      .map((h) => h.text);
+    assert.equal(h2.at(-1), "延伸核对", file);
+    assert.equal(stops[0][0], h2[0], file);
+    assert.ok(stops.length >= 2 && stops.length <= 4, file);
+    let previous = -1;
+    for (const [heading, goal, question, answer] of stops) {
+      exact(id, heading);
+      const index = h2.indexOf(heading);
+      assert.ok(index > previous, file);
+      previous = index;
+      assert.ok(
+        goal.trim().length >= 3 && goal.length <= 16,
+        file + " " + goal,
+      );
+      assert.match(question, /？$/, question);
+      assert.ok(!questions.has(question), question);
+      assert.notEqual(question, example?.[0]);
+      assert.notEqual(question, transfer[0]);
+      questions.add(question);
+      assert.ok(answer.trim().length >= 6, file);
+    }
+  }
+  assert.equal(remaining.size, 0);
+  const doc = store.section("read-foundation-kafka-log");
+  for (const value of doc.stops.at(-1).slice(1)) {
+    assert.ok(
+      store
+        .search(value, doc.subjectId, "lesson")
+        .some((row) => row.id === doc.id),
+    );
+    assert.ok(
+      !store
+        .search(value, doc.subjectId, "bank")
+        .some((row) => row.id === doc.id),
+    );
+  }
+});
 
 test("all active lessons have a distinct changed-condition task, answer, pitfall and exact place to revisit", () => {
   const prompts = new Set();
@@ -165,6 +217,41 @@ test("all pinned questions and review prompts have distinct exercises with one o
   assert.equal(prompts.size, 652 + 97 + 40);
 });
 
+test("worked examples explain the original questions separately from the 749 practice variants", () => {
+  const seen = new Set();
+  function verify(key, worked, entry) {
+    assert.equal(worked?.length, 2, key);
+    const [situation, explanation] = worked;
+    assert.ok(
+      situation.trim().length >= 12 && explanation.trim().length >= 14,
+      key,
+    );
+    assert.notEqual(situation, entry[2], key);
+    assert.notEqual(explanation, entry[3], key);
+    const both = worked.join("\n");
+    assert.ok(!seen.has(both), key);
+    seen.add(both);
+  }
+  assert.deepEqual(
+    new Set(workedExamples.keys()),
+    new Set(questionBridges.map(([id]) => id)),
+  );
+  assert.deepEqual(
+    new Set(Object.keys(workedParts)),
+    new Set(Object.keys(reviewPractice)),
+  );
+  for (const row of questionBridges) {
+    const [id] = row;
+    verify(id, workedExamples.get(id), row);
+    if (!reviewPractice[id]) continue;
+    assert.equal(workedParts[id].length, reviewPractice[id].length, id);
+    for (const [index, part] of reviewPractice[id].entries()) {
+      verify(id + "/" + index, workedParts[id][index], part);
+    }
+  }
+  assert.equal(seen.size, 652 + 97);
+});
+
 function verifyLinks(store, c) {
   const { lessons, questions } = studyCatalog(c);
   const active = new Set(lessons.filter((l) => !l.pending).map((l) => l.id));
@@ -175,6 +262,16 @@ function verifyLinks(store, c) {
   for (const id of bank) {
     const b = byId.get(id).bridge;
     assert.ok(b?.primary.length, id);
+    if (id.startsWith("read-practical-")) {
+      assert.equal(b.worked, undefined);
+    } else {
+      assert.deepEqual(b.worked, workedExamples.get(id), id);
+      assert.ok(
+        b.worked && !byId.get(id).markdown.includes(b.worked.join("\n")),
+        id,
+      );
+    }
+    assert.equal(b.parts?.length, workedParts[id]?.length, id);
     for (const target of [...b.primary.map((p) => p.id), ...b.extra]) {
       assert.ok(active.has(target), id + " -> " + target);
       assert.ok(
@@ -183,6 +280,7 @@ function verifyLinks(store, c) {
       );
     }
     for (const [i, part] of (b.parts || []).entries()) {
+      assert.deepEqual(part.worked, workedParts[id][i], id + "/" + i);
       for (const p of part.primary) {
         assert.ok(
           byId
@@ -227,6 +325,10 @@ test("public readers cannot discover unavailable exercises via a reverse link, c
   const absent = questionBridges.find(([id]) => id.startsWith("read-hb-"));
   assert.equal(store.section(absent[0]), null);
   assert.equal(store.search(absent[2], null, "bank").length, 0);
+  assert.equal(
+    store.search(workedExamples.get(absent[0])[1], null, "bank").length,
+    0,
+  );
   const missing = articlePractice.filter(([id]) => !store.section(id));
   assert.ok(missing.length);
   const [id, file, , prompt] = missing.find((row) => row[3]);
@@ -237,6 +339,7 @@ test("public readers cannot discover unavailable exercises via a reverse link, c
     for (const key of [
       "bridge",
       "transfer",
+      "stops",
       "checkpoint",
       "project",
       "programs",
@@ -249,7 +352,22 @@ test("public readers cannot discover unavailable exercises via a reverse link, c
       assert.equal(row[key], undefined, row.id);
   }
   const question = [...bank].find((id) => reviewPractice[id]);
-  const ex = store.section(question).bridge.parts[0];
+  const d = store.section(question);
+  const ex = d.bridge.parts[0];
+  const archived = store
+    .document(d.sourceId)
+    .sections.find((s) => s.id === question);
+  assert.equal(archived.bridge, undefined);
+  assert.equal(archived.markdown, d.markdown);
+  for (const text of [...d.bridge.worked, ...ex.worked]) {
+    assert.ok(
+      store.search(text, "review", "bank").some((s) => s.id === question),
+    );
+    assert.ok(
+      !store.search(text, "review", "lesson").some((s) => s.id === question),
+    );
+    assert.ok(!d.markdown.includes(text));
+  }
   assert.ok(
     store.search(ex.prompt, null, "bank").some((s) => s.id === question),
   );
@@ -273,6 +391,16 @@ test(
     const c = store.catalog();
     const { bank, byId } = verifyLinks(store, c);
     assert.equal(bank.size, 652 + 40);
+    for (const id of bank) {
+      const d = byId.get(id);
+      if (!id.startsWith("read-hb-")) continue;
+      assert.ok(
+        store
+          .search(d.bridge.worked[1], d.subjectId, "bank")
+          .some((r) => r.id === id),
+      );
+      break;
+    }
     for (const [id, links, prompt, check, more = []] of [
       ...questionBridges,
       ...practicalBridges,

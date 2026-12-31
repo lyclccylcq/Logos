@@ -14,6 +14,21 @@ TCP 向应用提供可靠、有序的字节流，连接出错仍有可能失败�
 
 需要消息边界时，应用可约定“以换行结束一条”，也可先发长度。UDP 虽然保留数据报边界，若要判断是否收全，应用仍需按需求处理丢失、乱序与重复。换成 HTTP/3 时使用基于 UDP 的 QUIC，额外的可靠机制由它提供。
 
+## 发两次，应该读几次
+
+在 notes-wire 目录执行 `python3 stream.py`。程序只在本机开临时端口，执行后自动关闭。先看四行 receive。按 10、11、13、12 抵达，下一项依次期待 11、12、12、14。这是纸面模型，假定暂存提前到的 13。它没有读取真实报文。
+
+再看实际传输。字母前的 b 表示一串字节。两边都准备 ab 和 cd 两份输入。
+
+| 结果 | 读法 |
+| --- | --- |
+| TCP 读到 a 和 bcd | 接收程序主动先凑齐一个字节，再凑三个，允许一次不够就继续读。两次写入的分界可以被跨过 |
+| UDP 分两行读到 ab、cd | 先收一份再发送下一份，每次缓冲区够大。一份数据报有自己的边界 |
+
+把 tcp 中取 1、3 的地方改成 2、2，收到的两块恰好都是 ab 和 cd。应用只是改变了自己的切分办法。单次 recv 给的是读取上限，不能保证一次填满。本机成功两次也不能保证 UDP 在其他条件下不丢包。
+
 ## 延伸核对
+
+[Python 读取接口](https://docs.python.org/3/library/socket.html#socket.socket.recv) · [字节流和消息分界](https://docs.python.org/3/howto/sockets.html)
 
 [RFC 9293 · TCP](https://www.rfc-editor.org/rfc/rfc9293) · [RFC 768 · UDP](https://www.rfc-editor.org/rfc/rfc768) · [RFC 9000 · QUIC](https://www.rfc-editor.org/rfc/rfc9000)

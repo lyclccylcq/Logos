@@ -10,11 +10,25 @@ Fragment 可以在 Activity 中承载一部分界面。Fragment 自己和它创�
 
 add 是向容器添加实例，原有视图未必自动隐藏。replace 相当于移除指定容器里已有的相关实例后加入目标。是否能退回取决于是否把对应操作加入返回栈。普通 commit 提交后通常要等主线程处理，不能紧接着假设新视图已可用。
 
+## 返回时重建了谁
+
+打开 notes-android 中 app/src/debug/java/learn/notes 下的 PagesActivity.kt。PageFragment 每创建一次视图就把 created 加一，每销毁一次视图就把 released 加一。按 README 在练习模拟器运行 PageTest。先盖住最后一行，预测返回后两项分别是多少。
+
+| 时刻 | A 的状态 | created、released |
+| --- | --- | --- |
+| 初次显示 | 能拿到第一棵视图树 | 1、0 |
+| 替换为 B 并记入返回栈 | A 的旧视图已销毁 | 1、1 |
+| 弹出刚才的操作 | 仍是同一个 A，视图已换成新的 | 2、1 |
+
+测试里的 `assertSame` 比较实例，`assertNotSame` 比较两次拿到的视图。记录旧视图仅用于这次比对。正常页面要在销毁视图时释放相关引用。这里用 `executePendingTransactions()` 让已提交的操作执行完再检查。
+
+对照 noRecordToPop。只把 keep 设成 false，返回栈中没有这条记录，弹出操作返回 false，B 仍是当前项。不要把它推广到进程被系统重建的情况，重建后的实例可能已经更换。
+
 ## 翻页和通信
 
 ViewPager2 配合 FragmentStateAdapter 可以按需管理页面。非当前页可能只到 STARTED，远处页面还可能被移除。不能把一次创建当作每次可见。页面身份随数据变化时要给出稳定 ID 并正确判断该 ID 是否仍存在。
 
-一次性结果可用 Fragment Result 在相同管理范围传递，持续共享的可观察状态可以用合适作用域的 ViewModel。按钮引用和视图绑定不要放进共享状态。notes-android 直接用 Activity 与 Compose，这个练习用纸面生命周期记录对照传统页面。
+一次性结果可用 Fragment Result 在相同管理范围传递，持续共享的可观察状态可以用合适作用域的 ViewModel。按钮引用和视图绑定不要放进共享状态。练习的编辑页走 Activity 与 Compose。为对照传统页面，调试包另有一个独立宿主 PagesActivity。
 
 ## 从布局加入还是运行时加入
 

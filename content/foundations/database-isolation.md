@@ -24,6 +24,20 @@
 
 “同一行数值变了”与“范围里多出匹配行”分开记录。后者叫幻读。锁定读与普通快照读的规则不同，InnoDB 的范围锁定还涉及索引和间隙，不能仅凭级别名字预测所有交错结果。
 
+## 改变第一眼看到数据的时间
+
+下载 notes-db，选做 snapshots.md。用专门的 MySQL 8.4 空白练习库，打开两个独立会话。下面是同一台 MySQL 8.4.13 上三轮实测。先把初值恢复为 10。连接 A 开始事务，连接 B 将值改为 20 并提交。A 第一次普通读取。B 再改为 30 并提交。A 第二次读，提交自己的事务后再读一次。
+
+| A 的设置 | 第一次 | 第二次 | 提交后 |
+| --- | --- | --- | --- |
+| 可重复读，普通开始事务 | 20 | 20 | 30 |
+| 可重复读，开始时显式建立一致性快照 | 10 | 10 | 30 |
+| 读已提交，普通开始事务 | 20 | 30 | 30 |
+
+第一轮在 B 首次提交后才建立普通一致性读快照。第二轮用 `START TRANSACTION WITH CONSISTENT SNAPSHOT` 把时点提前。第三轮每次普通一致性读都能看到新提交的版本。不要把这里的 SELECT 换成 FOR UPDATE 后还期待同一张表格的结果。
+
+[MySQL 8.4 · 一致性读](https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html)
+
 ## 延伸核对
 
 [SQLite · WAL 模式下的快照](https://sqlite.org/isolation.html) · [MySQL 8.4 · 隔离级别](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html)

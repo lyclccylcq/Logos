@@ -23,5 +23,5 @@ def standardized(rewards):
 
 
 print("ppo", clipped(1.5, 2), clipped(1.5, -2))
-print("dpo", round(dpo(0.5, 0.5, 0.5, 0.5), 4), round(dpo(0.6, 0.3, 0.5, 0.5), 4))
+print("dpo", round(dpo(0.4, 0.4, 0.4, 0.4), 4), round(dpo(0.6, 0.3, 0.4, 0.4), 4))
 print("groups", standardized([1, 3, 5]), standardized([1, 1, 1]))

@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>笔记更新实验</title>
 <style>
-body{font:17px/1.8 system-ui;color:#173436;background:#f6f9f7;margin:10vh auto;padding:0 6%;max-width:36rem}
+body{font:17px/1.8 system-ui;color:#173436;background:#f6f9f7;margin:5vh auto;padding:0 6%;max-width:36rem}
+h1,h2{font-size:1.35em;line-height:1.45}h2{margin-top:1.6em}button{margin:.25rem}
 button{padding:.5em 1em;font:inherit;color:white;background:#126557;border:0;border-radius:.5em}
 button:disabled{opacity:.55}code{color:#126557}a{color:#126557}
 </style>
@@ -13,6 +14,16 @@ button:disabled{opacity:.55}code{color:#126557}a{color:#126557}
 <button id="start">开始订阅</button>
 <ol id="list" aria-live="polite"></ol>
 <p id="status" role="status">尚未连接</p>
+<h2>断开后从哪一条接着读</h2>
+<p>第一条发完就会断开。留意第二次 <code>/resume</code> 请求中的 <code>Last-Event-ID</code> 和终端输出。</p>
+<button id="resume">测试断线补发</button>
+<button id="stop" disabled>停止重试</button>
+<p id="history" role="status">尚未开始</p>
+<h2>旧搜索结果迟到了</h2>
+<p>连续请求 ja 和 java。比较显示的文字，再看两条响应的到达顺序。</p>
+<button id="race">连续搜索</button>
+<p id="result" role="status">尚未搜索</p>
+<p id="responses"></p>
 <a href="/missing">打开不存在的路径，观察 404</a>
 <script>
 const start = document.querySelector("#start");
@@ -37,6 +48,61 @@ start.onclick = () => {
   };
   events.onerror = () => stop("连接中断。请核对终端中的服务地址，再点开始。");
 };
-window.addEventListener("pagehide", () => stop("页面已离开"));
+const resumeButton = document.querySelector("#resume");
+const stopButton = document.querySelector("#stop");
+const record = document.querySelector("#history");
+let stream;
+function finish() {
+  stream?.close();
+  resumeButton.disabled = false;
+  stopButton.disabled = true;
+}
+resumeButton.onclick = () => {
+  resumeButton.disabled = true;
+  stopButton.disabled = false;
+  record.textContent = "连接";
+  stream = new EventSource("/resume");
+  stream.onmessage = event => {
+    record.textContent += " → " + event.lastEventId + " " + event.data;
+    if (event.lastEventId === "3") finish();
+  };
+  stream.onerror = () => {
+    if (stream.readyState === EventSource.CONNECTING) {
+      record.textContent += " → 断开，等待重连";
+    } else {
+      record.textContent += " → 已停止";
+      finish();
+    }
+  };
+};
+stopButton.onclick = () => {
+  record.textContent += " → 手动停止";
+  finish();
+};
+
+const race = document.querySelector("#race");
+const result = document.querySelector("#result");
+const responses = document.querySelector("#responses");
+let latest = 0;
+async function search(term) {
+  const id = ++latest;
+  try {
+    const response = await fetch("/search?q=" + term);
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const answer = await response.text();
+    responses.textContent += " → " + id + " " + answer;
+    if (id === latest) result.textContent = "显示 " + answer;
+  } catch (error) {
+    if (id === latest) result.textContent = "检查本地服务是否还在运行";
+  }
+}
+race.onclick = async () => {
+  race.disabled = true;
+  result.textContent = "等待结果";
+  responses.textContent = "先后收到";
+  await Promise.all([search("ja"), search("java")]);
+  race.disabled = false;
+};
+window.addEventListener("pagehide", () => { stop("页面已离开"); finish(); });
 </script>
 </html>

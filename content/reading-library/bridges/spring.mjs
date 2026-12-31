@@ -12,7 +12,7 @@ export default [
   [
     "read-hb-java-4e5399753d717c",
     [
-      ["spring-container", "把组装前的清单想清楚"],
+      ["spring-container", "观察候选和作用域"],
       ["spring-lifecycle", "使用生命周期回调"],
     ],
     "同一单例连续两次使用构造时收到的 prototype 字段，会自动换对象吗？",
@@ -57,23 +57,23 @@ export default [
   [
     "read-hb-java-5f269b41104e39",
     [["spring-boot", "条件在什么时候生效"]],
-    "开关缺省、显式为 false、业务已经给了同类型对象，如何预测默认对象？",
-    "普通条件控制是否登记定义。此例先检查类和配置值，缺省允许、false 禁用。若已存在匹配定义则默认实现退让。",
+    "Boot 默认 Label 要求依赖存在，notes.enabled 为 true 或缺省，且没有同类型对象。依赖已满足，分别测试缺省、false、缺省但另有用户对象，会得到什么？",
+    "缺省且没有用户对象时注册默认实现。false 禁用默认实现。用户已有 Label 时默认配置退让，保留用户对象。条件用于注册定义，不随每个请求变更。",
   ],
   [
     "read-hb-java-4843c46774f4e1",
-    [["spring-boot", "验证四种启动结果"]],
-    "依赖在，自动配置类也在，用户没定义标签，为什么默认实现仍可能消失？",
+    [["spring-boot", "按发布物整理入口"]],
+    "Boot 3 依赖和自动配置类都在，用户没定义 Label，开关也允许。若漏掉自动配置的 imports 登记，为什么仍可能拿不到默认对象？",
     "列出 Boot 3 入口文件及其中的全类名、Starter 依赖与条件。用四组上下文验证，清空入口能单独复现默认值缺失。",
   ],
   [
     "read-hb-java-460861307ef17e",
     [
-      ["spring-transactions", "在表里画出外层和内层"],
+      ["spring-transactions", "读懂默认设置"],
       ["database-isolation", "再看 MySQL 8.4 的四个名字"],
     ],
-    "外层失败时，内层记录何时能保留？未写隔离配置时又按谁的规则？",
-    "区分 REQUIRED 加入、REQUIRES_NEW 独立提交、NESTED 保存点及其他传播前提。默认传播 REQUIRED，DEFAULT 沿用底层设定，加入已有事务还受外层约束。",
+    "在已有事务中通过代理调用另一服务写审计记录，内层正常返回，随后外层抛异常回滚。比较 REQUIRED、REQUIRES_NEW 和支持保存点时的 NESTED。未配隔离级别按谁的规则？",
+    "REQUIRED 加入外层，NESTED 的保存点也不能抵消最终外层回滚。REQUIRES_NEW 可独立提交审计。DEFAULT 沿用底层设定，加入已有事务还要看外层隔离级别。",
     ["read-foundation-database-sql"],
   ],
 ];

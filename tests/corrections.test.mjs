@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import {
   readingMarkdown,
   markdownHeadings,
@@ -20,6 +23,63 @@ import { readerSelection } from "../client/reading/selection.js";
 import katex from "katex";
 
 const bundlePath = "data/library/repository-library.json";
+test("the Java correction examples compile and produce their published results, including expected compilation errors", (t) => {
+  const version = spawnSync("javac", ["-version"], { encoding: "utf8" });
+  if (!(Number(version.stdout?.match(/javac (\d+)/)?.[1]) >= 21))
+    return t.skip("JDK 21+ required");
+  const cwd = mkdtempSync(join(tmpdir(), "logos-corrections-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const run = (cmd, args, success = true) => {
+    const r = spawnSync(cmd, args, { cwd, encoding: "utf8", timeout: 20000 });
+    assert.ifError(r.error);
+    assert.equal(
+      r.status,
+      success ? 0 : 1,
+      cmd + " " + args.join(" ") + " " + r.stderr,
+    );
+    return r.stdout.trim().replaceAll("\r\n", "\n");
+  };
+  const programs = new Map();
+  for (const { code } of Object.values(revisions)) {
+    const name = code?.match(/^class (\w+) \{/m)?.[1];
+    if (name) {
+      assert.ok(!programs.has(name));
+      programs.set(name, code);
+      writeFileSync(join(cwd, name + ".java"), code);
+    }
+  }
+  const expected = {
+    Fields: "A\nB\n4",
+    Unique: "[B, A]",
+    Decode: "4\n中A",
+    Counter: "1",
+    Initial: "0\nnull",
+    Cancel: "已退出",
+    Local: "1\n1\n2",
+  };
+  assert.deepEqual(
+    new Set(programs.keys()),
+    new Set([...Object.keys(expected), "Outer", "Slots"]),
+  );
+  const flags = ["--release", "21", "-encoding", "UTF-8"];
+  run("javac", [...flags, ...[...programs.keys()].map((n) => n + ".java")]);
+  for (const [name, text] of Object.entries(expected))
+    assert.equal(
+      run("java", ["-Dfile.encoding=UTF-8", "-cp", ".", name]),
+      text,
+      name,
+    );
+  assert.equal(run("javap", ["-c", "Slots"]).match(/istore_1/g)?.length, 2);
+  run("javac", ["--release", "8", "Outer.java"], false);
+  for (const [name, from, to] of [
+    ["Counter", "c.inc()", "inc()"],
+    ["Initial", "// System.out.println(local)", "System.out.println(local)"],
+  ]) {
+    const file = name + ".java";
+    writeFileSync(join(cwd, file), programs.get(name).replace(from, to));
+    run("javac", [...flags, file], false);
+  }
+});
 function library(t, all = false) {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
@@ -75,7 +135,7 @@ test("display formulas render all rows without swallowing later text or changing
 test("corrections keep the archived text and make verification exercises searchable", (t) => {
   const lib = library(t);
   const notes = Object.values(revisions);
-  assert.equal(notes.length, 203);
+  assert.equal(notes.length, 485);
   for (const note of notes) {
     assert.ok(note.kind && note.text && note.check && note.sources.length);
     assert.ok(

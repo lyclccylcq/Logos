@@ -54,6 +54,34 @@ Parcelable 让类型按 Android 的接口写入和读取 Parcel。Java Serializa
 
 [服务目录的注册与查询实现](https://android.googlesource.com/platform/frameworks/native/+/main/cmds/servicemanager/ServiceManager.cpp) · [Binder 的代理与节点](https://source.android.com/docs/core/architecture/ipc/binder-overview)
 
+## 去程、回程和对象身份分开看
+
+假设服务的方法只是把收到的两个字节原样返回。先问客户端拿到的接口是本地实现还是代理，再决定是否要画下面的跨进程路径。
+
+1. 客户端调用代理。代理把接口标识、方法对应的事务编号和参数等交给 Binder。普通字节数组在本例中会写入 Parcel。可以把 Parcel 理解成这一次传输用的容器。
+2. 内核驱动按目标引用找到接收进程和对应节点，安排接收缓冲区，把这次事务的内容送过去。接收进程能读取映射在自己地址空间里的缓冲区，不等于双方从此共用同一个 Java 数组。
+3. 服务进程中的接收线程把调用交给 Stub 分派。这里的生成代码从请求中读出一个字节数组，调用实现，再把结果写进回复。
+4. 客户端同步等待，回程也有传输和读取。生成的代理从回复里读出返回数组。请求和回复分两次看。
+
+说“一次拷贝”前，先限定统计范围。例如只数某一方向上驱动把事务数据送入目标缓冲区的过程。两端的编码、重建、复制数组和回程都可能增加工作。不同接口、数据类型和实现路径也会不同。不能据此给所有 Binder 调用或其他通信方式排一个固定速度顺序。
+
+[Binder 调用过程](https://source.android.com/docs/core/architecture/ipc/binder-overview) · [不同传输路径的拷贝说明](https://source.android.com/docs/core/architecture/hidl/binder-ipc) · [Parcel](https://developer.android.com/reference/android/os/Parcel)
+
+## 改返回数组，谁的第一个数也变了
+
+先运行主工程的 `gradle :app:assembleDebug :app:assembleDebugAndroidTest`，再按 README 的设备测试步骤在专用练习模拟器运行 BinderTest。第一条命令只生成两个安装包。测试用的两个服务都在 debug 下，不对其他应用开放。只有 RemoteProbe 在清单里指定了 `:probe` 进程。
+
+| 发给谁 | 接口实现 | 输入和返回内容 | 把返回值首项改为 9 后，原数组首项 |
+| --- | --- | --- | --- |
+| LocalProbe | 同进程直接返回收到的引用 | 都是 [7, 8] | 9 |
+| RemoteProbe | 不同进程，返回值经过封送 | 都是 [7, 8] | 7 |
+
+先比较进程号，再核对线程和数组身份。测试中的本地调用直接使用调用线程。远端由另一进程的线程处理，本例用同步接口，调用方仍在等。把第二个用例的 RemoteProbe 改为 LocalProbe，保持预期不变，原先要求不同进程的检查就会失败。
+
+构建后在 app/build/generated 里找 INoteProbe.java。依次搜索 `queryLocalInterface`、`writeByteArray`、`transact` 和 `createByteArray`。数组的内容相同，引用是否相同要看调用路径和实现。实验只能证明这里的可观察差异，不能直接数出内核拷贝次数。
+
+[本地调用与远端线程](https://developer.android.com/develop/background-work/services/aidl) · [服务绑定](https://developer.android.com/develop/background-work/services/bound-services)
+
 ## 延伸核对
 
 - [Binder 概述](https://source.android.com/docs/core/architecture/ipc/binder-overview)

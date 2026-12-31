@@ -22,6 +22,8 @@ MLA 把键和值的一部分信息保存在较低维的联合表示中，还要�
 
 o1 的研究介绍也明确提到强化学习，完整训练配方没有由该说明给出。比较具体系统时分开核实能否取得权重、能看到何种输出、部署与使用条件、实测准确率和费用。模型的内部过程不能仅靠公开答复复原。
 
+再把问题里的 o3 单列。按 [o3 与 o4-mini 发布介绍](https://openai.com/index/introducing-o3-and-o4-mini/)，当时 ChatGPT 中的 o3 能组合使用多种工具。与另一模型比较同一题时，一边能搜索、另一边只能靠输入，差异可能来自工具。先固定工具权限、题目、输出预算和判定标准，再记成本及成功率。另查 [o3 的接口说明](https://developers.openai.com/api/docs/models/o3)和 [R1 提供的权重及使用说明](https://github.com/deepseek-ai/DeepSeek-R1)。能通过服务调用、能在本机运行已发布的权重、能重做一次完整训练，这三件事需要不同的证据。
+
 ## 延伸核对
 
 [DeepSeek-V2](https://arxiv.org/abs/2405.04434) · [DeepSeek-V3 架构与配置](https://arxiv.org/html/2412.19437v1) · [R1 首版报告](https://arxiv.org/html/2501.12948v1) · [R1 发布材料](https://github.com/deepseek-ai/DeepSeek-R1) · [o1 研究介绍](https://openai.com/index/learning-to-reason-with-llms/)

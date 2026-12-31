@@ -35,6 +35,18 @@
 
 [Kotlin 的防抖规则](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/debounce.html) · [虚拟时间](https://developer.android.com/kotlin/coroutines/test)
 
+## 把两次移动分别交给父子控件
+
+按练习包 README 在专用模拟器运行 GestureTest。它在主线程上创建真实的父容器和一个子 View，从 (20, 20) 开始合成一次单指输入。两次移动后再抬手。这里固定用 8 像素做教学比较，实际界面要考虑设备的滑动阈值。
+
+- 每步横移 9、纵移 3，子项接受按下。子项收到按下、移动、移动、抬起。
+- 每步横移 3、纵移 9，父容器在第一次移动时拦截。子项收到按下和取消。接下来的移动与抬起交给父容器。
+- 回到横向手势，但子项拒绝按下。它只收到按下。父容器接下这个按下，并继续收到两次移动与抬起。
+
+把纵向判断里的 `dy > 8` 改成 `dy > 80`。原来的第二组会收到两次移动和抬起，缺了取消。先判断哪个控件拿到了最后一个事件，再决定按压状态由谁清除。这里不处理多指和嵌套滚动。
+
+[父容器中途拦截](https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup)
+
 ## 延伸核对
 
 - [ViewGroup 触摸分发](https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup)

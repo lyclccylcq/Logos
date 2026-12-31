@@ -41,6 +41,24 @@
 
 [微积分与链式法则](https://d2l.ai/chapter_preliminaries/calculus.html) · [交叉熵接口](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)
 
+## 把损失还原为困惑度
+
+只看一条 A、B、C 序列。任务是已知左边，猜下一项。先在表中圈出每行真正要预测的那个概率。最后一行没有下一个目标，本例也没有额外的结束标记。
+
+| 已知 | 猜 A | 猜 B | 猜 C | 应选 |
+| --- | --- | --- | --- | --- |
+| A | 0.25 | 0.50 | 0.25 | B |
+| AB | 0.50 | 0.375 | 0.125 | C |
+| ABC | 0.25 | 0.25 | 0.50 | 忽略 |
+
+先用底数 2 试算。第一行给正确项的概率是 1/2，对应 1 比特。第二行是 1/8，对应 3 比特。平均为 (1+3)/2=2 比特。再算 2 的 2 次方，得到困惑度 PPL 为 4。它相当于每次只给正确项 1/4 的概率。即使这里只有三个选项，给真值的概率很低也能使困惑度超过 3。
+
+把每个概率改取负自然对数，平均变成 (0.6931+2.0794)/2，约 1.3863 nat。按 exp 还原仍为 4。用哪种底取对数，就用哪种底还原。目标项、切分、可见前文或语料不一样，困惑度差距就不只反映模型变化。
+
+解压 notes-ai，运行 `python3 loss_lab.py`。先看到 4.0。忽略第二个目标后只剩第一行，除以 1，得到 2.0。三行全忽略时显示 no targets，不能给它一个看起来完美的零损失。把最后一行的三列对调，若结果跟着变了，就检查跳过无目标位置的判断。
+
+[困惑度与分词](https://huggingface.co/docs/transformers/perplexity) · [信息量的单位](https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/information-theory.html)
+
 ## 延伸核对
 
 [PyTorch：张量基础](https://pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html) · [PyTorch：自动微分](https://pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html)

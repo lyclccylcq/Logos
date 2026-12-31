@@ -79,6 +79,7 @@ const MarkdownBody = memo(function MarkdownBody({
   catalog,
   notify,
   programs,
+  stops,
 }) {
   const text = useMemo(
     () => readingMarkdown(markdown, source),
@@ -86,19 +87,39 @@ const MarkdownBody = memo(function MarkdownBody({
   );
   const heading =
     (Tag) =>
-    ({ node, children, ...props }) => (
-      <Tag
-        {...props}
-        id={
-          prefix +
-          "-h" +
-          (node.position?.start.line || headingSlug(nodeText(node)))
-        }
-        data-reading-heading={headingSlug(nodeText(node))}
-      >
-        {children}
-      </Tag>
-    );
+    ({ node, children, ...props }) => {
+      const label = nodeText(node);
+      const slug = headingSlug(label);
+      // Keep Markdown line numbers intact for the outline, exercises and return links.
+      const boundary =
+        stops && Tag === "h2"
+          ? label === "延伸核对"
+            ? stops.length
+            : stops.findIndex(([start]) => start === label)
+          : -1;
+      const previous = boundary > 0 && stops[boundary - 1];
+      return (
+        <>
+          {previous && (
+            <details className="lesson-stop">
+              <summary>
+                <strong>第 {boundary} 段自检</strong>　{previous[2]}
+                <span>展开核对</span>
+                <span>收起答案</span>
+              </summary>
+              <p>{previous[3]}</p>
+            </details>
+          )}
+          <Tag
+            {...props}
+            id={prefix + "-h" + (node.position?.start.line || slug)}
+            data-reading-heading={slug}
+          >
+            {children}
+          </Tag>
+        </>
+      );
+    };
   const components = useMemo(
     () => ({
       h1: heading("h2"),
@@ -214,7 +235,7 @@ const MarkdownBody = memo(function MarkdownBody({
         );
       },
     }),
-    [prefix, source, catalog?.sources, notify, programs],
+    [prefix, source, catalog?.sources, notify, programs, stops],
   );
   return (
     <div className="reading-markdown">

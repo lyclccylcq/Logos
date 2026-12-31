@@ -25,7 +25,7 @@ KRaft 用控制器组成的法定人数集群管理元数据，如分区由哪�
 
 ## 消费组怎么分配
 
-在普通消费组的订阅模式下，同一分区在同一时刻由组内一个消费者负责。主题有 3 个分区、组里有 4 个消费者，最多 3 个能同时从这个主题分到分区。不同组可以独立读取同一份日志。
+在普通消费组的订阅模式下，同一分区在同一时刻由组内一个消费者负责。主题有 3 个分区、组里有 4 个消费者，最多 3 个能同时从这个主题分到分区。不同组可以独立读取同一份日志。先看清这里用的是 [KafkaConsumer](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html) 的普通组订阅。Kafka 4.1 另有 [KafkaShareConsumer](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaShareConsumer.html)，共享组允许多名消费者从同一分区取记录，不能拿上面的分配结论去套。
 
 顺序追加和批量传输可以减少单条消息的开销。增大批次时，同时检查吞吐和等待凑批带来的延迟。
 
@@ -68,6 +68,26 @@ KRaft 用控制器组成的法定人数集群管理元数据，如分区由哪�
 发送时，适合的文件到网络路径可以使用 sendfile 一类机制，减少数据在用户空间与内核间的往返。这常被称为零拷贝。文件系统、加密路径、已经命中缓存与否都会影响实际成本，不能据名字承诺固定搬运次数或提速比例。
 
 [文件追加实现](https://github.com/apache/kafka/blob/4.1.2/clients/src/main/java/org/apache/kafka/common/record/FileRecords.java) · [索引实现](https://github.com/apache/kafka/blob/4.1.2/storage/src/main/java/org/apache/kafka/storage/internals/log/AbstractIndex.java) · [Kafka 的文件和网络路径](https://kafka.apache.org/41/design/design/)
+
+## 一次发送中有两个等待点
+
+笔记 7 要发“保存完成”。以 Kafka 4.1 的 Java 生产者为例，先把键 7 和值转换为字节。若指定了分区就用它。否则在默认规则下，有键且未忽略键时按键的字节散列选分区。想让同一笔记落在同一处，要保持序列化方式、分区规则和分区数量等条件一致。没有键时可能连续几条选同一个分区来凑一批，不必每条轮流换。
+
+第一处等待可能在 `send` 返回前。它可能需要先拿到分区信息或等缓冲区腾出空间。`batch.size` 影响同一分区凑一批的大小，`buffer.memory` 是生产者为缓冲待发送记录配置的总量，并不等于进程全部内存。即使每批很小，多处分区的积压也可能让新的发送受阻。
+
+第二处在返回后。后台把批次送到负责该分区的领导副本，按 `acks` 等待相应级别的确认。要检查异步结果，可以看回调或等待返回对象的 `get()`。超时后不能仅凭本地没收到答复断定服务端没写入，重试时要考虑重复。即便收到了写入确认，也还没有证据说搜索服务已更新。
+
+[生产者调用契约](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html) · [分区、批次与缓冲区](https://kafka.apache.org/41/configuration/producer-configs/)
+
+## 十个分区交给三名成员
+
+先把 0 到 9 写成十张纸条。index 组有两人，各拿五张。第三人加入时，仍然只有十张，按范围均衡分配，可以是一人四张、两人各三张。一个新来的 audit 组想独立核对每条记录，就再给它一套相同的十张。两个组可以分别保存自己的处理位置。组内分工也不保证每人流量均等，例如 90% 的请求都在分区 0。
+
+选做。练习包 README 的 `--pair` 模式会运行 Groups.java。使用 Kafka 4.1.2、单主题、经典消费组协议和范围分配器。先看 index 从 [5, 5] 变为 [3, 3, 4]，再看 audit 得到 [10]，index 仍是 [3, 3, 4]。这里按数量排序，具体归属要看分配器结果。把主题改为九个分区，第一次检查会得到 [4, 5] 而失败。
+
+回看 Replay.java 的手工指定分区。它用于验证重读和提交进度，不能拿它证明组内自动分工。实际交接时还得处理在途任务，按每个分区连续完成的进度提交，防止跳过没做完的记录。
+
+[订阅、手动分配与进度](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
 
 ## 延伸核对
 

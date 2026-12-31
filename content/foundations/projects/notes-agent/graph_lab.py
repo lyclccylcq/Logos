@@ -79,5 +79,31 @@ def run():
     assert [m.content for m in fixed] == ["周日", "西馆"]
 
 
+class Count(TypedDict):
+    attempts: int
+    ready_at: int
+
+
+def retry_demo():
+    def read(state):
+        return {"attempts": state["attempts"] + 1}
+
+    def route(state):
+        done = state["attempts"] >= state["ready_at"]
+        return END if done or state["attempts"] >= 3 else "read"
+
+    flow = StateGraph(Count)
+    flow.add_node("read", read)
+    flow.add_edge(START, "read")
+    flow.add_conditional_edges("read", route, ["read", END])
+    app = flow.compile()
+    for ready_at in (2, 5):
+        final = app.invoke({"attempts": 0, "ready_at": ready_at})
+        tries = final["attempts"]
+        print("attempts", tries, "success", tries >= ready_at)
+        assert tries == min(ready_at, 3)
+
+
 if __name__ == "__main__":
     run()
+    retry_demo()

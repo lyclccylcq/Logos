@@ -27,6 +27,16 @@
 
 用户更正为“我只想查”，先冻结准备中的变更，核对是否已有副作用，再恢复原始问题和被更正的字段。若已提交，要查回执，按授权处理补救，不能只重写一条回复。收集脱敏的混淆案例，补训练或规则样本。调阈值和验收用不同数据，比较不同类型的精确率、召回率、澄清率、费用和误改数。
 
+## 从两份示例向量算到一个去向
+
+假设每句话已经编码成两个数。两条查询类示例是 [2,0]、[2,2]。第一列平均 2，第二列平均 1，合成中心 [2,1]。另外两条修改类示例 [0,2]、[2,2] 的中心是 [1,2]。调用一次批量编码往往只得到一行行结果，若想用平均中心，还需自己按列计算。
+
+查询 [2,1] 与查询类中心方向一致，余弦相似度为 1。与修改类中心的点积为 4，两个长度都为 √5，除完得到 0.8。最高分超过 0.6，分差 0.2 超过 0.1，因此选查询。换成 [1,1] 时分数并列，要澄清。换成 [0,0] 时没有可比较的方向，也要澄清。
+
+跑 `python3 route.py` 看最后一行。四个去向依次是查询、修改、澄清、澄清。脚本手写向量，只验证从每条示例到返回去向的计算。真实编码器还要验证相似句子是否真的靠近。一个标签包含几种差异很大的意思时，平均中心可能离每一种都远，可再比较保留多个代表点的效果。
+
+[批量编码返回什么](https://sbert.net/docs/package_reference/sentence_transformer/SentenceTransformer.html)
+
 ## 延伸核对
 
 [路由工作流](https://www.anthropic.com/engineering/building-effective-agents) · [语义匹配](https://sbert.net/examples/sentence_transformer/applications/semantic-search/README.html) · [精确率](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_score.html)

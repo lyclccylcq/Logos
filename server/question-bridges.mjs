@@ -1,6 +1,8 @@
 import { questionBridges } from "../content/reading-library/bridges/index.mjs";
 import { practicalBridges } from "./practical-interviews.mjs";
 import { reviewPractice } from "../content/reading-library/review-practice.mjs";
+import { workedExamples } from "../content/reading-library/worked/index.mjs";
+import { workedParts } from "../content/reading-library/worked/parts.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
 import { articlePractice } from "../content/foundations/article-practice/index.mjs";
 import { isQuestion } from "../shared/reading-tracks.mjs";
@@ -69,10 +71,17 @@ export function studyLinks(catalog, available) {
           if (!relatedPractice.has(link.id)) relatedPractice.set(link.id, []);
           relatedPractice.get(link.id).push({ id, part: i + 1, label });
         }
-        return { label, primary, prompt, check };
+        return { label, primary, prompt, check, worked: workedParts[id]?.[i] };
       },
     );
-    forward.set(id, { primary, prompt, check, extra, parts });
+    forward.set(id, {
+      primary,
+      prompt,
+      check,
+      extra,
+      parts,
+      worked: workedExamples.get(id),
+    });
     primary.forEach((link, i) => add(link.id, question, i));
     extra.forEach((link) => add(link, question, 2));
   }

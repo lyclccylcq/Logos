@@ -36,6 +36,18 @@ class Tensors(TestCase):
         torch.testing.assert_close(out[0, 0], torch.tensor(expected, dtype=q.dtype))
         torch.testing.assert_close(weights[0, 0], torch.tensor(probs, dtype=q.dtype))
 
+        # Only one of the eight tables has a nonzero query and a nonzero key.
+        queries = torch.zeros(4, 2, 2, 1)
+        keys = torch.zeros(4, 2, 3, 1)
+        values = torch.tensor([2., 90., 10.]).reshape(1, 1, 3, 1).expand(4, 2, 3, 1)
+        queries[2, 1, 0, 0] = keys[2, 1, 2, 0] = 1.
+        _, weights = scaled(queries, keys, values, torch.ones(2, 3, dtype=torch.bool))
+        self.assertEqual(list(weights.shape), [4, 2, 2, 3])
+        self.assertEqual(weights.numel(), 48)
+        torch.testing.assert_close(weights.sum(-1), torch.ones(4, 2, 2))
+        self.assertGreater(weights[2, 1, 0, 2].item(), 0.5)
+        self.assertEqual((weights > 0.5).sum().item(), 1)
+
     def test_empty_row(self):
         q = torch.randn(1, 2, 2, 4, requires_grad=True)
         k, v = [torch.randn(1, 2, 3, 4, requires_grad=True) for _ in range(2)]

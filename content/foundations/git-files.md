@@ -15,7 +15,7 @@ git show :note.txt
 git diff -- note.txt
 ```
 
-应依次找到 MM、A、B、从 B 到 C。这里普通已跟踪路径的第一列 M 表示相对提交，暂存内容有修改。第二列 M 表示相对暂存区，磁盘文件又有修改。两个问号表示新文件尚未跟踪。合并冲突另用一套组合。后续课要用到干净目录时，可在这个练习库暂存并提交 C，或换一份只提交 A 的新练习。
+应依次找到 MM、A、B、从 B 到 C。这里普通已跟踪路径的第一列 M 表示相对提交，暂存内容有修改。第二列 M 表示相对暂存区，磁盘文件又有修改。两个问号表示新文件尚未跟踪。合并冲突另用一套组合。先停在这里。后两段讲的是不同选择，第一遍只阅读，别把每个命令依次执行。下面的配套脚本会自建临时仓库，不改变你手上的练习。
 
 ## 只选择要提交的部分
 
@@ -30,6 +30,23 @@ git diff -- note.txt
 运行 notes-git 中的 `python3 workspace.py`，只有 Git 时也可先手算。新建的 new.txt 和已跟踪的 note.txt 都匹配 .gitignore 中的 *.txt。默认查询中 `git check-ignore note.txt new.txt` 只列 new.txt，`git ls-files` 仍列 note.txt。
 
 `git mv` 会移动文件并更新暂存内容。`git rm` 通常会移除磁盘文件并把删除放入暂存区。带 --cached 则保留本地文件，仍会准备一次让版本库不再记录它的修改。别人取得这次提交时也会受影响。只在全新练习目录核对运行结果。不要把敏感文件提交后再靠忽略规则补救。
+
+## 把这份练习交给分支课
+
+回到刚才的练习目录。只有仍显示 `MM note.txt`，且三处内容确为 A、B、C，才按下列步骤把最后的 C 提交。若已在别处练过其他命令，可以另建空目录，从[第一份练习](#/library/read-foundation-git-model)重新开始。
+
+1. 执行 `git add note.txt`，用现在的内容更新这一个文件的暂存版本。
+2. 执行 `git diff --cached -- note.txt`，检查下一次提交将记录什么。
+
+先停下看差异。应该是从 A 改到 C。若看到别的文件或内容不符，先查 `git status --short`，不要接着提交。确认这个临时练习只有 note.txt 一份改动后再运行。
+
+```sh
+git commit -m "记录最终的 C"
+git show HEAD:note.txt
+git status --short
+```
+
+第二条输出 C，最后一条没有输出。保持当前分支为 main，带着这份目录去下一课。还想看一次完整顺序，可以运行 `python3 workspace.py --show`，找最后一次初始化到输出 handoff 的那段。
 
 ## 延伸核对
 

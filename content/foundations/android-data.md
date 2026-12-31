@@ -70,6 +70,16 @@ SQLiteOpenHelper 第一次打开不存在的库时执行建库逻辑，版本变
 
 [网络和数据库分页](https://developer.android.com/topic/libraries/architecture/paging/v3-network-db) · [SQLiteOpenHelper](https://developer.android.com/reference/android/database/sqlite/SQLiteOpenHelper)
 
+## 先决定哪一份丢了也能恢复
+
+笔记 7 有三个东西。排序开关是很小的一份配置，可以由 DataStore 管。正文和标签要按账号查询、关联和做事务更新，放在结构化数据库。封面原图可能很大，适合按权限放到文件里，数据库只存位置、编号与版本。允许清掉再下载的缩略图才放可淘汰的缓存。
+
+假设封面要从 A 换成 B。先另写一份完整的 B，校验可读，再在本地事务里把记录切到 B。确认没有其他引用后才清理旧文件。普通文件写入不会随数据库操作自动回滚。写 B 中断时记录仍应能找到 A。若 B 已完成而改表失败，要能识别并清理多余文件。再考虑并发改动，切换时也要核对记录版本。
+
+把“封面原图是用户唯一一份”和“随时可从服务端重建”这两个条件对调，重新决定备份、清理和丢失提示。只看文件大小选存放位置，会漏掉最重要的区别。
+
+[DataStore 的适用范围](https://developer.android.com/topic/libraries/architecture/datastore) · [应用专用文件与缓存](https://developer.android.com/training/data-storage/app-specific)
+
 ## 延伸核对
 
 - [离线优先架构](https://developer.android.com/topic/architecture/data-layer/offline-first)

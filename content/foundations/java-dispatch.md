@@ -48,6 +48,8 @@ class Sound {
 
 第二行是 Base Note。两个 show 是重载。编译时 ref 的声明是 EntryBase，能传给 show(Base)，不能直接传给 show(Note)。但进入 actualType 后，`super.getClass()` 查询的是同一个运行时对象的类型，所以结果仍是 Note。把 ref 的声明类型改成 Note 重跑，第二行变成 Note Note。
 
+最后恢复 ref 的声明，只把文件第一行改成 `abstract class Dispatch {`。用 JDK 21 重新执行 `javac Dispatch.java` 和 `java Dispatch`。两行输出保持不变。抽象类不能直接创建实例，静态入口 main 却可以直接运行。再试着在 main 中加一句 `new Dispatch();`，这一次编译会被拒绝。删掉这句再继续。
+
 ## 看一眼声明能否通过编译
 
 抽象方法声明以分号结束，不能自己带方法体。Java 21 中 abstract 方法不能同时写 private、static、final、native、strictfp 或 synchronized。想让具体实现持锁，可以在子类提供有方法体的同步实现。接口的抽象方法可以留给实现类，默认方法和静态方法从 Java 8 就可以带方法体，Java 9 起接口也可以有用于内部复用的私有方法。

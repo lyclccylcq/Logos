@@ -47,7 +47,7 @@ function ReviewPicker({ id, fromId, closed, parts, part, study }) {
           {part ? "下一问" : "从第一问开始"}
         </button>
       </div>
-      <small>每问都有独立变式。原文的面试出处和频率未经独立核实。</small>
+      <small>每问可先答变式，再看该问例解。面试出处和频率未经独立核实。</small>
     </div>
   );
 }
@@ -73,9 +73,13 @@ export function QuestionBridge({
       aria-label="本题练习与前置知识"
     >
       <div className="bridge-head">
-        <h2>{closed ? "闭卷试答" : "先试一道变式"}</h2>
+        <h2>{closed ? "闭卷试答变式" : "先试一道变式"}</h2>
         <button type="button" onClick={() => setClosed(!closed)}>
-          {closed ? "展开原文与旁注" : "收起原文练习"}
+          {closed
+            ? exercise.worked
+              ? "看例解与原文"
+              : "看完整题解"
+            : "收起题解练习"}
         </button>
       </div>
       {bridge.parts && (
@@ -91,7 +95,7 @@ export function QuestionBridge({
       <p aria-live="polite">{exercise.prompt}</p>
       <Attempt key={attemptId} id={attemptId} closed={closed} />
       <details className="question-check" key={attemptId + String(closed)}>
-        <summary>核对答题要点</summary>
+        <summary>核对变式要点</summary>
         <p>{exercise.check}</p>
         <small>对照自己的理由与边界条件。试答不改变已读或掌握状态。</small>
       </details>
@@ -151,7 +155,7 @@ export function QuestionBridge({
           type="button"
           onClick={() => setClosed(false)}
         >
-          查看完整原文与旁注 ↓
+          {exercise.worked ? "查看例解、旁注与完整原文 ↓" : "查看完整题解 ↓"}
         </button>
       )}
     </section>

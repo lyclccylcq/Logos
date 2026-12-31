@@ -19,6 +19,12 @@ class Order {
         }
     }
 
+    static class ById implements Comparator<Note> {
+        @Override public int compare(Note left, Note right) {
+            return Integer.compare(left.id, right.id);
+        }
+    }
+
     public static void main(String[] args) {
         Note first = new Note(2);
         Note next = new Star(1);
@@ -27,7 +33,7 @@ class Order {
         Vector<Note> input = new Vector<>(Arrays.asList(first, next, new Note(2)));
         Set<Note> seen = new LinkedHashSet<>(input);
         System.out.println("insertion " + new Vector<>(seen));
-        Set<Note> sorted = new TreeSet<>(Comparator.comparingInt(n -> n.id));
+        Set<Note> sorted = new TreeSet<>(new ById());
         sorted.addAll(input);
         System.out.println("by id " + sorted);
     }

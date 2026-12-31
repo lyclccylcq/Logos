@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 
 // Source figures arrive asynchronously. Keep the return point visible while
 // the article settles, but yield as soon as the reader takes control.
-export function focusReadingTarget(id) {
+export function focusReadingTarget(id, { watchLayout = true } = {}) {
   const target = document.getElementById(id);
   if (!target) return;
   const events = ["wheel", "touchstart", "pointerdown", "keydown"];
@@ -14,7 +14,7 @@ export function focusReadingTarget(id) {
     target.setAttribute("tabindex", "-1");
     target.focus?.({ preventScroll: true });
     const section = target.closest(".reading-original-section");
-    if (!section || !window.ResizeObserver) return stop();
+    if (!watchLayout || !section || !window.ResizeObserver) return stop();
     const top = target.getBoundingClientRect().top;
     observer = new window.ResizeObserver(() => {
       if (document.activeElement !== target) return stop();

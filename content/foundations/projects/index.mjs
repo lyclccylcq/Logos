@@ -46,8 +46,12 @@ export const projects = [
   },
   {
     name: "notes-db",
-    title: "两表查询、回滚与执行计划",
+    title: "两表查询、回滚、索引和分片",
     command: "python3 lab.py",
+    commands: {
+      "database-routing": "python3 shards.py",
+      "database-scale": "python3 shards.py",
+    },
     setup:
       "Python 3.11+。Windows 可用 py -3 lab.py。程序创建临时 SQLite 库，无需数据库账号。",
     lessons: [
@@ -59,16 +63,40 @@ export const projects = [
       "database-plan",
       "database-storage",
       "database-scale",
+      "database-routing",
     ],
-    files: ["README.md", "lab.py", "compare.sql", "innodb.sql", "migration.py"],
+    files: [
+      "README.md",
+      "lab.py",
+      "compare.sql",
+      "innodb.sql",
+      "migration.py",
+      "snapshots.md",
+      "shards.py",
+    ],
   },
   {
     name: "notes-wire",
-    title: "观察 HTTP、两次推送与 TLS 校验",
+    setupByLesson: {
+      "networks-address":
+        "Python 3.11+。对照两行地址，直接计算，不发送网络请求。",
+      "networks-transport":
+        "Python 3.11+。用四个编号模拟先后顺序，再用本机临时连接读两段数据。",
+      "networks-session":
+        "Python 3.11+，另需 openssl。脚本只在本机用临时证书做三次对照。",
+      "networks-push":
+        "Python 3.11+。用浏览器打开终端显示的地址，按 Control+C 停止。双向通信实验另按说明选做。",
+    },
+    title: "HTTP 请求、断线补发与双向消息",
     command: "python3 serve.py",
-    commands: { "networks-session": "python3 trust.py" },
+    commands: {
+      "networks-session": "python3 trust.py",
+      "networks-address": "python3 path.py",
+      "networks-transport": "python3 stream.py",
+    },
+    optionalScripts: { "networks-push": ["duplex.py"] },
     setup:
-      "Python 3.11+。serve.py 打印本机地址，按 Control+C 停止。独立的 trust.py 另需 openssl 命令，会自动退出。Windows 可把 python3 换成 py -3。",
+      "Python 3.11+。用浏览器打开终端打印的本机地址，按 Control+C 停止。Windows 可把 python3 换成 py -3。",
     lessons: [
       "networks-layers",
       "networks-address",
@@ -77,7 +105,16 @@ export const projects = [
       "networks-push",
       "networks-session",
     ],
-    files: ["README.md", "serve.py", "page.html", "trust.py"],
+    files: [
+      "README.md",
+      "serve.py",
+      "page.html",
+      "path.py",
+      "stream.py",
+      "trust.py",
+      "duplex.py",
+      "requirements.txt",
+    ],
   },
   {
     name: "notes-redis",
@@ -85,6 +122,8 @@ export const projects = [
     command: "python3 lab.py",
     commands: {
       "redis-types": "python3 structures.py",
+      "redis-expiry": "python3 capacity.py",
+      "redis-transactions": "python3 delivery.py",
       "redis-access": "python3 lab.py --threads",
       "redis-cache": "python3 cache.py",
       "redis-failures": "python3 cache.py",
@@ -108,6 +147,8 @@ export const projects = [
       "README.md",
       "lab.py",
       "structures.py",
+      "capacity.py",
+      "delivery.py",
       "snapshot.py",
       "cache.py",
       "owner.py",
@@ -116,6 +157,12 @@ export const projects = [
   },
   {
     name: "notes-ops",
+    setupByLesson: {
+      "distributed-services":
+        "Python 3.11+。保持终端开启，访问打印的本机地址。用 Control+C 停止，再刷新对比。",
+      "engineering-containers":
+        "Python 3.11+。先在本机运行，看到 note 7 后按 Control+C 停止。Docker 实验选做。",
+    },
     title: "笔记通知、积压与本机部署",
     command: "python3 lab.py",
     commands: {
@@ -123,13 +170,16 @@ export const projects = [
       "distributed-search": "python3 search_lab.py",
       "distributed-consensus": "python3 replicas.py",
       "distributed-devices": "python3 devices.py",
-      "distributed-replication": "python3 election.py",
+      "distributed-replication": "python3 votes.py",
+      "distributed-metrics": "python3 backlog.py",
       "distributed-tracing": "python3 trace_model.py",
       "engineering-runtime": "python3 replicas.py",
-      "engineering-containers": "python3 replicas.py",
+      "engineering-patterns": "python3 patterns.py",
+      "engineering-containers": "python3 service.py",
+      "distributed-services": "python3 service.py",
     },
     setup:
-      "Python 3.11+。基础实验用内存表和模拟日志。选做的本机 Kafka 4.1.2、服务和容器实验见 README。",
+      "Python 3.11+。基础实验只用标准库，Windows 可将 python3 换成 py -3。真实服务按 README 选做。",
     lessons: [
       "kafka-messages",
       "kafka-log",
@@ -156,40 +206,98 @@ export const projects = [
       "service.py",
       "replicas.py",
       "search_lab.py",
+      "search_live.py",
+      "search_node.py",
       "devices.py",
       "trace_model.py",
       "election.py",
+      "votes.py",
+      "backlog.py",
+      "backlog.rules.yaml",
+      "backlog.test.yaml",
       "telemetry.py",
       "requirements.txt",
       "broker.py",
       "Replay.java",
+      "Groups.java",
       "ReplicaGate.java",
+      "rabbit_lab.py",
+      "rabbit_local.py",
+      "patterns.py",
       "Dockerfile",
+      "Dockerfile.dockerignore",
       "compose.yaml",
     ],
   },
   {
+    name: "notes-kotlin",
+    paperFirst: true,
+    title: "在电脑上跑三个 Kotlin 小程序",
+    setup:
+      "可选。先在正文用浏览器完成练习。若已安装 JDK 与 Kotlin 命令行，可在本机逐项验证。无需 Android SDK。",
+    command:
+      "kotlinc Notes.kt -include-runtime -d notes.jar\njava -jar notes.jar",
+    commands: {
+      "android-kotlin":
+        "kotlinc Names.kt -include-runtime -d names.jar\njava -jar names.jar\nkotlinc Copies.kt -include-runtime -d copies.jar\njava -jar copies.jar",
+    },
+    lessons: ["android-start", "android-kotlin"],
+    files: ["README.md", "Notes.kt", "Names.kt", "Copies.kt"],
+  },
+  {
     name: "notes-android",
+    setupByLesson: {
+      "android-modules":
+        "只用 JDK 17 或 21 与 Gradle 8.13，首次联网。运行独立的 edges 工程，无需模拟器或 Android SDK。",
+      "android-network":
+        "只用 JDK 17 或 21 与 Gradle 8.13，首次联网。http 工程在本机回环地址测试，无需模拟器或 Android SDK。",
+    },
     commands: {
       "android-input": 'gradle :app:testDebugUnitTest --tests "*InputTest"',
       "android-architecture":
         'gradle :app:testDebugUnitTest --tests "*FeedTest"',
+      "android-recycling":
+        'gradle :app:testDebugUnitTest --tests "*ChangesTest"',
+      "android-data": 'gradle :app:testDebugUnitTest --tests "*PagesTest"',
       "android-modules": "gradle -p edges :screen:run",
+      "android-network": "gradle -p http run",
+      "android-fragments":
+        "gradle :app:assembleDebug :app:assembleDebugAndroidTest",
+      "android-components":
+        "gradle :app:assembleDebug :app:assembleDebugAndroidTest",
+      "android-work":
+        "gradle :app:assembleDebug :app:assembleDebugAndroidTest",
+      "android-animation":
+        "gradle :app:assembleDebug :app:assembleDebugAndroidTest",
+      "android-binder":
+        "gradle :app:assembleDebug :app:assembleDebugAndroidTest",
+      "android-queue":
+        "gradle :app:assembleDebug :app:assembleDebugAndroidTest",
+      "android-view": "gradle :app:assembleDebug :app:assembleDebugAndroidTest",
+      "android-memory":
+        "gradle :app:assembleDebug :app:assembleDebugAndroidTest",
     },
     title: "Android 笔记、分页与数据升级",
     command: "gradle :app:testDebugUnitTest :app:assembleDebug",
     setup:
-      "JDK 17 或 21、Gradle 8.13 和 Android SDK 36。首次需联网。主工程含 18 项本地测试、2 项设备测试和 Compose 页面。独立的 edges 模块实验只用 JDK 和 Gradle。",
+      "JDK 17 或 21、Gradle 8.13 和 Android SDK 36。首次需联网。构建成功后按 README 验证页面或测试结果，设备练习使用专用空白模拟器。",
     lessons: [
-      "android-start",
       "android-project",
       "android-app",
       "android-build",
       "android-lifecycle",
       "android-state",
       "android-navigation",
+      "android-fragments",
       "android-components",
+      "android-work",
       "android-coroutines",
+      "android-binder",
+      "android-queue",
+      "android-view",
+      "android-animation",
+      "android-memory",
+      "android-network",
       "android-compose",
       "android-recycling",
       "android-input",
@@ -222,6 +330,25 @@ export const projects = [
       "app/src/test/java/learn/notes/InputTest.kt",
       "app/src/test/java/learn/notes/FeedTest.kt",
       "app/src/androidTest/java/learn/notes/MigrationTest.kt",
+      "app/src/debug/AndroidManifest.xml",
+      "app/src/androidTest/AndroidManifest.xml",
+      "app/src/debug/aidl/learn/notes/INoteProbe.aidl",
+      "app/src/debug/java/learn/notes/PagesActivity.kt",
+      "app/src/debug/java/learn/notes/TitleProvider.kt",
+      "app/src/androidTest/java/learn/notes/PageTest.kt",
+      "app/src/androidTest/java/learn/notes/TitleTest.kt",
+      "app/src/androidTest/java/learn/notes/UploadTest.kt",
+      "app/src/androidTest/java/learn/notes/OffsetTest.kt",
+      "app/src/debug/java/learn/notes/ProbeService.kt",
+      "app/src/androidTest/java/learn/notes/BinderTest.kt",
+      "app/src/androidTest/java/learn/notes/QueueTest.kt",
+      "app/src/androidTest/java/learn/notes/MeasureTest.kt",
+      "app/src/androidTest/java/learn/notes/GestureTest.kt",
+      "app/src/androidTest/java/learn/notes/BitmapTest.kt",
+      "http/settings.gradle.kts",
+      "http/build.gradle.kts",
+      "http/src/main/java/notes/NotesApi.java",
+      "http/src/main/java/notes/Loopback.java",
       "edges/settings.gradle.kts",
       "edges/key/build.gradle.kts",
       "edges/key/src/main/java/notes/NoteKey.java",
@@ -233,10 +360,14 @@ export const projects = [
   },
   {
     name: "notes-python",
-    title: "两个任务与四次接口调用",
-    setup:
-      "Python 3.12，首个实验只用标准库。可选的 FastAPI 实验请先按 README 在 .venv 安装依赖，Windows 命令也见 README。",
-    command: "python3 jobs.py",
+    title: "任务超时、失败收尾与四次接口调用",
+    setup: "基础练习用 Python 3.11+ 标准库。Windows 可将 python3 换成 py -3。",
+    command: "python3 inputs.py",
+    commands: {
+      "python-service": "python3 order.py",
+      "python-parallel": "python3 race.py",
+      "python-tasks": "python3 workers.py",
+    },
     optionalScripts: { "python-service": ["api_lab.py"] },
     lessons: [
       "python-functions",
@@ -244,7 +375,16 @@ export const projects = [
       "python-parallel",
       "python-service",
     ],
-    files: ["README.md", "jobs.py", "api_lab.py", "requirements.txt"],
+    files: [
+      "README.md",
+      "inputs.py",
+      "order.py",
+      "jobs.py",
+      "race.py",
+      "workers.py",
+      "api_lab.py",
+      "requirements.txt",
+    ],
   },
   {
     name: "notes-boot",
@@ -411,6 +551,7 @@ export const projects = [
       "llm-position": "python3 blocks.py",
       "llm-normalization": "python3 blocks.py",
       "llm-blocks": "python3 blocks.py",
+      "llm-gradient": "python3 loss_lab.py",
       "llm-training": "python3 train.py",
       "llm-schedule": "python3 schedule.py",
       "llm-tuning": "python3 adapters.py",
@@ -443,6 +584,7 @@ export const projects = [
     files: [
       "README.md",
       "numbers_lab.py",
+      "loss_lab.py",
       "tokens.py",
       "train.py",
       "torch_lab.py",
@@ -511,8 +653,13 @@ export const projects = [
     name: "notes-search",
     title: "从五条公告到可核对的回答",
     setup:
-      "Python 3.10 以上，仅标准库。文件放在同一目录，在解压后的目录运行。练习使用预先标注的字段和手工向量。",
+      "Python 3.10 以上，基础部分仅用标准库。用手工向量和虚构字段练习，选做的 Faiss 对照建议 Python 3.12。",
     command: "python3 ask.py",
+    optionalScripts: {
+      "rag-indexes": ["buckets.py"],
+      "rag-updates": ["buckets.py"],
+      "rag-retrieval": ["buckets.py"],
+    },
     commands: {
       "rag-ranking": "python3 rank.py",
       "rag-indexes": "python3 indexes.py",
@@ -531,6 +678,8 @@ export const projects = [
     files: [
       "README.md",
       "notices.csv",
+      "buckets.py",
+      "requirements.txt",
       "retrieve.py",
       "indexes.py",
       "ask.py",
@@ -548,19 +697,22 @@ export const projects = [
     optionalScripts: {
       "agents-tools": ["typed_args.py"],
       "agents-protocol": ["mcp_lab.py"],
-      "agents-framework": ["chains.py"],
+      "agents-framework": ["chains.py", "messages.py"],
       "agents-graph": ["graph_lab.py", "restart.py"],
     },
     commands: {
+      "agents-planning": "python3 decisions.py",
+      "agents-tools": "python3 receipts.py",
       "agents-routing": "python3 route.py",
-      "agents-skills": "python3 route.py",
+      "agents-skills": "python3 catalog.py",
       "agents-memory": "python3 preferences.py",
       "agents-sessions": "python3 window.py",
       "agents-context": "python3 window.py",
       "agents-teams": "python3 handoff.py",
       "agents-coordination": "python3 recover.py",
+      "agents-framework": "python3 formats.py",
       "agents-graph": "python3 recover.py",
-      "agents-reliability": "python3 recover.py",
+      "agents-reliability": "python3 breaker.py",
     },
     lessons: [
       "agents-loop",
@@ -583,9 +735,16 @@ export const projects = [
       "requirements.txt",
       "mcp_lab.py",
       "chains.py",
+      "messages.py",
+      "formats.py",
       "graph_lab.py",
       "restart.py",
       "typed_args.py",
+      "decisions.py",
+      "history_lab.py",
+      "breaker.py",
+      "catalog.py",
+      "receipts.py",
       "loop.py",
       "route.py",
       "preferences.py",
@@ -605,6 +764,7 @@ export const projects = [
       "safety-permissions": "python3 scope.py",
       "safety-queries": "python3 policy.py",
       "safety-evidence": "python3 evidence.py",
+      "safety-metrics": "python3 metric_lab.py",
     },
     lessons: [
       "safety-permissions",
@@ -619,6 +779,7 @@ export const projects = [
       "scope.py",
       "evidence.py",
       "scores.py",
+      "metric_lab.py",
       "cases.csv",
       "test_eval.py",
     ],
@@ -767,12 +928,12 @@ export const projects = [
   },
   {
     name: "notes-git",
+    paperFirst: true,
     title: "两份本地副本、一次冲突和版本定位",
     setup:
-      "Git 2.28+、Python 3.11+。只在自动创建的临时目录中运行。Windows 可用 py -3 替换 python3。末尾加 --show 可对照 Git 命令。",
+      "手工练习只需 Git 2.28+。选做脚本另需 Python 3.11+，在自动创建的临时目录中演示。Windows 可用 py -3 替换 python3。末尾加 --show 可对照 Git 命令。",
     command: "python3 workspace.py",
     commands: {
-      "git-branches": "python3 join.py",
       "git-sync": "python3 join.py",
       "git-conflict": "python3 join.py",
       "git-recovery": "python3 replay.py",

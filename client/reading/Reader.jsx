@@ -14,7 +14,7 @@ import {
   focusReadingTarget,
 } from "./ReaderNavigation.jsx";
 import { Annotations } from "./Annotations.jsx";
-import { TransferTask } from "./LessonPractice.jsx";
+import { LessonSegments, TransferTask } from "./LessonPractice.jsx";
 import PracticeProject from "./PracticeProject.jsx";
 import Checkpoint from "./Checkpoint.jsx";
 import { readerSelection } from "./selection.js";
@@ -155,6 +155,7 @@ export function Reader({
     [data, archive, bank, preview],
   );
   const bridge = !preview && !fullSource && interview && meta?.bridge;
+  const currentExercise = activePart ? bridge?.parts?.[activePart - 1] : bridge;
   const byId = (key) => lessons.find((item) => item.id === key);
   const preparation =
     !preview && !fullSource && meta?.preparation && introductions[0];
@@ -354,7 +355,7 @@ export function Reader({
                 ? "手册选读"
                 : "按原文章阅读"
               : foundation
-                ? `基础课程 · 约 ${meta.readingMinutes} 分钟`
+                ? `正文约 ${meta.readingMinutes} 分钟 · 不含实操`
                 : `${readingAreas[area]} · 第 ${meta.position || meta.sequence} 节`}
         </div>
         <h1>{fullSource ? source.title : meta.title}</h1>
@@ -552,6 +553,22 @@ export function Reader({
                   </div>
                 )}
                 <Annotations notes={part.notes || []} />
+                {currentExercise?.worked && (
+                  <details className="reading-worked" key={activePart} open>
+                    <summary>
+                      Logos 例解 ·{" "}
+                      {currentExercise.label ||
+                        (bridge.parts ? "整组热身" : "原题怎么答")}
+                    </summary>
+                    {currentExercise.worked.map((text, i) => (
+                      <p key={i}>{text}</p>
+                    ))}
+                    <small>下方保留来源原文</small>
+                  </details>
+                )}
+                {!fullSource && foundation && part.stops && (
+                  <LessonSegments stops={part.stops} toc={toc} />
+                )}
                 {!fullSource &&
                   foundation &&
                   part.project &&
@@ -563,6 +580,7 @@ export function Reader({
                   source={source}
                   prefix={part.id}
                   programs={part.programs}
+                  stops={!fullSource && foundation ? part.stops : undefined}
                   catalog={catalog}
                 />
                 {!fullSource && foundation && part.project?.paperFirst && (

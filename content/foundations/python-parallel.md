@@ -48,6 +48,22 @@ asyncio.run(main())
 
 [子进程](https://docs.python.org/3.12/library/subprocess.html) · [并发、等待和返回顺序](https://docs.python.org/3.12/library/asyncio-task.html)
 
+## 最早结束的任务失败了
+
+运行 notes-python 的 `python3 race.py`。想在三份本地模拟答复中找一份可用的。第三份一直等。A 先报错，等到调用者确认收到错误后，B 才可以返回。先猜三个输出，再逐行对照。
+
+| 输出 | 说明 |
+| --- | --- |
+| skipped A | 等到的任务已经结束，但取结果时抛出预期异常 |
+| answer B | 调用者继续等，找到了可用结果 |
+| cancelled True cleaned True | 剩余任务收到取消请求后退出，也执行了清理 |
+
+Python 3.11 起，asyncio.wait 需要先把普通协程安排成 Task 再传入。FIRST_COMPLETED 允许失败或取消的任务结束本轮等待。一次可能得到多个已结束的任务，集合没有承诺返回次序。这个实验挑任一份可用结果。若产品要求按优先级选择，另写清楚同一批多个成功时如何决定。
+
+B 改为抛出相同类型的错误后，慢任务仍在等。两秒总时限到达才报 TimeoutError。若所有任务都在时限内失败，循环结束直接报告没有可用结果。finally 负责取消和等待剩余任务，避免把它们留在后台。
+
+[wait、as_completed 与超时](https://docs.python.org/3.12/library/asyncio-task.html#waiting-primitives)
+
 ## 延伸核对
 
 [Python 执行器](https://docs.python.org/3/library/concurrent.futures.html) · [协程与超时](https://docs.python.org/3/library/asyncio-task.html) · [自由线程构建](https://docs.python.org/3/howto/free-threading-python.html)

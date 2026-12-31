@@ -12,7 +12,7 @@
 
 | 命令 | 看什么 |
 | --- | --- |
-| `python3 workspace.py` | HEAD、暂存区、工作区分别为 A、B、C。取消暂存后仍保留 C。add -u 没有加入新文件，忽略规则也不会移除已跟踪的文件 |
+| `python3 workspace.py` | HEAD、暂存区、工作区分别为 A、B、C。取消暂存后仍保留 C。add -u 没有加入新文件，忽略规则也不会移除已跟踪的文件。最后重建一份练习，交接 C 并快进本地 main，origin/main 不动。末尾暂存 D 再撤掉暂存，三处读回 C、C、D |
 | `python3 join.py` | 另一个副本推送 B 后，第一个副本先看到 A、A。fetch 之后看到 B、A。第一个副本再改成 C，快进被拒，普通合并遇到 UU。解决为 B+C 后有两个父提交 |
 | `python3 replay.py` | 只存已跟踪的修改时仍留下 loose.txt。apply 后记录还在。另一段独立实验把一条提交换到新父提交，内容可复现，提交号会改变 |
 | `python3 history.py` | squash 后 HEAD 不动，手工提交只含一个父提交。v1 包内仍为 A。第二个实验用“数字达到 5”作为失败条件，找到第一次失败的版本 |

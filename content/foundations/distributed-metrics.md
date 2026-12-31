@@ -22,6 +22,29 @@
 
 一种采集方式是 Filebeat 贴近日志文件收集转发，Logstash 集中解析、过滤与转换，Elasticsearch 负责索引查询，Kibana 展示。简单场景可以直接发送到存储。没有检索结果时，沿产生、转发、解析、写入、时间范围逐站核对。
 
+## 连续两分钟才触发
+
+运行练习包里的 `python3 backlog.py`。每分钟采样一次，只检查 mail 队列里等待的消息数。规则是严格大于 100 且保持两分钟。简化练习假定没有漏采或延迟。计数从第 0 分钟开始。
+
+| 分钟 | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 待发 | 100 | 120 | 140 | 150 | 100 | 110 | 90 |
+| 状态 | 未超 | 待定 | 待定 | 触发 | 解除 | 待定 | 解除 |
+
+第 2 分钟已经连续看到两次超限，但只经过一分钟。第 3 分钟才满足持续时间。第 4 分钟恰好等于 100，也会解除。Python 只是手算模型。再用 README 中的 promtool 离线验证同一份输入。把规则中的 2m 改成 1m，检查应在第 2 分钟失败。
+
+触发告警之后，通知还会受分组、抑制、静默和路由影响。短暂运行的服务级批任务可能在下次抓取前已经结束，可以考虑把结果交给 Pushgateway，再由 Prometheus 抓取。还需处理过期指标，不能从“上次是成功”推出任务仍在运行。
+
+[何时触发告警](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) · [离线验证](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) · [何时推送](https://prometheus.io/docs/practices/pushing/)
+
+## 一百个休眠任务会让负载变成一百吗
+
+在 Linux 上看 `/proc/loadavg` 的前三个数。它们给出 1、5、15 分钟的负载估计，与可运行任务和处于不可中断睡眠的任务有关，例如等待某些 I/O。普通的可中断睡眠任务不能直接算入。它和 CPU 正忙的时间比例不是同一个量。
+
+先找一段负载升高而 CPU 使用率并不高的窗口。对齐时间观察磁盘等待、请求耗时和队列。再查慢调用发生时在等什么，别因其中一条曲线上升就认定原因。
+
+[Linux 的负载统计口径](https://man7.org/linux/man-pages/man5/proc_loadavg.5.html)
+
 ## 延伸核对
 
 [监控信号](https://sre.google/sre-book/monitoring-distributed-systems/) · [Prometheus 架构](https://prometheus.io/docs/introduction/overview/) · [Exporter](https://prometheus.io/docs/instrumenting/exporters/) · [Node Exporter](https://prometheus.io/docs/guides/node-exporter/) · [Filebeat](https://www.elastic.co/docs/reference/beats/filebeat) · [Logstash](https://www.elastic.co/docs/reference/logstash)

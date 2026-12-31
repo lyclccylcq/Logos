@@ -21,6 +21,25 @@
 
 查找故意返回两个 A2。`merge_ids` 用集合合并，所以核对页面只列一项。这里编号顺序不重要。若要保存真实的检索名次，就要把来源、版本和排名一起保留，不能简单按文字排序。程序里的确认值由测试输入提供，没有真实用户审批或外部操作。
 
+## 把路径对回代码
+
+只打开 `graph_lab.py` 中的 build。先把纸上的四个动作与四次 `add_node` 对上。箭头有两种。固定去向使用 `add_edge`，所以 START 只到 scan。根据结果改变去向时，使用 `add_conditional_edges`。查找后有 hits 就去 verify，否则去 missing。这里的 hits 是公告编号列表，空列表会走资料不足。
+
+在副本里只把选择去向的 `if s["hits"]` 改为 `if not s["hits"]`，保留程序里的预期。重新执行，首次周日查询明明有命中，却没有等人确认就给出资料不足。查表时先看 scan 写入什么，再看条件边选到哪里，定位后恢复原值。
+
+再在同一文件找到短实验 retry_demo。它让条件边有机会回到原来的 read。每次只把 attempts 加一，成功或满三次就停止。模拟资料到第二次读取才可见，输出 `attempts 2 success True`。改成第五次才可见，输出 `attempts 3 success False`。两个例子都能正常结束，只有第一个达成目标。这里只重复读，没有需要撤销的写入。
+
+### 自己给图加一个状态字段
+
+在 graph_lab.py 的副本中完成一次修改。希望调用方传入每次任务最多尝试几次。只练习正整数，原来的上限 3 先改为 1。
+
+1. 在 Count 声明里与 attempts 同级写 `limit: int`。保留 `StateGraph(Count)`、read 节点、起点和条件边的注册。
+2. 在 route 里把 `state["attempts"] >= 3` 改成 `state["attempts"] >= state["limit"]`。让原有的 `flow.compile()` 根据这个定义创建可运行的图。
+3. 只改 retry_demo 中的调用，把输入换成 `{"attempts": 0, "ready_at": ready_at, "limit": 1}`。先保留旧的断言。预期打印一次尝试且未成功，并在旧的期望值 2 处停下。
+4. 把这一段的预期改为 `assert tries == min(ready_at, 1)`，重跑后两项都应为一次尝试、未成功。再把调用与预期中的上限同时改回 3，核对恢复为两次成功、三次未成功。这里练习的是定义和调用，重启后恢复另看下面的检查点。
+
+[状态图的节点与边](https://docs.langchain.com/oss/python/langgraph/graph-api)
+
 ## 更正一条消息
 
 有两条消息，编号 q 写着“周六”，编号 place 写着“西馆”。现在把 q 改为“周日”。LangGraph 的 `add_messages` 收到相同编号时可更新原项，结果仍是两条。若换成普通列表相加，结果是三条，两个日期都在，下一步可能选错。新消息用新编号，修正消息先核对它确实属于当前任务。

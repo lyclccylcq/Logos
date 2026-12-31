@@ -44,6 +44,23 @@
 
 [Weaviate 混合检索](https://docs.weaviate.io/weaviate/search/hybrid)
 
+## 最近的点怎么被漏掉了
+
+选做 notes-search 的 buckets.py，也可以只用纸笔。把四份资料画成四个点。两个分组的中心是 (−3,0) 和 (3,0)，每个点只放进离它近的组。查询点 Q 是 (−0.2,0)，离左中心更近。给每个点算横坐标差的平方加上纵坐标差的平方，数越小越近。
+
+| 资料点 | 坐标 | 所在组 | 与 Q 的距离平方 |
+| --- | --- | --- | --- |
+| A | (−0.1,3) | 左 | 0.01+9=9.01 |
+| B | (0.2,0) | 右 | 0.16 |
+| C | (−2,0) | 左 | 3.24 |
+| D | (3,0) | 右 | 10.24 |
+
+Faiss 的 IndexFlatL2 会比较四个点，最近的是 B。这里给 IndexIVFFlat 手动指定两个中心，只探查一组时，先选左组，再比较 A 和 C，得到 C。把探查数 nprobe 改成 2，这次才找回 B。若后续重排只拿到了左组，无论怎样打分都选不到 B。真实索引通常要用代表性数据学习中心，并测试更多查询。
+
+这组数能度量查找算法是否漏掉精确近邻。另一张考卷要让人核对资料是否真正支持答案。向量最近的资料也可能写错日期。两种检查不可互相代替。
+
+[Faiss 的距离定义](https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances) · [倒排文件索引与探查范围](https://github.com/facebookresearch/faiss/wiki/Faiss-indexes)
+
 ## 延伸核对
 
 [Faiss](https://faiss.ai/) · [Chroma](https://docs.trychroma.com/docs/overview/introduction) · [pgvector](https://github.com/pgvector/pgvector) · [Milvus 读一致性](https://milvus.io/docs/consistency.md) · [Qdrant 过滤](https://qdrant.tech/documentation/concepts/filtering/) · [Pinecone 可见延迟](https://docs.pinecone.io/guides/data/check-data-freshness) · [索引切换](https://www.elastic.co/docs/manage-data/data-store/aliases)

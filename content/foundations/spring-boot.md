@@ -6,7 +6,7 @@ Spring Boot 的自动配置会先检查项目里有什么，再决定是否提�
 
 ## 手推一次条件报告
 
-上一课下载的 notes-spring 使用普通 Spring Framework，明确指定 Config.class。下面在纸上换成 Boot 3 应用。假设 Label 自动配置需要先满足 `@ConditionalOnClass(Label.class)`，提供默认实现的方法再检查 `@ConditionalOnMissingBean(Label.class)`。
+在[容器练习](#/library/read-foundation-spring-container)里用过的 notes-spring 使用普通 Spring Framework，明确指定 Config.class。下面在纸上换成 Boot 3 应用。假设 Label 自动配置需要先满足 `@ConditionalOnClass(Label.class)`，提供默认实现的方法再检查 `@ConditionalOnMissingBean(Label.class)`。
 
 | 接口类存在 | 已有自定义对象 | 默认实现 |
 | --- | --- | --- |

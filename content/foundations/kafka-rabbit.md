@@ -40,6 +40,21 @@
 
 再把条件换成只有 b 存数据的一条经典队列。集群里只剩 a、c，不能从两份成员名单找回原来那一份消息。等 b 带着完好的持久化数据恢复，与 b 的磁盘永久损坏是两种结果。程序只演示票数和副本位置，不会启用真实消息代理。
 
+## 把四封消息分开找
+
+解压练习包，按 README 的「四封消息和一次 RabbitMQ 重启」准备 RabbitMQ 4.2.9 与 Pika。可以先不运行，画出三只盒子 inbox、review、disk，把下面四封信放到应该去的地方。
+
+| 消息 | 做了什么 | 用哪条证据判断去处 |
+| --- | --- | --- |
+| A | 发布时要求无法路由就退回，路由键没有匹配 | 发布者收到退回，review 仍空 |
+| B | 成功路由到 inbox，消费时拒绝并且不重排 | 已配置死信交换机和目标绑定，review 里读到 B，原因是 rejected |
+| C | 发布到持久的经典队列 disk，消息本身临时 | 重启前在队列，正常重启后读不到 |
+| D | 与 C 相同的队列，消息改为持久 | 代理确认发布，正常重启后仍可读取 |
+
+预测一次反例。仅把 C 的投递模式从 1 改为 2，重启后会读到 C 和 D，原本只等 D 的断言会失败。消息持久、队列持久和业务是否处理完要分别核对。这是单个本机节点的正常重启，不能拿它承诺机器损毁后的结果。
+
+[经典队列与持久性](https://www.rabbitmq.com/docs/4.2/queues) · [死信路由](https://www.rabbitmq.com/docs/4.2/dlx) · [无法路由时的返回](https://www.rabbitmq.com/docs/4.2/publishers)
+
 ## 延伸核对
 
 [虚拟主机](https://www.rabbitmq.com/docs/vhosts) · [路由](https://www.rabbitmq.com/docs/exchanges) · [确认](https://www.rabbitmq.com/docs/confirms) · [仲裁队列](https://www.rabbitmq.com/docs/quorum-queues) · [消费顺序](https://www.rabbitmq.com/docs/queues) · [集群](https://www.rabbitmq.com/docs/clustering) · [惰性队列的版本边界](https://www.rabbitmq.com/docs/lazy-queues) · [死信](https://www.rabbitmq.com/docs/dlx)

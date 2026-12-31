@@ -32,17 +32,23 @@ class Examples(TestCase):
                         reference.move_to_end(key)
                 self.assertEqual(actual.keys(), list(reference))
 
-    def test_window_and_k(self):
+    def test_window(self):
         with self.assertRaises(ValueError):
             maxima([1], 0)
-        with self.assertRaises(ValueError):
-            largest([], -1)
+        self.assertEqual(maxima([0, -1], 1), [0, -1])
         for n in range(7):
             for a in product((-1, 0, 1), repeat=n):
                 for k in range(1, n+2):
                     self.assertEqual(maxima(a, k), [max(a[i:i+k]) for i in range(n-k+1)])
+
+    def test_top_k(self):
+        with self.assertRaises(ValueError):
+            largest([], -1)
+        self.assertEqual(largest([4, 1, 7, 7, 2], 3), [7, 7, 4])
+        for n in range(7):
+            for a in product((-1, 0, 1), repeat=n):
+                for k in range(n+2):
                     self.assertEqual(largest(a, k), sorted(a, reverse=True)[:k])
-                self.assertEqual(largest(a, 0), [])
 
     def test_merge(self):
         rng = Random(8)
@@ -57,18 +63,25 @@ class Examples(TestCase):
             self.assertIsNone(node)
         self.assertEqual(unpack(merge_heads([])), [])
 
-    def test_binary_and_sorts(self):
+    def test_sorts(self):
         for n in range(7):
             for a in product((-1, 0, 1), repeat=n):
                 b = sorted(a)
                 self.assertEqual(quick(a), b)
                 self.assertEqual(merge_sort(a), b)
+
+    def test_binary(self):
+        for n in range(7):
+            for a in product((-1, 0, 1), repeat=n):
+                b = sorted(a)
                 for target in (-2, -1, 0, 1, 2):
                     self.assertEqual(first(b, target), b.index(target) if target in b else -1)
 
-    def test_shapes(self):
+    def test_layers(self):
         self.assertEqual(layers(None), [])
         self.assertEqual(layers(Tree(1, Tree(2, None, Tree(3)), Tree(4))), [[1], [2, 4], [3]])
+
+    def test_regions(self):
         self.assertEqual(regions([]), 0)
         self.assertEqual(regions(["00", "00"]), 0)
         self.assertEqual(regions(["10", "01"]), 2)

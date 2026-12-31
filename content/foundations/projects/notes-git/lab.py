@@ -28,7 +28,7 @@ class Repo:
         return result.stdout.decode("utf-8", errors="replace").rstrip("\r\n")
 
     def write(self, name, value):
-        (self.path / name).write_text(value + "\n", encoding="utf-8", newline="\n")
+        (self.path / name).write_bytes((value + "\n").encode("utf-8"))
 
     def save(self, name, value, message):
         self.write(name, value)

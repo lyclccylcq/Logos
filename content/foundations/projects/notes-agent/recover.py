@@ -64,3 +64,15 @@ if __name__ == "__main__":
         print(accept(state, *args), state["results"])
     path, left = delegate(["A"], "B", 2)
     print("B to A", delegate(path, "A", left))
+    # A -> B -> C -> A: looking only at the three destinations misses A.
+    chain = ["A"]
+    remaining = 4
+    for target in ["B", "C", "A"]:
+        result = delegate(chain, target, remaining)
+        if result is None:
+            print("cycle stopped", chain, target)
+            break
+        chain, remaining = result
+    assert chain == ["A", "B", "C"] and remaining == 2
+    assert delegate(["A", "B"], "D", 1) == (["A", "B", "D"], 0)
+    assert delegate(["A", "C"], "D", 1) == (["A", "C", "D"], 0)

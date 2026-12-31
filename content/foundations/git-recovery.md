@@ -4,6 +4,8 @@
 
 Git 中的恢复可以是还原文件、调整暂存内容或撤销提交。操作前先区分要保留的版本和要修改的位置。`restore` 可以修改工作区或暂存区，`reset` 可以移动当前分支指针，`revert` 会用新提交抵消旧提交的改动。
 
+第一次只做一件事。把已经暂存的编辑撤出来，保留磁盘上的新文字。先看两份差异，跳到「撤出暂存，保留编辑」，能把三格从 C、D、D 改成 C、C、D 就停。下表是查阅用的选项，不能按行连续执行。临时保存和改写历史留到下次。
+
 ## 先查看历史和差异
 
 用 `git status --short` 查看状态，`git diff -- note.txt` 查看未暂存改动，`git diff --cached -- note.txt` 查看已暂存改动。用 `git log --oneline -- note.txt` 找相关提交，再用 `git show <提交号>` 查看具体内容。
@@ -18,6 +20,16 @@ Git 中的恢复可以是还原文件、调整暂存内容或撤销提交。操�
 | 抵消已共享的提交 | `git revert <提交号>` | 保留原历史，生成反向提交 |
 
 覆盖文件前先另存仍要保留的内容。仅整理尚未共享的本地提交时，`git reset --soft HEAD~1` 可以把分支退回父提交，保留暂存区和工作区。误移分支时先用 `git reflog` 查找旧位置，用 `git branch rescue <提交号>` 保留找到的提交。
+
+## 撤出暂存，保留编辑
+
+在通用起步路线里，接着分支课中已经完成快进的练习目录做。先用 `git branch --show-current` 和 `git status --short` 确认当前为 main，状态为空。`git show HEAD:note.txt` 应显示 C。若状态不同，先只在纸上推演，不要拿自己的工作目录代替。
+
+1. 把练习 note.txt 的 C 改成 D 并保存。执行 `git add note.txt`。此时最后提交、暂存区、磁盘应分别是 C、D、D。
+2. 执行 `git diff --cached -- note.txt`，看到 C 到 D。再执行 `git diff -- note.txt`，应没有差异。先预测只撤掉暂存会动哪一格。
+3. 执行 `git restore --staged -- note.txt`。再看这两份差异。这次前者为空，后者才显示 C 到 D。执行 `git show :note.txt` 得到 C，用编辑器读文件仍为 D。三格变成 C、C、D。
+
+要保留已编辑的 D，就在这里停手。不要继续照抄表格中会覆盖文件的其他选项。选做的 `python3 workspace.py --show` 会独立复现四课的交接。下面的 replay.py 使用另一份新建仓库。
 
 ## 临时切走前，什么还留在原处
 

@@ -35,3 +35,11 @@ CREATE TEMPORARY TABLE legacy_width(a INT(1), b INT(10));
 SHOW WARNINGS;
 INSERT INTO legacy_width VALUES (123456, 123456);
 SELECT * FROM legacy_width;
+-- Contrast a covering index with an index condition that filters before a row read.
+CREATE INDEX lab_owner_body ON lab_search(owner_id,body);
+EXPLAIN FORMAT=TRADITIONAL SELECT id FROM lab_search WHERE owner_id=7 AND body LIKE '%aft';
+ALTER TABLE lab_search ADD COLUMN score INT NOT NULL DEFAULT 1;
+EXPLAIN FORMAT=TRADITIONAL SELECT score FROM lab_search WHERE owner_id=7 AND body LIKE '%aft';
+EXPLAIN FORMAT=TRADITIONAL SELECT score FROM lab_search FORCE INDEX(lab_owner_body) WHERE owner_id=7 AND body LIKE '%aft';
+SELECT SUM(score), COUNT(*) FROM lab_search WHERE owner_id=7 AND body LIKE '%aft';
+SELECT @@innodb_adaptive_hash_index, @@SESSION.long_query_time;

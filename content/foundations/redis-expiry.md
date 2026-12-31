@@ -26,6 +26,22 @@
 
 再看上限。若所有键都没有有效期，volatile 系列找不到候选键，需要额外内存的写入可能失败。LRU 偏向淘汰最近少用的键，LFU 关注访问频次，random 从候选中随机选，volatile-ttl 偏向剩余时间短的键。先确定候选范围，再谈选法。保留重要数据还需要容量告警、持久化和恢复演练。
 
+## 不设过期时间，哪个库先拒绝
+
+运行 notes-redis 的 `python3 capacity.py`。前三轮独立启动 Redis 7.2，分别设置 4 MiB 上限，尝试给 96 个不同的键各写 64 KiB 的值。仅值就有 6 MiB，另有键名和管理成本。没有键带有效期。rejected 表示至少遇到一次内存不足，evicted 表示至少淘汰过一个键。
+
+| 本轮设置 | rejected | evicted | 原因 |
+| --- | --- | --- | --- |
+| noeviction | True | False | 不选键淘汰，预算用尽后有写入被拒 |
+| volatile-lru | True | False | 只能从有过期时间的键里选，这里没有 |
+| allkeys-lru | False | True | 本实验还有可以淘汰的旧值 |
+
+第四轮重试 volatile-lru，唯一变化是每个键都有 120 秒有效期。输出 volatile-lru+ttl rejected False evicted True。原先没有候选，现在确实淘汰了尚未到期的键。
+
+脚本还会在前两轮确认，读第一个值的长度仍得到 65536，删除它返回 1。不能把拒绝增加内存的写入扩展成所有修改都会失败。不要依赖淘汰的具体数量和顺序。若把预算设得连实例本身的开销都放不下，会看到不同结果。
+
+[Redis 淘汰规则](https://redis.io/docs/latest/develop/reference/eviction/)
+
 ## 延伸核对
 
 [Redis 键的过期时间](https://redis.io/docs/latest/commands/expire/) · [Redis 内存淘汰](https://redis.io/docs/latest/develop/reference/eviction/)

@@ -17,7 +17,7 @@ System.out.println(first + " " + sorted + " " + names.size());
 
 ## 换一套比较规则
 
-把第二个声明改成 `Set<String> sorted = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);`，随后补上 `sorted.addAll(names);`。A 与 a 比较结果为 0，只会留下先加入的一项，结果为 [A, B]。这套规则与 String.equals 不一致，和别的 Set 比较时可能违反通用约定。
+把创建 sorted 的那一行改成 `Set<String> sorted = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);`，随后补上 `sorted.addAll(names);`。A 与 a 比较结果为 0，只会留下先加入的一项，结果为 [A, B]。这套规则与 String.equals 不一致，和别的 Set 比较时可能违反通用约定。
 
 TreeSet 需要元素按同一规则相互比较。没有合适的比较器时，把不能相互比较的类型混在一起可能抛出 ClassCastException。按键排序的映射可考虑 TreeMap，常规按键匹配又无排序需求时通常先考虑 HashMap。
 
@@ -25,7 +25,7 @@ TreeSet 需要元素按同一规则相互比较。没有合适的比较器时，
 
 编译 notes-java 中的 Order.java，再运行 `java Order`。第一份笔记是父类 Note，编号 2。第二份是子类 Star，编号 1，但变量声明仍然写 Note。执行 `next.compareTo(first)` 会由实际接收者 Star 打印 compare as Star 并返回 −1。反过来调用，普通 Note 直接返回 1。子类沿用同一套编号顺序。
 
-不指定外部比较器时，需要保证元素之间可以按自然顺序相互比较，不能死记“父类永远先比较”或“子类永远先比较”。指定 Comparator 后，集合沿用提供的比较规则。本例显式按编号比较，因此结果不依赖继承层次。
+不指定外部比较器时，需要保证元素之间可以按自然顺序相互比较，不能死记“父类永远先比较”或“子类永远先比较”。在 Order.java 里找 `ById`，它实现了 Comparator 接口。轮到它比较时，两个参数就是要排序的两份笔记。左边编号 1、右边编号 2，`Integer.compare(1, 2)` 是负数，编号 1 应排在前面。把 `new ById()` 交给 TreeSet 后就按它的规则比较。可以只交换 compare 中的两个编号，预测最后一行从 [1, 2] 变成 [2, 1]，检查插入顺序那一行有没有受影响。
 
 输入顺序 2、1、2。先用 LinkedHashSet 再放回 Vector，保留 [2, 1]。用按编号比较的 TreeSet 得到 [1, 2]。这里 equals、hashCode 和比较器都以编号为准。按键排序的 TreeMap 使用红黑树，查找和更新的典型接口保证是对数时间。普通 HashMap 的单个桶即便用了树，也没有让所有键全局有序。
 

@@ -208,6 +208,9 @@ export function readingStore(database, { personal = () => database } = {}) {
         ([bridge.label, bridge.prompt, bridge.check].some((text) =>
           text?.toLowerCase().includes(normalized),
         ) ||
+          bridge.worked?.some((text) =>
+            text.toLowerCase().includes(normalized),
+          ) ||
           bridge.parts?.some(matchesBridge));
       const results = catalog.sections
         .filter(
@@ -263,6 +266,9 @@ export function readingStore(database, { personal = () => database } = {}) {
               foundationDocument(item.id)
                 .transfer?.slice(0, 3)
                 .some((text) => text.toLowerCase().includes(normalized)) ||
+              foundationDocument(item.id).stops?.some((stop) =>
+                stop.some((value) => value.toLowerCase().includes(normalized)),
+              ) ||
               foundationDocument(item.id)
                 .checkpoint?.scenario.toLowerCase()
                 .includes(normalized) ||

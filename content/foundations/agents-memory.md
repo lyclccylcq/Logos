@@ -53,6 +53,31 @@
 
 在 preferences.py 给 u1 的 west 写入中文，u2 的 west 仍为未指定。把用户保持为 u1，只把项目改为 east，仍应为未指定。再回到原项目删除，旧版本迟到也不应让记录复活。这里验证的是隔离原则，不能据此声称复现了某个产品，也无法由节省了一段输入推出所有任务固定省多少词元。
 
+## 从 1.0 到 1.2 先查改变了什么
+
+按产品版本做一次资料核验。选择下列结论中能由对应记录证明的部分。
+
+| 材料 | 可以确认 | 还得另查 |
+| --- | --- | --- |
+| [Cursor 1.0 发布记录](https://cursor.com/changelog/1-0) | 当时从 Settings 的 Rules 开启，按人和项目保存 | 团队其他人能否看到个人记忆 |
+| [Cursor 1.2 发布记录](https://cursor.com/changelog/1-2) | 当时宣布正式提供记忆功能，后台生成的记忆引入用户审批 | 后续版本在哪个入口查看或删除 |
+| [项目规则说明](https://cursor.com/docs/context/rules) | 项目可以用 .cursor/rules 下的 .mdc 文件和作用条件 | 团队另建的任意目录是否会自动加载和更新 |
+
+拿到别人项目时先看实际提交了哪些规则文件，再看自己使用的版本、启用范围和允许连接的服务。测试时只用虚构偏好，比较同项目新会话、换人、换项目和删除后的结果。每次记录具体版本、哪条规则触发、哪份信息消失。未观察的同步机制要标为未知。不要把一个项目中节省的词元百分比当成产品承诺。
+
+## 把连接关掉后再读一次
+
+在 notes-agent 运行 `python3 history_lab.py`。用同一条虚构的语言偏好测试短期状态和持久存储，文件只建在临时目录。程序不会打开个人数据。
+
+1. 队列只留两条，依次加入 choose、read、verify 后，只剩 read、verify。不向队列写入，取最近两条时永远为空。
+2. 确认允许保存后写入中文。主动清空本轮队列，关闭并重新打开数据库。reopen 行的列表为空，但还能看见第 1 版中文。换用户、项目或空间后都读不到。
+3. 两个连接都读到版本 1。甲先存 English 变成 2。乙仍要求只改第 1 版，所以更新零行并得到 conflict。如果没有版本条件，旧决定可能覆盖新值。
+4. 删除后值为空，版本升到 3。重开连接，让第 2 版更新迟到，最后仍是 3 和 None。连声称自己是首次写入的旧操作也不能覆盖它。
+
+本例只演示同一文件中顺序交错的两次提交。留下版本是为阻止旧写入，值在应用层已经读不到。生产系统还要处理派生索引、缓存、副本和留存要求，不能从一条空值推断所有介质已经清除。
+
+[Python 的队列](https://docs.python.org/3/library/collections.html#collections.deque) · [SQLite 的连接隔离](https://www.sqlite.org/isolation.html)
+
 ## 延伸核对
 
 [MCP 的上下文与资源](https://modelcontextprotocol.io/specification/latest/server/resources) · [LangGraph 记忆概念](https://docs.langchain.com/oss/python/langgraph/memory)

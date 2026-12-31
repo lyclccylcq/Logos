@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useWorkspace } from "../context.jsx";
-import { scrollTo } from "./ReaderNavigation.jsx";
+import { focusReadingTarget, scrollTo } from "./ReaderNavigation.jsx";
 
 export function JavaFile({ program, notify }) {
   const { code, name, expected, setup } = program;
@@ -53,6 +53,30 @@ export function JavaFile({ program, notify }) {
         {name}.java。改了代码却看到旧结果时，先保存文件，再重新编译。
       </p>
     </details>
+  );
+}
+
+export function LessonSegments({ stops, toc }) {
+  const targets = stops.map(([heading]) => toc.find((h) => h.text === heading));
+  if (targets.some((h) => !h)) return null;
+  return (
+    <nav className="lesson-segments" aria-label="分段学习">
+      <p>分 {stops.length} 段读 · 每段末尾有一道自检题</p>
+      <div>
+        {stops.map(([heading, goal], index) => (
+          <button
+            type="button"
+            key={heading}
+            aria-controls={targets[index].id}
+            onClick={() =>
+              focusReadingTarget(targets[index].id, { watchLayout: false })
+            }
+          >
+            {index + 1}. {goal}
+          </button>
+        ))}
+      </div>
+    </nav>
   );
 }
 

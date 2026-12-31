@@ -29,6 +29,20 @@ ReAct 把判断下一步、执行动作和观察结果交替进行。在 `loop.p
 
 ReWOO 尝试先写带结果引用的计划，再由执行环节补上观察值。这能减少重复提供历史的开销，有依赖的动作仍应等待。多个执行者可以各自运行子循环，也可以由一个程序按依赖调度。任务要求人工确认时，把确认固定在有影响的操作之前。
 
+## 改完计划，为什么还在跑旧步骤
+
+程序一开始有两步，先查版本，再使用旧公告。第一步发现换版，于是重新赋值，打算改用新公告。运行 notes-agent 的 `python3 decisions.py`，看 old 这一行。用 for 遍历最初的列表时，循环已经拿到读取该列表的迭代器。将变量指向另一个列表，原来的迭代器仍能读出 use-old。
+
+新版用一个待办队列。每步从队首取一项，发现换版就清空过期任务，加入 read-new 与 verify-new。三步时完成，两步时只读了新公告，打印 unfinished。试着删掉 pending.clear() 再跑一遍，观察旧步骤怎样混回来。恢复后核对三步输出。真实任务已经写入的记录不会随队列清空而消失，重排计划之前要先查清已发生的动作。
+
+## 复核结果里出现通过二字就够吗
+
+同一个脚本第一行把 APPROVED 放到 NOT APPROVED 中查找，结果是 True。中文里搜索“通过”也会命中“未通过”。这里的程序要求收到完整对象，并逐个查验通过标志、星期和时间。布尔真值、数字 1 和字符串 "true" 不能互换。重复字段也要拒绝，不能只拿最后一个值。
+
+看 checked 行。八条中只有第一条符合。后面七条依次是未通过、字符串、数字、日期不符、时间不符、普通文字和字段重复。即使检查器报通过，周六的回答也不能引用周日的公告。交付核对和操作授权还要分开处理，模型不能批准自己去执行一项没有权限的动作。
+
+[Python 迭代器的创建](https://docs.python.org/3/reference/compound_stmts.html#the-for-statement) · [字符串里的成员检测](https://docs.python.org/3/reference/expressions.html#membership-test-operations)
+
 ## 延伸核对
 
 [工作流与智能体](https://www.anthropic.com/engineering/building-effective-agents) · [CoT](https://arxiv.org/abs/2201.11903) · [ReAct](https://arxiv.org/abs/2210.03629) · [Plan-and-Solve](https://arxiv.org/abs/2305.04091) · [Reflexion](https://arxiv.org/abs/2303.11366) · [ReWOO](https://arxiv.org/abs/2305.18323) · [ToT](https://arxiv.org/abs/2305.10601)

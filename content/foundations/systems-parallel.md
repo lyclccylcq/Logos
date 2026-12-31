@@ -42,6 +42,14 @@
 
 [PyTorch 集体通信](https://docs.pytorch.org/docs/2.10/distributed.html) · [ZeRO](https://arxiv.org/abs/1910.02054) · [流水线并行](https://arxiv.org/abs/1811.06965) · [张量并行](https://arxiv.org/abs/1909.08053)
 
+## 沿序列切开以后，另一半还用不用
+
+运行 `python3 sync.py`，先看 ranks 后面的四列。若分成四份，参数、梯度、优化器状态仍为 8、8、16 个单位。先只把最后一项除以四，得到 20。第二阶段再把梯度除以四，得到 14。第三阶段三项都除以四，得到 8。换成两个设备，末项就变为 16。把总显存都除以设备数会漏掉其他占用。
+
+再看最后两行。八个位置按 0 至 3、4 至 7 分给两台设备。若每个位置只沿自身特征维度做归一化，可以各算各的。因果注意力要看自己和所有更早位置，后半的四个查询分别需要 5、6、7、8 个键。仅用本地键只会得到 1、2、3、4，每行少四个，共缺 16 个配对。
+
+阅读技术资料时问清具体切了哪些层。在 Megatron 的术语中，早期序列并行（SP）拆分部分操作的激活，例如 LayerNorm、Dropout。上下文并行（CP）还沿序列拆输入和各层激活，做跨位置注意力时需要通信获取所需信息。其他系统命名可能不同。[Megatron Core 的切分说明](https://docs.nvidia.com/megatron/nightly/parallelism-guide/context-parallel)
+
 ## 延伸核对
 
 [PyTorch：DistributedDataParallel](https://pytorch.org/tutorials/intermediate/ddp_tutorial.html)

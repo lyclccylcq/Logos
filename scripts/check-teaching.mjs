@@ -175,6 +175,7 @@ const objectives = {
   "database-isolation": ["快照", "WAL", "READ COMMITTED", "REPEATABLE READ"],
   "database-storage": ["存储引擎", "InnoDB", "二级索引", "回表"],
   "database-scale": ["慢查询日志", "long_query_time", "分片", "副本"],
+  "database-routing": ["复制延迟", "shards.py", "分片", "版本"],
   "java-values": ["JVM", "javac Hello.java", "int n"],
   "java-numbers": ["类型", "int", "long"],
   "java-operators": ["运算符", "&&"],

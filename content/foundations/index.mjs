@@ -923,7 +923,7 @@ export const foundationPlan = [
       ["HEAD", "通常指向当前检出的分支。"],
       ["远程跟踪分支", "上次与远端同步时记录的分支位置。"],
     ],
-    ["git-model"],
+    ["git-files"],
   ),
   course(
     "git-sync",
@@ -1330,6 +1330,22 @@ export const foundationPlan = [
       ["分片键", "用于决定一条记录应存放或查询在哪个分片的字段。"],
     ],
     ["database-plan", "database-transactions"],
+  ),
+  course(
+    "database-routing",
+    "database",
+    [4, 5],
+    "用三个用户的笔记解释副本延迟、切换分片规则和遗漏一次更新的后果。",
+    [
+      ["复制延迟", "写入端已经提交到副本能提供这次修改之间的时间差。"],
+      ["分片路由", "按记录的键和当前规则选择目标库或目标表的过程。"],
+      ["全量复制", "按一个确定的起点，把当时要迁移的所有记录拷贝到目的地。"],
+      [
+        "增量追平",
+        "把起点以后发生的变化继续交给目标端处理，直到满足切换要求。",
+      ],
+    ],
+    ["database-scale"],
   ),
   course(
     "spring-start",

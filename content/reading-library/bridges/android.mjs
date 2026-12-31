@@ -12,8 +12,8 @@ export default [
   [
     "read-android-runtime-2",
     [["android-app", "三个版本号分别看哪里"]],
-    "把 26、36、36 写到三个配置项，解释对安装、编译和兼容行为的影响。",
-    "minSdk 管安装下限，compileSdk 给编译可见的接口，targetSdk 参与兼容行为选择。设备系统还要单独查。",
+    "minSdk、compileSdk、targetSdk 依次为 26、36、36。系统是 API 28，先不考虑其他限制。能安装吗？能直接调用 API 36 才有的方法吗？",
+    "安装下限允许 API 28。compileSdk 让代码能编译，不能给旧系统补齐新方法。调用前要做版本检查并提供替代路径。targetSdk 还影响兼容行为。",
   ],
   [
     "read-android-platform-1",
@@ -51,13 +51,13 @@ export default [
       ["android-kotlin", "复制对象和列表"],
       ["android-recycling", "两层相等各回答一个问题"],
     ],
-    "旧列表和新列表共享一项，原地改标题，再做差分为何看不出？",
+    "RecyclerView 的旧列表和新列表共享一个可变条目。先原地改标题，再交给 DiffUtil，为何可能看不出变化？",
     "容器复制没有隔离可变元素。保留旧快照并替换变化对象，按身份和内容分两次比较。",
   ],
   [
     "read-android-screen-1",
     [["android-lifecycle", "能看见不一定能交互"]],
-    "页面暂停后还能看见下面的文字吗？分别举出一种覆盖情况。",
+    "旧 Activity 进入 onPause 后还能被看见吗？对照半透明覆盖和全屏覆盖说明。",
     "半透明遮挡可能仍可见，全屏遮挡后通常还会停止。可见性、交互与销毁要分开验证。",
   ],
   [
@@ -99,7 +99,7 @@ export default [
       ["android-state", "把三种保存位置放到一次转屏里"],
       ["android-lifecycle", "常用回调"],
     ],
-    "两次 ON_CREATE 之间常见哪些事件？怎样确认是页面换了还是进程换了？",
+    "转屏引发页面重建，期间原进程还在。两次 ON_CREATE 之间常见哪些事件？怎样确认页面实例换了、进程没有换？",
     "对照暂停、停止、销毁与新实例创建、启动、恢复。记录进程号和页面标记，交代配置与保存条件。",
   ],
   [
@@ -114,19 +114,19 @@ export default [
   [
     "read-android-screen-4",
     [["android-navigation", "三张纸推一次入栈"]],
-    "A、B、C 上普通再开 B，和清到旧 B 再复用，各按一次返回会去哪？",
+    "同一任务栈从底到顶 A、B、C。一次按 standard 再开 B，一次用 CLEAR_TOP 和 SINGLE_TOP 组合再开 B，不加其他标志。分别按一次返回会去哪？",
     "默认新建 B 后返回 C。若同任务清掉 C 并复用旧 B，返回 A。说清模式和标记。",
   ],
   [
     "read-android-classic-10",
     [["android-navigation", "三张纸推一次入栈"]],
-    "已有目标 B 但顶上是 C，singleTop 会触达谁？",
+    "同一任务中已有 B，栈顶是 C。只用 singleTop 再启动 B，会复用旧 B 吗？若当前栈顶本来就是 B 呢？",
     "它只在目标恰好位于相应栈顶时复用。比较新建的 onCreate 和复用的 onNewIntent，说明新参数如何更新。",
   ],
   [
     "read-android-classic-58",
     [["android-navigation", "拿两个任务做对照"]],
-    "把 NEW_TASK 加入既有的清栈与复用组合，为什么仅凭 A、B、C 不够判断？",
+    "已有任务栈 A、B、C。启动 B 时使用 CLEAR_TOP 和 SINGLE_TOP，再加 NEW_TASK，为何只看这条栈仍不够？",
     "先判实际选择的任务和关联关系，再看目标所处位置、是否清除上方页面、能否接收新 Intent。",
   ],
   [
@@ -147,7 +147,7 @@ export default [
   [
     "read-android-classic-115",
     [["android-navigation", "两种返回亲手做"]],
-    "两边都传了一份带空格的 A，取消与确认后分别显示什么？",
+    "输入框内容是“ A ”，两端各有一个空格。传给预览页，约定确认时去掉首尾空格并返回，取消时不交付结果。两次回到原页各显示什么？",
     "小参数的键与类型要一致，注册结果回调。取消不改，确认才返回去空格后的 A。大对象改传标识。",
   ],
   [
@@ -168,7 +168,7 @@ export default [
   [
     "read-android-classic-132",
     [["android-fragments", "翻页和通信"]],
-    "分页容器的非当前页一定已经销毁了吗？把一行删掉后如何判断身份？",
+    "用 ViewPager2 和 FragmentStateAdapter 切页，非当前页一定已销毁吗？删除中间一页后如何判断剩余页的身份？",
     "页面可能只被限制到较低生命周期，也可能被回收。解释按需管理、稳定 ID 和 containsItem 的作用。",
   ],
   [
@@ -191,14 +191,14 @@ export default [
   ],
   [
     "read-android-classic-178",
-    [["android-work", "旧式串行服务和定时提醒"]],
+    [["android-work", "把启动和绑定分两列"]],
     "旧服务怎样把多个任务依次做完？换成新后台方案时先问什么？",
     "IntentService 有工作线程串行处理并可自行结束，已弃用。比较按需绑定、启动状态与退出后仍需恢复的持久工作。",
   ],
   [
     "read-android-components-2",
     [["android-work", "画一条可重试的上传"]],
-    "普通日志明晚前送达即可，用户闹钟却要求准点，谁应该等待网络？",
+    "普通日志允许有网络后延迟上传，用户闹钟要求按时在本机提醒。两者能共用一个等待网络的后台任务吗？",
     "可延期的上传用约束工作和可恢复重试。页面协程、准时提醒、持续可见的任务分别核对生命周期与系统限制。",
   ],
   [
@@ -260,14 +260,14 @@ export default [
   ],
   [
     "read-android-async-1",
-    [["android-queue", "post 一定进入哪个方法"]],
-    "给同一个 Handler 先 post 一个任务再发普通消息，两个都进覆盖的 handleMessage 吗？",
-    "Looper 从队列取消息并交给目标。先看消息回调，再看 Handler.Callback 是否消费，最后才可能进入 handleMessage。",
+    [["android-queue", "一条回调和两条消息进入同一队列"]],
+    "同一 Handler 先 post 一个 Runnable 再发一条普通消息。没有额外的 Handler.Callback 时，哪些会进入重写的 handleMessage？",
+    "Looper 取消息后交给目标。带 Runnable 的消息先走自己的回调，普通消息才走 handleMessage。另有 Handler.Callback 时，还得看它是否消费普通消息。",
   ],
   [
     "read-android-classic-520",
     [
-      ["android-queue", "一条消息为什么越过了另一条"],
+      ["android-queue", "一条回调和两条消息进入同一队列"],
       ["android-memory", "查找保留路径"],
     ],
     "页面退出后，一个延迟任务怎样还保留页面？",
@@ -281,8 +281,8 @@ export default [
   ],
   [
     "read-android-classic-578",
-    [["android-queue", "结束专用线程"]],
-    "专用线程准备退出时，一条到期、一条明天到期，怎样决定是否执行？",
+    [["android-queue", "按顺序找到 HandlerThread 的四处源码"]],
+    "专用 HandlerThread 还有两条普通消息，一条已经到期，另一条明天才到期。调用 quitSafely 后分别会怎样？怎样确认线程退出？",
     "说明带 Looper 的串行线程，先停新任务。quitSafely 处理已到期的消息，未来消息不保证执行，等待不得长期占主线程。",
   ],
   [
@@ -309,7 +309,7 @@ export default [
   [
     "read-android-async-5",
     [["android-coroutines", "谁失败、谁还在工作"]],
-    "每次都要重新读取、保留当前值、多人收一次通知，分别如何设计？",
+    "用 Kotlin Flow 实现每次订阅都重新读取、保留当前值、多个在线订阅者共享一次通知。三种需求分别怎么选？",
     "冷流可每次重启，StateFlow 提供当前值，SharedFlow 可共享并配置重放。必须交付的事实还要可靠保存。",
   ],
   [
@@ -320,7 +320,7 @@ export default [
   ],
   [
     "read-android-ipc-1",
-    [["android-binder", "画出双方和等待点"]],
+    [["android-binder", "改返回数组，谁的第一个数也变了"]],
     "同一个接口搬到另一进程后，哪些线程假设和对象假设需要重查？",
     "同进程可能直接使用调用线程，远程则由代理、传输和 Stub 分派，服务端可能并发。分清普通对象重建、引用与异常断连。",
   ],
@@ -332,7 +332,10 @@ export default [
   ],
   [
     "read-android-classic-492",
-    [["android-binder", "跨进程后还有同一个对象吗"]],
+    [
+      ["android-binder", "去程、回程和对象身份分开看"],
+      ["os-processes", "在纸上画两个窗口"],
+    ],
     "把一个可变对象交给远端后，本地继续修改，远端会同步看到吗？",
     "普通值经过封送与重建，不共享地址。AIDL 定义接口和数据方向，句柄有独立语义。区分业务序列化与底层数据搬运。",
   ],
@@ -354,8 +357,8 @@ export default [
   [
     "read-android-ipc-4",
     [["android-binder", "改用编号后还要检查什么"]],
-    "甲乙各有一把不同的锁，为什么也能互相等到无法前进？",
-    "画持锁、同步跨进程等待、回调再次请求资源的环。缩短临界区，移出远程调用，检查一致性和失败处理。",
+    "甲线程持锁 A 同步调用远端乙，乙又同步等待甲进程的另一条线程回调完成。这条线程也必须先拿 A。哪里形成等待环？若是原线程重入，结论一定相同吗？",
+    "甲等乙，乙等回调，回调线程又等甲释放 A。若回到原线程且锁可重入，这个特定环未必成立。不要跨远程调用持锁，返回后还要检查状态是否变化。",
   ],
   [
     "read-android-ipc-5",
@@ -397,7 +400,7 @@ export default [
   [
     "read-android-classic-70",
     [["android-startup", "界面树怎么接到窗口上"]],
-    "活动对象、窗口、装饰视图和自己写的内容，谁包含谁？",
+    "以传统 Activity 页面为例，Window、DecorView 和 setContentView 放入的内容有什么关系？谁管理窗口？",
     "Activity 管理窗口，DecorView 是窗口的顶层视图，内容放入相应容器，接入窗口后才参与实际遍历显示。",
   ],
   [
@@ -411,8 +414,8 @@ export default [
   ],
   [
     "read-android-views-1",
-    [["android-view", "算出一次测量结果"]],
-    "文字只要 60，父级上限 300，控件却占满 300。先检查哪行判断？",
+    [["android-view", "把上限改为 200 再测"]],
+    "自定义 View 期望宽度 60，没有额外内边距和最小宽度。父级传 AT_MOST 300，结果却测成 300。先检查什么？",
     "是否把 AT_MOST 的上限直接当成期望。按内容、边距与最小尺寸计算，再结合父级模式解析。",
   ],
   [
@@ -423,7 +426,7 @@ export default [
   ],
   [
     "read-android-classic-680",
-    [["android-view", "算出一次测量结果"]],
+    [["android-view", "把上限改为 200 再测"]],
     "内容连同内边距要 120，遇到上限 90 与精确 150，各怎样处理？",
     "先求含最小尺寸的期望，再遵守模式。受限时最大 90，精确时 150，还要对放不下的内容设策略。",
   ],
@@ -444,8 +447,8 @@ export default [
   ],
   [
     "read-android-views-2",
-    [["android-input", "再加一个纵向父容器"]],
-    "子项从原点移动到横 9、纵 3，再与横 3、纵 9 对照。谁处理？",
+    [["android-input", "把两次移动分别交给父子控件"]],
+    "纵向列表嵌横向子项，阈值 8，子项已接住按下。约定超过阈值后按主要方向分配。从原点分别移到 (9,3) 与 (3,9)，谁接着处理？",
     "超过阈值后看主要方向，横向子项与纵向父级分别接手。中途拦截要给旧目标取消，清理交互状态。",
   ],
   [
@@ -463,7 +466,7 @@ export default [
   [
     "read-android-views-6",
     [
-      ["android-input", "再加一个纵向父容器"],
+      ["android-input", "输入又改回来，还用搜索吗"],
       ["android-tests", "让断言变红再恢复"],
     ],
     "两次输入相隔超过防抖时间，后一次先返回，怎样防旧数据覆盖？",
@@ -478,8 +481,8 @@ export default [
   [
     "read-android-classic-282",
     [["android-animation", "三种动画的输入"]],
-    "一张张换图、按进度算变换和修改属性分别怎样决定第 150 毫秒的结果？",
-    "按各帧时长选图，或先求时间比例再做插值。比较只改变绘制和写回属性，说明非线性例子。",
+    "两张图依次各显示 100 毫秒。另一段属性动画在 200 毫秒内从 0 到 80，插值器把进度平方。第 150 毫秒显示第几张图？属性是多少？",
+    "第二张图在第 100 至 200 毫秒显示。时间比例 0.75，平方得 0.5625，线性估值得 45。仅变换绘制效果和写入属性要区分。",
   ],
   [
     "read-android-views-3",
@@ -537,7 +540,7 @@ export default [
   ],
   [
     "read-android-compose-4",
-    [["android-compose", "点击才启动的任务"]],
+    [["android-compose", "重组时别把工作做两遍"]],
     "按输入键加载、注册监听、点按后启动一次任务，各放在哪里？",
     "分别选择 LaunchedEffect、DisposableEffect 与 rememberCoroutineScope 返回的作用域，说明何时重启、取消和解除注册。",
   ],
@@ -561,20 +564,20 @@ export default [
   ],
   [
     "read-android-data-1",
-    [["android-network", "沿编号 7 走一遍"]],
-    "排队太久时，只加空闲连接保留数为什么可能无用？",
+    [["android-network", "异步有一人在等，同步请求还能回来吗"]],
+    "OkHttp 异步请求在 Dispatcher 里排队太久。只提高连接池允许保留的空闲连接数为什么可能没有用？",
     "异步调度控制请求开始与并发，连接池主要减少重新建立连接。分别测排队、建连、网络和下游耗时。",
   ],
   [
     "read-android-libraries-1",
-    [["android-network", "沿编号 7 走一遍"]],
+    [["android-network", "三次调用有几次真的经过网络"]],
     "一次界面操作为何可能没有网络拦截记录，也可能出现两次？",
     "缓存直接返回可能没有实际交换，重试或重定向可能有多次。结合调度、连接复用、应用与网络拦截器解释。",
   ],
   [
     "read-android-libraries-96",
     [
-      ["android-network", "沿编号 7 走一遍"],
+      ["android-network", "三次调用有几次真的经过网络"],
       ["java-proxy", "创建与调用代理"],
     ],
     "只声明一个接口，没有手写实现，路径参数怎样进入请求？",
@@ -583,13 +586,13 @@ export default [
   [
     "read-android-libraries-152",
     [["android-network", "老库如何拆开读"]],
-    "旧页面退出后仍有结果到达。队列里的请求和已经绑定的按钮分别怎么处理？",
+    "旧页面用 Volley 发请求，用 Butter Knife 绑定按钮。页面的视图已经销毁，响应还没到，哪些工作分别要收尾？",
     "说明 Volley 的队列、缓存、网络和交付，可按标签取消。区分注解生成的视图绑定，在视图销毁时解绑并核对替代路径。",
   ],
   [
     "read-android-data-2",
     [
-      ["android-network", "沿编号 7 走一遍"],
+      ["android-network", "三次调用有几次真的经过网络"],
       ["distributed-services", "重试与幂等"],
     ],
     "一次保存超时，没有收到结果，再调用会不会写两遍？",
@@ -617,7 +620,7 @@ export default [
   [
     "read-android-data-4",
     [
-      ["android-data", "分页也会撞上离线编辑"],
+      ["android-data", "先决定哪一份丢了也能恢复"],
       ["android-memory", "一张照片需要多少空间"],
     ],
     "小开关、可查询的笔记与大图，各自的读写与清理要求是什么？",
@@ -626,7 +629,7 @@ export default [
   [
     "read-android-classic-400",
     [["android-data", "从空库到带旧数据的库"]],
-    "旧用户已有 A，新安装预置 B，升级时怎样避免把 A 重置？",
+    "首次安装要预置 B，旧库已经有用户自己写的 A。升级时怎样避免把 A 重置成 B？",
     "区分首次建库预置、日常打开和版本迁移。按版本路径升级并对照字段、行数、已有内容及失败恢复。",
   ],
   [
@@ -635,7 +638,7 @@ export default [
       ["android-data", "从空库到带旧数据的库"],
       ["database-transactions", "亲自撤销一次"],
     ],
-    "给旧表加必填版本列，怎样验证迁移没有丢正文？",
+    "Room 旧表已有一行 id=7、标题 A。升级时新增必填版本列，旧记录约定版本为 0。怎样核对迁移后的数据和结构？",
     "提供合理的默认值或回填方案，对齐实体与数据库结构。用旧库带数据升级，核对 7、A、0 以及新建库结构。",
   ],
   [
@@ -674,12 +677,12 @@ export default [
       ["android-architecture", "线程模式和取消由谁决定"],
       ["android-coroutines", "订阅状态"],
     ],
-    "背景线程发布，界面需要更新。如何追到回调在哪个线程、何时停止？",
+    "EventBus 在后台线程发布事件，订阅方要更新界面。如何确认回调执行线程和取消订阅时机？换 Flow 又要看什么？",
     "按 ThreadMode 分析发布、主线程、后台及异步投递，再区分流的生产、收集与取消。核对订阅次数、异常和生命周期。",
   ],
   [
     "read-android-design-3",
-    [["android-architecture", "合并和观察数据流"]],
+    [["android-architecture", "从英文案例追一次收藏"]],
     "新闻先到，收藏列表未知，能否立刻把所有行标为未收藏？",
     "combine 首次要等两边均有值。若先展示新闻，显式标注收藏尚未知，再按 ID 合并，区分未知与已加载为空。",
   ],
@@ -713,13 +716,13 @@ export default [
       ["android-architecture", "用三项可失败的测试解释模式"],
       ["android-recycling", "同一张封面滚回来，具体复用了什么"],
     ],
-    "挑三个确实用过的变化点，如何证明抽象有用？",
+    "以笔记导出格式、保存校验次序、失败重试三个变化为例。各选一种组织方式，怎样用测试证明抽象有用？没有项目经验时按设计推演。",
     "用替换格式、顺序校验、排队重试等具体变化解释参与者与代价。列出改动前后测试，明确哪些仅为练习推演。",
   ],
   [
     "read-android-delivery-1",
     [
-      ["android-architecture", "把一次点击画成往返"],
+      ["android-modules", "什么时候值得继续拆"],
       ["engineering-boundaries", "领域驱动设计从哪一步开始"],
     ],
     "两个页面共同编辑一条笔记，按页面切两个数据模块会出什么问题？",
@@ -727,8 +730,11 @@ export default [
   ],
   [
     "read-android-delivery-2",
-    [["android-build", "编译能找到，运行还能找到吗"]],
-    "库接口暴露外部类型、只在内部使用、运行时由环境提供，三者各选什么？",
+    [
+      ["android-modules", "一次可重复的编译失败"],
+      ["android-build", "编译能找到，运行还能找到吗"],
+    ],
+    "在 Android 的 Gradle 库模块中，依赖类型出现在公开方法签名、只在内部使用、运行时由环境提供，三者分别考虑哪种依赖范围？",
     "依次考虑 api、implementation、compileOnly。分别核对下游编译可见性与运行时是否具备实际依赖。",
   ],
   [
@@ -740,7 +746,7 @@ export default [
   [
     "read-android-classic-847",
     [
-      ["android-build", "旧构建词汇怎样落到一份交付记录"],
+      ["android-build", "构建和安装"],
       ["jvm-loaders", "对比两份插件"],
     ],
     "把旧项目里“发一段更新代码”和正常升级区分开，需要确认哪些运行条件？",
@@ -748,7 +754,10 @@ export default [
   ],
   [
     "read-android-classic-928",
-    [["android-build", "旧构建词汇怎样落到一份交付记录"]],
+    [
+      ["git-model", "初始化和提交"],
+      ["android-build", "旧构建词汇怎样落到一份交付记录"],
+    ],
     "从提交到交付，每一步怎样确认产物可用，缩减与混淆有何差别？",
     "按构建、测试、签名、发布验证与回退准备说明证据。区分移除无用内容、优化实现、改名和资源处理。",
   ],
@@ -827,15 +836,15 @@ export default [
   ],
   [
     "read-android-platform-80",
-    [["android-startup", "入口、进程和窗口"]],
+    [["android-startup", "手算一条时间线"]],
     "把启动背景换成一张好看的图，能证明主线程更快吗？",
     "区分系统启动画面、应用首帧、正文就绪和可交互。相同设备与构建多次测量实际耗时。",
   ],
   [
     "read-android-performance-5",
-    [["android-memory", "一张照片需要多少空间"]],
-    "4000 乘 3000，按每像素四字节解码要多大？宽高都缩为四分之一呢？",
-    "约 4800 万字节即 45.8 MiB，缩后像素量为十六分之一。另看并发解码、缓存及实际内存格式。",
+    [["android-memory", "一张文件，三组大小"]],
+    "4000×3000 的图片按每像素四字节解码，只算像素共多少 MiB？宽高都缩为四分之一呢？",
+    "原始 48,000,000 字节，约 45.8 MiB。缩成 1000×750 后是 3,000,000 字节，约 2.86 MiB。再查实际像素格式、行跨度、同时解码和缓存开销。",
   ],
   [
     "read-android-platform-37",
@@ -861,7 +870,7 @@ export default [
   [
     "read-android-performance-7",
     [
-      ["android-memory", "一张照片需要多少空间"],
+      ["android-memory", "三十个键选哪种表"],
       ["algorithms-hashing", "在三只桶里找人"],
     ],
     "几十个整数键，需要频繁插入。选哪种映射前先测什么？",

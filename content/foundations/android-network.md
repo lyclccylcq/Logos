@@ -40,6 +40,34 @@ WebView 退出时停止页面工作，解除回调、观察与不再需要的接
 
 [Android 网络协议的证书检查](https://developer.android.com/privacy-and-security/security-ssl)
 
+## 三次调用有几次真的经过网络
+
+解压 notes-android。在包含 app 的目录执行 `gradle -p http run`。这是一个独立的 Java 控制台程序，只连接自己在本机回环地址启动的服务，不改变手机应用权限。JDK 17 或 21，Gradle 8.13，首次需要联网下载依赖。
+
+先读 http 下的 NotesApi.java。`get(7)` 交给 Retrofit 的接口代理，按注解把编号填进路径，得到可执行的调用。这里返回 `Call<Item>`，适配机制负责如何暴露调用，Items 转换器负责把响应正文读成 Item。具体发送由 OkHttp 完成。
+
+| 输入 | 是否来自缓存 | 应用拦截器累计 | 网络拦截器累计 |
+| --- | --- | --- | --- |
+| 7 | 否 | 1 | 1 |
+| 再查 7 | 是 | 2 | 1 |
+| 8 | 否 | 3 | 2 |
+
+第二次 7 有仍然新鲜、允许复用的缓存，应用仍发起一次逻辑调用。该实验的前两次真实网络交换还可以复用一条连接。观察 Loopback.java 统计的不同连接数，若看到不同数字，先核对连接是否关闭、客户端是否共享连接池和响应体是否读完。把服务响应头的缓存策略换成 no-store，预期网络次数变为三，原断言会失败。
+
+再读单独的 9。服务返回 200，内容却不符合转换器所需的格式。HTTP 成功不能替代解析成功，更不能替代业务完成。要重试写请求还要确认之前的效果和去重约定。
+
+[Retrofit 2.11 的服务代理](https://github.com/square/retrofit/blob/2.11.0/retrofit/src/main/java/retrofit2/Retrofit.java) · [转换器](https://github.com/square/retrofit/blob/2.11.0/retrofit/src/main/java/retrofit2/Converter.java) · [OkHttp 拦截器](https://github.com/square/okhttp/blob/master/docs/features/interceptors.md)
+
+## 异步有一人在等，同步请求还能回来吗
+
+继续看 Loopback.java 中的 queue。为了能看清排队，把这一次实验的 Dispatcher 异步并发上限设为 1。第一位进来后由本地服务器暂时等候一个信号。它没有结束前提交第二个异步调用。此时运行 1，等待 1。
+
+1. 立刻从控制台程序调用同步的 execute。这个调用占用自己的调用线程，服务器还有另一条工作线程可回应。实测输出 `sync 200 queued 1`。不要在 Android 界面线程照做。
+2. 放行第一位。随后两次异步调用都得到 200。把并发上限改成 2，原先“第二位仍在排队”的检查会失败。
+3. 回看上节的两次网络交换。调度器管执行机会，连接池管可复用连接。空闲连接保留数不是同时执行的请求数。实验没用 HTTP/2，不能由此推断多路复用时会有几条连接。
+
+[OkHttp 4.12 调度器](https://github.com/square/okhttp/blob/parent-4.12.0/okhttp/src/main/kotlin/okhttp3/Dispatcher.kt) · [连接池](https://github.com/square/okhttp/blob/parent-4.12.0/okhttp/src/main/kotlin/okhttp3/ConnectionPool.kt)
+
 ## 延伸核对
 
 [OkHttp 调用](https://github.com/square/okhttp/blob/master/docs/features/calls.md) · [连接](https://github.com/square/okhttp/blob/master/docs/features/connections.md) · [拦截器](https://github.com/square/okhttp/blob/master/docs/features/interceptors.md) · [Retrofit](https://github.com/square/retrofit) · [Android 网络安全配置](https://developer.android.com/privacy-and-security/security-config) · [WebView 通信边界](https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges)

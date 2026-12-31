@@ -38,6 +38,20 @@ GET n
 
 [Redis 事务的错误与回滚](https://redis.io/docs/latest/develop/using-commands/transactions/)
 
+## 收到、确认、保留是三件事
+
+运行 notes-redis 的 `python3 delivery.py`。看第二行起的结果。没有订阅者时，向频道发布得到 listeners 0。后来再订阅也不会收到历史内容。程序把相同文字另存为 Stream 记录 1-0，让消费组从历史起点读取。
+
+| 动作 | 看到的值 | 能说明什么 |
+| --- | --- | --- |
+| XREADGROUP 取得 A | pending 1 | 已交付给这组，记录仍待确认 |
+| XACK 这组的 1-0 | ack 1，pending 0 | 从这组的待确认清单移除一项 |
+| XLEN 查看记录 | length 1 | 本例确认后原记录仍保留 |
+
+把 XACK 使用的编号改成 2-0 再看。它从未被交付，ack 为 0，原来的 1-0 仍待确认。应用若在真正写入业务结果之前就确认，随后出错，确认本身找不回业务结果。相反，写入成功后没来得及确认就退出，重试时可能重复操作。要按业务编号防重，还要考虑记录裁剪、持久化和故障恢复。
+
+[Redis Pub/Sub](https://redis.io/docs/latest/develop/pubsub/) · [消费组读取](https://redis.io/docs/latest/commands/xreadgroup/) · [XACK](https://redis.io/docs/latest/commands/xack/)
+
 ## 延伸核对
 
 [Redis 事务与错误](https://redis.io/docs/latest/develop/using-commands/transactions/) · [发布订阅的交付语义](https://redis.io/docs/latest/develop/pubsub/)

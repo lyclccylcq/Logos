@@ -30,6 +30,7 @@ listener.security.protocol.map=PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
 log.dirs={folder / "data"}
 offsets.topic.replication.factor=1
 offsets.topic.num.partitions=1
+group.initial.rebalance.delay.ms=250
 transaction.state.log.replication.factor=1
 transaction.state.log.min.isr=1
 share.coordinator.state.topic.replication.factor=1
@@ -61,7 +62,7 @@ def experiment(root, home, pair):
     env = {k: os.environ[k] for k in ("PATH", "HOME", "JAVA_HOME", "LANG") if k in os.environ}
     env.update(KAFKA_HEAP_OPTS="-Xms256m -Xmx384m")
     libs = str(home / "libs" / "*")
-    names = [source / "Replay.java", source / "ReplicaGate.java"]
+    names = [source / "Replay.java", source / "ReplicaGate.java", source / "Groups.java"]
     subprocess.run(["javac", "-proc:none", "-encoding", "UTF-8", "-cp", libs,
                     "-d", str(root), *names], cwd=root, env=env, timeout=40, check=True)
     with socket.socket() as one, socket.socket() as two, socket.socket() as three:
@@ -77,6 +78,7 @@ def experiment(root, home, pair):
     with instance(home, root, env, cluster, 1, port, controller):
         run("Replay")
         if pair:
+            run("Groups")
             with instance(home, root, env, cluster, 2, extra, controller):
                 run("ReplicaGate", "both")
             run("ReplicaGate", "one")

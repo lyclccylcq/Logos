@@ -1,0 +1,11 @@
+groups:
+  - name: note_delivery
+    interval: 1m
+    rules:
+      - alert: BacklogHigh
+        expr: notes_waiting{queue="mail"} > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Check mail delivery

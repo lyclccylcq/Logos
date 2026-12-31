@@ -26,6 +26,14 @@ Windows 可以在 study 中右键打开终端并选择 PowerShell。macOS 可打
 
 提示找不到命令，先看是否装了该程序，安装后重新开终端。提示文件不存在，先列目录，再比对大小写和后缀。能打开但内容乱码，先确认保存和读取用的编码。一个汉字可能需要多个字节，不能用文件大小直接推断字数。
 
+## 为什么装过了还找不到
+
+终端里运行一个外部程序，可以写清它的完整路径，也可以只写名字。只写名字时，系统会到 PATH 列出的一组目录中寻找可执行文件。切换工作目录主要改变相对路径的起点，不会自动安装工具。
+
+试查一条命令。macOS 或 Linux 在常用终端输入 `command -v git`，Windows PowerShell 输入 `Get-Command git`。没装 Git 时可能没输出，或收到找不到命令的提示，先继续本课。若显示了路径，记下实际位置，再用 `git --version` 检查版本。只看下载文件所在的目录，无法确认是否正在用刚安装的版本。
+
+下载课程压缩包后先解压，再打开包含 README.md 的那一层。若只看到同名子目录，就再进一层。命令中的文件名必须能在当前目录找到，或有从此处出发的正确路径。
+
 ## 同名文件也可能读对名字、读错内容
 
 先用纸做。在 study 里也放一份 notes.txt，写 B。把 demo 里的那份改成 A。在两个目录各读一次，先写下你预期的字母。只换工作目录，结果就从 B 变成 A。排查时先确认自己的位置和输入文件的完整路径。
@@ -34,4 +42,4 @@ Windows 可以在 study 中右键打开终端并选择 PowerShell。macOS 可打
 
 ## 延伸核对
 
-[Python 文档中的路径与当前目录](https://docs.python.org/3/library/pathlib.html) · [PowerShell 的位置与导航](https://learn.microsoft.com/powershell/scripting/samples/managing-current-location)
+[命令查找](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/command.html) · [PowerShell 查命令](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/get-command) · [Python 文档中的路径与当前目录](https://docs.python.org/3/library/pathlib.html) · [PowerShell 的位置与导航](https://learn.microsoft.com/powershell/scripting/samples/managing-current-location)

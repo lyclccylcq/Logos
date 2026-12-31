@@ -4,6 +4,8 @@
 
 单向数据流让状态传给界面，让用户事件回到状态持有者。Repository 统一访问本地和远端数据，复杂或复用的业务规则可以提取成用例。ViewModel 把数据整理成界面可以直接显示的状态。
 
+第一遍把笔记编号写在两张纸条上，给收藏的编号画星。交换纸条后，星还跟原来的编号吗？看完「合并和观察数据流」，能分清「还没收到收藏数据」和「已经收到，收藏为空」就先停。第二遍跟着一次点击走到 FeedTest。旧工具留到遇到对应面试题时再查。
+
 ## 创建界面状态
 
 通过构造参数传入仓库，测试时可以替换数据来源。把合并规则写成只依赖输入的函数，便于检查输出。这里以记录 ID 和已收藏的 ID 集合为输入。
@@ -72,6 +74,21 @@ ViewModel 可以通过 `StateFlow` 暴露加载中、成功和失败状态。界
 这里用真实 Flow 验证合并，用手动发值代替仓库。没有下载新闻，也没有运行后台同步。区分“能证明合并规则”和“还要验证断网、写库失败、重新订阅”是回答这道架构题的一部分。
 
 [示例应用的架构路径](https://github.com/android/nowinandroid/blob/main/docs/ArchitectureLearningJourney.md) · [合并最新值](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/combine.html)
+
+## 旧题本里只留名字的四个工具
+
+假设从笔记列表进入详情，再返回十次。图片显示越来越慢，内存也涨了。先把几个现象拆开，工具名才能对上你想找的证据。
+
+| 想验证什么 | 旧项目会遇到的名字 | 要带回哪份证据 |
+| --- | --- | --- |
+| 已经离开的页面为什么还在 | LeakCanary | 应该释放的对象、通向它的引用路径、清理后再进出的结果 |
+| 界面线程在哪一段被拖住 | BlockCanary | 阻塞窗口、当时在执行的工作。可结合系统跟踪复核 |
+| 图片仓库由谁创建、多少页面共用 | Dagger 2 | 依赖由哪里提供、组件和作用域、实际生成的装配关系 |
+| 封面从哪里来、过期请求怎样替换 | Picasso | 加载、缓存、目标视图与取消关系。该库已标记弃用，阅读旧项目时再查具体版本 |
+
+例如事件总线的订阅者忘了解除，可能让旧页面继续存活。即便修好这条引用路径，也不能据此证明所有慢帧都消失了。重新测同一段滚动，确认主线程上有没有残留的耗时计算。Dagger 能帮忙组织依赖，无法自动决定一个订阅该活多久。
+
+[保留对象](https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/) · [历史阻塞监测工具](https://github.com/markzhai/AndroidPerformanceMonitor) · [Dagger](https://dagger.dev/dev-guide/) · [Picasso 项目状态](https://github.com/square/picasso)
 
 ## 延伸核对
 

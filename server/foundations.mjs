@@ -2,6 +2,7 @@ import { readingChapter } from "../content/reading-library/chapters.mjs";
 import { withRevision } from "../content/reading-library/revisions.mjs";
 import { lessonExamples } from "../content/foundations/examples.mjs";
 import { transferTasks } from "../content/foundations/transfer.mjs";
+import { readingStops } from "../content/foundations/reading-stops.mjs";
 import { checkpoints } from "../content/foundations/checkpoints.mjs";
 import { javaPrograms } from "./lesson-practice.mjs";
 import { isSupplement, readingTrack } from "../shared/reading-tracks.mjs";
@@ -10,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { foundationPlan } from "../content/foundations/index.mjs";
 import { teachingSubjects } from "../content/foundations/subjects.mjs";
+import { observations } from "../content/foundations/projects/observations.mjs";
 import { projects } from "../content/foundations/projects/index.mjs";
 
 const projectsByLesson = new Map();
@@ -17,6 +19,7 @@ for (const {
   lessons,
   files,
   commands = {},
+  setupByLesson = {},
   optionalScripts = {},
   ...description
 } of projects) {
@@ -39,6 +42,8 @@ for (const {
     projectsByLesson.set(file, {
       ...project,
       command: commands[file] || project.command,
+      setup: setupByLesson[file] || project.setup,
+      observe: observations[file],
       optionalScripts: optionalScripts[file],
     });
   }
@@ -72,6 +77,7 @@ const documents = new Map(
         markdown,
         example: lessonExamples[item.file],
         transfer: transferTasks[item.file],
+        stops: readingStops[item.file],
         checkpoint: checkpoints[item.file],
         programs: javaPrograms(item.file, markdown),
         project: projectsByLesson.get(item.file),
@@ -95,6 +101,7 @@ export const foundationMetadata = [...documents.values()].map(
     source,
     example,
     transfer,
+    stops,
     checkpoint,
     programs,
     project,

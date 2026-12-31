@@ -6,7 +6,7 @@ Kotlin 程序可以从 main 函数开始执行。函数前的 fun 用来声明�
 
 ## 选一个能运行的位置
 
-最短步骤是打开 [Kotlin Playground](https://play.kotlinlang.org/)，选择 JVM，用下一段完整代码替换示例并点击运行。只使用这里的练习数据。如果已安装 JDK 和 Kotlin 命令行，也可保存为 UTF-8 的 Notes.kt，在同目录执行 `kotlinc Notes.kt -include-runtime -d notes.jar`，再执行 `java -jar notes.jar`。找不到命令时检查 JDK 和编译器的 bin 目录。
+最短步骤是打开 [Kotlin Playground](https://play.kotlinlang.org/)，选择 JVM，用下一段完整代码替换示例并点击运行。只使用这里的练习数据。课末可下载 notes-kotlin，里面的 Notes.kt 与下方代码相同。这一课不用安装 Android 开发工具。如果已安装 JDK 和 Kotlin 命令行，也可保存为 UTF-8 的 Notes.kt，在同目录执行 `kotlinc Notes.kt -include-runtime -d notes.jar`，再执行 `java -jar notes.jar`。找不到命令时检查 JDK 和编译器的 bin 目录。
 
 ## 先看一遍，再改一处
 

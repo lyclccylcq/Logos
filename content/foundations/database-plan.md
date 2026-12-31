@@ -6,6 +6,8 @@
 
 ## 查看计划
 
+第一次可以跳到“让两份计划回答同一个问题”，只找两项信息，看两次返回的编号是否相同，再找哪一份遍历了整表。手头没有 MySQL 也能做。下一遍先读模拟计划再看真实输出，最后才做跨数据库比较。
+
 在 MySQL 中给查询加上 `EXPLAIN`，例如 `EXPLAIN SELECT id FROM item WHERE name = 'A';`。传统表格输出中的 `key` 是选择的索引，`rows` 是预计检查的行数，`Extra` 提供额外步骤。估计值需要结合实际运行数据核对。
 
 ## 定位耗时
@@ -60,6 +62,16 @@ MySQL 的 InnoDB 以聚簇索引组织行，二级索引通常还保留主键。
 为什么建索引只写了一列，第三次却能用两列？这里 InnoDB 的二级索引条目还包含主键值，优化器能利用这个扩展。第三次只剩 45007、46007、47007、48007、49007。第四次要取的 body 不在索引里，还要按主键找正文。估计行数、具体计划都可能因统计和环境不同而变化。重新创建一份相同的练习库再跑，第一行估计从 47534 变为 54481，真正插入的仍是五万行。
 
 [InnoDB 二级索引中的主键列](https://dev.mysql.com/doc/refman/8.4/en/index-extensions.html)
+
+## 索引条件下推仍可能要读正文
+
+继续看 notes-db 的 innodb.sql 末尾。lab_owner_body 包含 owner_id 和 body，还保留主键 id。查找用户 7 且正文以 aft 结尾的行。比较 SELECT id 和 SELECT score，两次筛选条件相同。score 是后来加的列，不在这个索引里。
+
+在 MySQL 8.4.13 的一次记录里，第一条显示 Using where 和 Using index。先按用户找到一组候选，在索引里就能检查后缀并得到编号。换成 score 后，优化器选了另一个较窄的索引。为看清差别，实验专门用 FORCE INDEX 指定复合索引，出现 Using index condition。这次可以先用索引里的 body 检查后缀，但匹配后还要从记录取 score。
+
+结果有 50 行，score 全为 1，总和 50。把后缀改成 aftx，核对确实没有匹配行。指定索引只为了控制实验条件，不说明这条计划在真实数据上更快。Using filesort 指排序需要额外步骤，也不能据此断定一定写了磁盘。
+
+[索引条件下推](https://dev.mysql.com/doc/refman/8.4/en/index-condition-pushdown-optimization.html) · [排序](https://dev.mysql.com/doc/refman/8.4/en/order-by-optimization.html)
 
 ## 延伸核对
 

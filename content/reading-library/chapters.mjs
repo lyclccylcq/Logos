@@ -75,7 +75,7 @@ const courses = chapterIndex([
   ["表与事务", "database-sql", "database-join", "database-transactions"],
   ["并发访问", "database-isolation"],
   ["索引设计", "database-storage", "database-index"],
-  ["查询诊断", "database-plan", "database-scale"],
+  ["查询诊断", "database-plan", "database-scale", "database-routing"],
   ["容器与依赖", "spring-start", "spring-container"],
   ["初始化与配置", "spring-lifecycle", "spring-wiring", "spring-boot"],
   ["事务边界", "spring-transactions"],

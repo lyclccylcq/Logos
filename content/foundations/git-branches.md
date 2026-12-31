@@ -6,7 +6,7 @@
 
 ## 没有远端时先在本机做一次协作
 
-沿用上一课已经提交 note.txt 的全新练习目录，当前分支为 main，`git status --short` 没有输出。先在它的旁边做一份只保存版本的本地仓库，再把这个位置取名为 origin。确保 ../study-remote.git 尚不存在，不需要联网。
+沿用[暂存练习](#/library/read-foundation-git-files)末尾的目录。用 `git branch --show-current` 核对当前分支为 main，`git show HEAD:note.txt` 显示 C，`git status --short` 没有输出。先在它的旁边做一份只保存版本的本地仓库，再把这个位置取名为 origin。确保 ../study-remote.git 尚不存在，不需要联网。
 
 ```sh
 git clone --bare . ../study-remote.git
@@ -19,7 +19,7 @@ git branch --remotes
 
 ## 获取和创建分支
 
-假设已克隆仓库，远端名为 `origin`。先用 `git status` 检查未提交的工作，再从已更新的远程跟踪分支开始。
+留在原来的练习目录，不进入旁边的 study-remote.git。这里已经把旁边的位置登记为远端 `origin`，不用再克隆一次。先用 `git status` 检查未提交的工作，再从已更新的远程跟踪分支开始。
 
 ```sh
 git fetch origin
@@ -30,6 +30,8 @@ git branch -vv
 `fetch` 获取远端提交并更新远程跟踪引用。`switch -c` 新建并切换分支，切换到已有分支可用 `git switch 分支名`。`branch -vv` 显示本地分支及跟踪关系。
 
 ## 同步与合并
+
+下面是实际协作时的选项。刚才建立的是本机练习仓库，没有网页或 PR。先跳过这些操作，到下一段做一次本地合并。
 
 - `git merge origin/main` 把已获取的主分支变化合入当前分支。可以直接前移时称为快进，历史已经分叉时通常创建合并提交。
 - 发生冲突时，用 `git status` 找到文件，核对并编辑内容，`git add` 标记已解决，再用 `git merge --continue` 完成。

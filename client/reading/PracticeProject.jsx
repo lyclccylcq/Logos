@@ -23,10 +23,15 @@ export default function PracticeProject({ project }) {
     <aside className="lesson-file lesson-project" aria-label="配套练习工程">
       <strong>配套练习 · {project.title}</strong>
       <p>{project.setup}</p>
-      <p>解压后在 {project.name} 目录打开终端，按顺序运行下列命令。</p>
+      <p>解压后在 {project.name} 目录打开终端，逐行运行。</p>
       <pre>
         <code>{project.command}</code>
       </pre>
+      {project.observe && (
+        <p className="project-observation">
+          <b>本课核对</b>　{project.observe}
+        </p>
+      )}
       {project.optionalScripts && (
         <details className="project-optional">
           <summary>选做本课实验 · {project.optionalScripts.join("、")}</summary>

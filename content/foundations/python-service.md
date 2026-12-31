@@ -19,7 +19,7 @@ print(endpoint(user()))
 print("after")
 ```
 
-应依次看到 before、dependency、hello Lin、after。先算 user() 才有 name 可以交给 endpoint。替换 user 的返回值后，问候也会变化。
+下载 notes-python 并解压，在目录里运行 `python3 order.py`，应依次看到 before、dependency、hello Lin、after。先算 user() 才有 name 可以交给 endpoint。替换 user 的返回值后，问候也会变化。
 
 ## 对照 FastAPI 的名称
 

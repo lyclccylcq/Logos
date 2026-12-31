@@ -36,7 +36,13 @@ class EditorModel(private val saved: SavedStateHandle) : ViewModel() {
 2. 等四秒，A 和收藏仍在，结果为“新结果 · 忽略 1 次”。转屏更换了页面实例，原作用域的 NotesModel 仍可接收返回。它用请求编号挡住迟到的旧值。
 3. 保存 A 到本机，再把输入改成 AC，不保存，点读取。屏幕上同时有草稿 AC 和本机记录 A。读取不会偷偷覆盖正在编辑的内容。
 
-配置改变时通常由系统重建页面并重新选择资源。若在清单中声明自己处理某些变化，要在相应回调里正确更新界面。它不能代替进程死亡后的恢复。实例状态由系统在合适时机保存，不保证每次编辑都立即落盘，也不要假定回调与停止的顺序跨版本相同。
+只看屏幕转过去了，还不能断定页面重建过。以 API 36 手机上一次同时改变方向与可用尺寸的旋转为例，先查清单里对应的 `<activity>`，再核对日志。
+
+- 默认由系统重建时，新实例可以重新选择横屏布局。比较旧实例的销毁与新实例的创建。
+- 若用 `android:configChanges` 接管本次涉及的全部变化，例如 `orientation`、`screenSize` 和 `screenLayout`，原实例可以收到 `onConfigurationChanged()`。只写方向可能漏掉尺寸变化。传统视图要检查旧布局、图片和尺寸是否需要重载。Compose 里读取了配置的地方可以重组，嵌入的旧视图还要单独检查。
+- 画一条分界线，左边是“页面还在，资源要换”，右边是“进程已换，数据要取回”。接管配置变化解决不了右边的问题。实例状态由系统在合适时机保存，不保证每次编辑都立即落盘。
+
+不同版本对不同配置项的默认处理有差别。例如 API 37 起部分键盘变化默认走回调，不能从一次旋转推出所有配置变化的行为。[配置变化与回调](https://developer.android.com/guide/topics/resources/runtime-changes) · [清单配置项](https://developer.android.com/guide/topics/manifest/activity-element#config)
 
 ## 同一个任务和一张新页面
 

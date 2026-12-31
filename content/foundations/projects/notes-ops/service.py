@@ -22,11 +22,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--long", action="store_true")
     parser.add_argument("--container", action="store_true")
+    parser.add_argument("--port", type=int, default=8017)
     args = parser.parse_args()
     render = format_long if args.long else format_short
     host = "0.0.0.0" if args.container else "127.0.0.1"
-    with HTTPServer((host, 8017), NotesHandler) as server:
-        print("http://127.0.0.1:8017/notes/7", flush=True)
+    with HTTPServer((host, args.port), NotesHandler) as server:
+        print(f"http://127.0.0.1:{server.server_port}/notes/7", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

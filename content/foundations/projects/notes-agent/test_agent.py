@@ -3,7 +3,9 @@ from unittest.mock import patch
 from loop import NOTICES, dispatch, run
 from preferences import Preferences
 from recover import Desk, accept, delegate
-from route import evaluate
+from route import evaluate, decide, direction
+from decisions import stale, revised, supported
+from receipts import pair
 
 
 class Checks(unittest.TestCase):
@@ -36,6 +38,36 @@ class Checks(unittest.TestCase):
         self.assertEqual((4, 1), evaluate(0, 0)[1:])
         self.assertEqual((6, 0), evaluate(.6, .1)[1:])
         self.assertEqual((5, 0), evaluate(.8, .1)[1:])
+
+    def test_plan(self):
+        self.assertEqual(stale(), ["check", "use-old"])
+        self.assertEqual(revised(3), (["check", "read-new", "verify-new"], "done"))
+        self.assertEqual(revised(1), (["check"], "unfinished"))
+        record = {"day": "周日", "time": "18:00"}
+        self.assertFalse(supported("NOT APPROVED", record))
+        self.assertFalse(supported('{"passed":1,"day":"周日","time":"18:00"}', record))
+        self.assertTrue(supported('{"passed":true,"day":"周日","time":"18:00"}', record))
+
+    def test_vectors(self):
+        self.assertEqual(decide([1, 1]), "ask")
+        self.assertEqual(decide([0, 0]), "ask")
+        self.assertEqual(decide([2, 1]), "lookup")
+        self.assertEqual(decide([1, 2]), "change")
+        self.assertIsNone(direction([(1, -1), (-1, 1)]))
+        with self.assertRaises(ValueError):
+            direction([(1, 2), (2,)])
+
+    def test_receipts(self):
+        a, b = ("x", "empty", None), ("y", "found", ["A"])
+        requests = [("x", "{}"), ("y", "{}")]
+        self.assertEqual(pair(requests, [b, a]), [a, b])
+        for replies in [[b], [a, a], [a, ("z", "found", [])]]:
+            with self.assertRaises(ValueError):
+                pair(requests, replies)
+        with self.assertRaises(ValueError):
+            pair(requests * 2, [a, b])
+        raw = '{"name":"read","args":{"id":"B","id":"A"}}'
+        self.assertEqual(dispatch(raw, {"A"}, {"read"}), ("invalid", None))
 
     def test_memory(self):
         p = Preferences()

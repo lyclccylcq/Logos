@@ -12,7 +12,7 @@ import {
 } from "../server/reading-library.mjs";
 
 test("foundations start with a principle, teach its use and keep a separate practice question and sources", () => {
-  assert.equal(foundationMetadata.length, 243);
+  assert.equal(foundationMetadata.length, 244);
   const ids = new Set();
   for (const item of foundationMetadata) {
     assert.ok(!ids.has(item.id));
@@ -98,7 +98,7 @@ test("foundation reading, body search, notes and explicit progress coexist with 
     catalog = store.catalog();
   const id = "read-foundation-jvm-memory";
   assert.equal(catalog.sections.length, 580 + 40);
-  assert.equal(catalog.foundations.length, 243);
+  assert.equal(catalog.foundations.length, 244);
   assert.equal(store.hasSection(id), true);
   assert.match(store.section(id).markdown, /后进先出/);
   assert.ok(store.search("栈帧", "jvm").some((item) => item.id === id));
@@ -125,6 +125,6 @@ test("foundation reading, body search, notes and explicit progress coexist with 
   const again = readingStore(db);
   assert.equal(again.note(id).content, "my understanding of frames");
   assert.equal(again.catalog().progress[0].completed, true);
-  assert.equal(again.export().foundations.length, 243);
+  assert.equal(again.export().foundations.length, 244);
   db.close();
 });

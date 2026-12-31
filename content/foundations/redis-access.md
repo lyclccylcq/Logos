@@ -34,6 +34,14 @@ KEYS 一次遍历键空间，在大库会长时间占用执行机会。SCAN 拆�
 
 [Redis 7.2 配置说明](https://github.com/redis/redis/blob/7.2/redis.conf) · [网络读写路径](https://github.com/redis/redis/blob/7.2/src/networking.c)
 
+## 没有返回键，怎么知道是否结束
+
+在 notes-redis 里运行 `python3 delivery.py`。看第一行。新建 16 个 note 开头的键和 16 个其他键，限制只匹配 note:*。程序从游标 0 开始，每轮把服务器返回的新游标交给下一次 SCAN。COUNT 3 是工作量提示，并不承诺每页三项。匹配是在遍历中进行的，某页可能没有匹配的键。
+
+用集合把重复名字合并。即使某页的列表为空，只要新游标不为 0，就还得继续。一次实测分十次，最后 unique notes 16。轮数和顺序会变。只有在这份不再修改的练习库中才拿固定名单来核对，边增删边扫描不会得到某一时刻的完整快照。
+
+[Redis SCAN 的范围与保证](https://redis.io/docs/latest/commands/scan/)
+
 ## 延伸核对
 
 [Redis 延迟诊断](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/) · [SCAN 的保证与限制](https://redis.io/docs/latest/commands/scan/) · [MEMORY USAGE](https://redis.io/docs/latest/commands/memory-usage/)

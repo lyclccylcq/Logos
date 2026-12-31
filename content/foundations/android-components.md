@@ -33,6 +33,16 @@ ContentProvider 暴露受控的内容 URI。调用方可通过 ContentResolver �
 
 假设读者只获准读编号 7，收到“列表有变更”的通知。下一次查询仍按原来的授权范围执行。取消观察要跟随使用者的寿命，避免页面关闭后继续收通知。
 
+## 收到通知后重查一次
+
+打开 notes-android 的 TitleProvider.kt 和设备测试 TitleTest。练习只在调试包里建立一条临时记录，编号 7，仅接受 title 这一列。编辑器里保存的笔记不参与这个实验。按 README 运行设备测试。
+
+1. 先写 A。用 `ContentResolver.query` 取得结果表，移到第一行，读出字符串并关表。把读到的值记成 before。
+2. 给同一条地址注册观察者，写入 B。等到通知后，先看 before，仍然是 A。通知里标明了变化的地址，已经取出的字符串不会自动改写。
+3. 按该地址重查，读到 B。再分别请求 8 号和 memo 列，两次都应被拒绝。最后注销观察并复原测试数据。
+
+本例把调用者和提供者放在同一个调试应用，演练的是查询边界和变更通知。跨应用文件分享还要另外核实接收方、授权的 URI 和读写范围。
+
 [内容解析器](https://developer.android.com/reference/android/content/ContentResolver) · [权限的保护级别](https://developer.android.com/guide/topics/manifest/permission-element)
 
 ## 给四道门分别找证据

@@ -24,6 +24,8 @@
 
 假设按用户编号除 4 的余数分片，7 和 11 都在 3 号分片。同一大客户可能让一个分片过热，跨客户统计要合并多处结果。直接把 4 改成 6 会改变很多旧记录的归属。先准备路由版本与迁移核对，再考虑扩片。
 
+在 notes-db 里执行 `python3 shards.py`。读到 write then read 2 1 时，解释哪一次读还没看见版本 2。再找 old shard 3 和 wrong route，检查为什么按新公式直接读取会像丢了记录。下一课再把迁移、补写与抽查串起来。
+
 [MySQL 复制](https://dev.mysql.com/doc/refman/8.4/en/replication.html)
 
 ## 日志为空也要核对采集范围

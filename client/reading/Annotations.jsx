@@ -68,7 +68,7 @@ export function Annotations({ notes }) {
         ))}
         {notes.some((note) => note.check) && (
           <p className="reading-source-divider">
-            以下保留来源原文，遇到冲突请以上述校正为准。
+            来源原文保留原貌，遇到冲突请以上述校正为准。
           </p>
         )}
       </aside>

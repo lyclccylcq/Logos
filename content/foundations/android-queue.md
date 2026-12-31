@@ -4,6 +4,8 @@
 
 消息循环让同一线程依次处理排队的任务。`MessageQueue` 保存待处理的消息。`Looper` 在所属线程取出就绪消息并分发，`Handler` 负责向指定循环投递和处理消息。回调在哪个线程执行，取决于 Handler 绑定的 Looper。
 
+第一次先在纸上标出任务交给谁、几点到期、几点最早能执行。读到「常用操作」末尾，能解释为什么到期了还要等，就完成了第一步。再读下一段判断页面关掉后该取消谁。等能跑练习应用后，再用 QueueTest 看分发，旧代码和源码留作复习。
+
 ## 初始化
 
 在 Android 代码中导入 `android.os.Handler` 和 `android.os.Looper`，用主线程的 Looper 创建 Handler。
@@ -56,6 +58,38 @@ HandlerThread 启动后提供带消息循环的线程。先停止接收新任务
 还要问旧程序在哪个系统、用什么执行器。历史上默认执行从单线程变为 Android 1.6 起可并行的线程池，Android 3.0 起默认又按串行路径安排。显式 executeOnExecutor 时需看传入的执行器。API 30 起弃用。新项目先决定任务要活到何时，再选有相应作用域的协程或执行器。
 
 [AsyncTask 的生命周期、取消与历史默认值](https://developer.android.com/reference/android/os/AsyncTask)
+
+## 一条回调和两条消息进入同一队列
+
+在专用练习模拟器上按 README 运行 QueueTest。先找到 `runnableCallbackAndFallback`。它先向同一个 Handler 投递一段代码，再发编号 1 和 2 的普通消息。记下四条输出，再看实际断言。
+
+| 记录 | 表示什么 |
+| --- | --- |
+| post | 这条任务自己带了要运行的代码 |
+| callback 1 | 普通消息先交给创建 Handler 时提供的回调，返回 true |
+| callback 2 | 回调也看到了 2，这次返回 false |
+| handle 2 | 轮到覆盖的 handleMessage 处理 |
+
+把回调中的 `message.what == 1` 改为比较 2。原检查会出现 handle 1，handle 2 消失。这个变化不需要换线程。
+
+第二个用例先排一个马上可执行的任务，再排一个十分钟后才到期的任务，随后安全退出。最终只有 due，线程已结束。入队成功无法证明未来任务一定执行。两个测试都在非界面测试线程等待，正常应用不能让界面长时间等它们。
+
+[Handler 的分发入口](https://developer.android.com/reference/android/os/Handler) · [安全退出](https://developer.android.com/reference/android/os/HandlerThread#quitSafely())
+
+## 按顺序找到 HandlerThread 的四处源码
+
+先画三列。Thread 提供执行代码的线程。Handler 绑定一个已有 Looper，负责投递和分发。HandlerThread 是准备好消息循环的专用线程。创建多个 Handler 并指向同一个 Looper，不会增加同时执行任务的线程数。
+
+以 Android 15 的源码为对照。请先打开 HandlerThread.java，按下列方法名查找，再回到练习包里的 QueueTest。
+
+1. 调用 `start()` 后，工作线程执行 `run()`。它先调用 `Looper.prepare()` 给当前线程准备循环。
+2. 发布循环引用并通知可能还在等它的调用者。`getLooper()` 可以在已启动但尚未准备好时等待。拿到引用不代表第一条业务消息做完了。
+3. `onLooperPrepared()` 可做启动准备。进入 `Looper.loop()` 后，取出的消息交给目标 Handler 的 `dispatchMessage`。先看随消息带的任务，再看回调，最后才可能进入覆盖的方法。
+4. 比较 `quit` 和 `quitSafely` 的语义。后者也不负责等到十分钟后的任务到期。练习用单独的完成信号等任务，用 join 确认退出，均不在界面线程长等。
+
+平台版本会改变内部实现。Android 17 面向目标 SDK 37 及以上应用的队列有无锁实现，不能把某个旧版本的内部链表与锁当作应用可以依赖的接口。
+
+[HandlerThread.run](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/os/HandlerThread.java) · [Looper.loop](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/os/Looper.java) · [Handler.dispatchMessage](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/os/Handler.java) · [Android 17 队列演进](https://developer.android.com/blog/posts/under-the-hood-android-17-lock-free-message-queue)
 
 ## 延伸核对
 

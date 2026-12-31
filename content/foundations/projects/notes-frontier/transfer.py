@@ -28,3 +28,23 @@ if __name__ == "__main__":
     candidates = [("几点", "何时", True), ("价格", "几点", False)]
     for old, new, verified in candidates:
         print("change", old, new, "label preserved", verified, encoder[old] == encoder[new])
+
+    # Second, disjoint exercise. Train, augmentation proposals and final examples
+    # are written independently. Frozen source groups are the only prior knowledge.
+    source_groups = {"闭馆": 0, "结束": 0, "打烊": 0, "票价": 1, "收费": 1, "花费": 1}
+    initial = [("闭馆", 1, "时间"), ("票价", 1, "费用")]
+    # (keyword, number of sites, target). Counts change, targets stay.
+    augmented = [("闭馆", 2, "时间"), ("票价", 2, "费用")]
+    unseen = [("结束", 1, "时间"), ("打烊", 2, "时间"),
+              ("收费", 1, "费用"), ("花费", 2, "费用")]
+    assert {x for x, n, y in initial + augmented}.isdisjoint(x for x, n, y in unseen)
+    for reuse in (False, True):
+        for expand in (False, True):
+            def feature(item):
+                word, count = item
+                return (source_groups[word] if reuse else word, count)
+            records = initial + (augmented if expand else [])
+            labels = fit([((x, n), y) for x, n, y in records], feature)
+            hits = sum(labels.get(feature((x, n))) == y for x, n, y in unseen)
+            print("reuse", reuse, "expand", expand, "hits", hits, "/", len(unseen))
+            assert hits == (2 * (1 + expand) if reuse else 0)

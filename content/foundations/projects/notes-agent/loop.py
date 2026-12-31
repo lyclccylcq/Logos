@@ -1,5 +1,6 @@
 """A deterministic host, with a policy function standing in for the model."""
 import json
+from decisions import unique
 
 # Fictional notices. Text may contain instructions. Only the structured fields are used.
 NOTICES = {
@@ -12,7 +13,7 @@ ACTIVE = {"A": 2, "B": 1}
 def dispatch(encoded, visible, allowed):
     # Wire format for this exercise only. Use provider-specific adapters in real services.
     try:
-        request = json.loads(encoded)
+        request = json.loads(encoded, object_pairs_hook=unique)
     except (ValueError, TypeError):
         return "invalid", None
     if type(request) is not dict or set(request) != {"name", "args"}:

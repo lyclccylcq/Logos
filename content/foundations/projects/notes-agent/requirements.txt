@@ -1,4 +1,4 @@
-# Only for typed_args.py, mcp_lab.py, chains.py, graph_lab.py and restart.py. No provider SDK or model is used.
+# Only for typed_args.py, mcp_lab.py, chains.py, messages.py, graph_lab.py and restart.py. No provider SDK or model is used.
 mcp==1.30.0
 langchain-core==1.9.8
 langgraph==1.3.6

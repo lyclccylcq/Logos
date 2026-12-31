@@ -38,7 +38,7 @@ function checkOrder(draft, completed = []) {
 
 test("every beginner route starts on paper, then runs through complete stages in prerequisite order without optional sources", () => {
   const publicOnly = lessons.filter((l) => l.foundation);
-  const sizes = { starter: 15, backend: 74, android: 41, ai: 36, model: 37 };
+  const sizes = { starter: 16, backend: 74, android: 41, ai: 36, model: 37 };
   assert.deepEqual(pathOptions(publicOnly), guidedPaths);
   assert.deepEqual(
     guidedPaths.map((p) => p.id),
@@ -75,6 +75,22 @@ test("every beginner route starts on paper, then runs through complete stages in
       if (stage.unread.length)
         assert.equal(next.pool[stage.end - 1], stage.unread.at(-1));
     }
+  }
+});
+
+test("the starter Git exercise passes the right working directory to each step", () => {
+  const route = guidedPaths.find((p) => p.id === "starter");
+  const steps = ["git-model", "git-files", "git-branches", "git-recovery"].map(
+    id,
+  );
+  const stage = route.stages.find((s) => s.ids.includes(steps[0]));
+  assert.deepEqual(stage.ids, steps);
+  for (const [i, step] of steps.entries()) {
+    if (i)
+      assert.ok(
+        lessons.find((l) => l.id === step).prerequisites.includes(steps[i - 1]),
+        step,
+      );
   }
 });
 

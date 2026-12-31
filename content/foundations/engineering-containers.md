@@ -8,7 +8,7 @@
 
 1. 安装 Python 3.11+，下载并解压 notes-ops。进入含 service.py 的目录，运行 `python3 service.py`。保持终端打开，浏览器访问 `http://127.0.0.1:8017/notes/7`，应显示 note 7。
 2. 换成 `/health` 看到 ok，换成 `/missing` 看到 404。只证明这个进程能处理这些请求，本例还没有检查外部数据库。
-3. 按 Control+C 停止，再运行 `python3 service.py --long`。刷新原笔记地址应显示 study note 7。若端口占用，先检查自己刚启动的练习。停掉本次服务后再做下一段。
+3. 按 Control+C 停止，再运行 `python3 service.py --long`。刷新原笔记地址应显示 study note 7。若端口占用，先检查自己刚启动的练习。也可以在 Python 命令末尾加 `--port 0`，用当次打印的地址。停掉本次服务后再做下一段。
 
 ## 选做的容器部署
 
@@ -38,6 +38,23 @@ Compose 可在一份文件里说明几个服务如何运行和连接。Kubernete
 存活检查失败达到阈值可以触发容器重启。就绪失败先退出普通流量接收名单，进程可保留。启动慢时可给启动探针单独的时间，避免刚开始就被错误重启。假设三个副本平均指标为 80，目标为 60，理想副本数是向上取整的 3 × 80 / 60，即 4。真实的水平自动扩缩容还受采样、容差、上下限、稳定窗口等约束。若瓶颈在数据库，先解决共用资源的压力。
 
 [探针](https://kubernetes.io/docs/concepts/workloads/pods/probes/) · [配置项](https://kubernetes.io/docs/concepts/configuration/configmap/) · [Secret](https://kubernetes.io/docs/concepts/configuration/secret/) · [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/) · [水平扩缩容](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
+
+## 构建完为什么还没有服务
+
+在一份新解压的练习目录中先执行 `docker compose config --quiet` 校验清单。再用 `docker compose config` 看 notes 服务用了哪个构建文件，宿主机的 8017 转给容器的哪个端口。配置通过没有运行程序。
+
+| 操作 | 在新练习目录里核对什么 |
+| --- | --- |
+| `docker compose build` | 已构建镜像，可能没有容器 |
+| `docker compose create` | 用已有镜像创建容器，`ps --all` 可以看到还没运行的实例 |
+| `docker compose up -d --build` | 先构建，再按需创建或重建并在后台启动 |
+| `docker compose ps` 和 `docker compose logs notes` | 前者核对运行与端口，后者查进程输出 |
+| 访问 /health 和 /notes/7 | 分别核对探测和业务响应 |
+| `docker compose down` | 收起这次练习中的容器和默认网络 |
+
+如果配置正确但本机端口被占用，构建仍可能通过，启动却会失败。不要停掉不认识的服务。确认之前的课堂进程已关，或调整练习的宿主机端口并同步修改访问地址。
+
+[解析清单](https://docs.docker.com/reference/cli/docker/compose/config/) · [构建](https://docs.docker.com/reference/cli/docker/compose/build/) · [创建容器](https://docs.docker.com/reference/cli/docker/compose/create/) · [启动](https://docs.docker.com/reference/cli/docker/compose/up/)
 
 ## 延伸核对
 

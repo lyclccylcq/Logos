@@ -11,6 +11,12 @@ class Examples(TestCase):
         w, out = attend(q, k, v, causal(1, 2))
         self.assertEqual(out, [[4.0], [6.0]])
         self.assertEqual(w[0], [0.5, 0.5, 0.0])
+        # The average of 2,6,10 equals the average of 2 and 10. Vary the masked key.
+        for middle in (6, 90):
+            weights, actual = attend([[0]], k, [[2], [middle], [10]], [[1, 0, 1]])
+            self.assertEqual(weights, [[0.5, 0.0, 0.5]])
+            self.assertEqual(actual, [[6.0]])
+        self.assertEqual(attend([[0]], k, [[2], [90], [10]], [[1, 1, 1]])[1], [[34.0]])
         self.assertEqual(attend([[99]], [[99]], [[2]], [[0]]), ([[0.0]], [[0.0]]))
         self.assertEqual(attend([[99]], [[99]], [[2]], [[1]])[1], [[2.0]])
         with self.assertRaises(ValueError):

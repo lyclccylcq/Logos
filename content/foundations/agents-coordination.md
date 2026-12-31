@@ -38,6 +38,17 @@ LangGraph 可用状态图和检查点，CrewAI 提供团队角色与流程，Mic
 
 Manus 对 Wide Research 的公开介绍支持按多个独立项目并行分派给通用实例。不能因此推出整个产品恒定使用三层角色、特定模型或每个任务都启动多人协作。把公告核验任务分成一批彼此独立的馆，用单人、并行两种方法统计漏项、冲突、等待和花费，这样才能判断该场景值不值得拆。
 
+## 两家馆都接上了 MCP，谁负责汇总
+
+设协调者收到“周日哪一家闭馆更晚”。试着在一张纸上画出三列，分别是协调者、西馆执行者和东馆执行者。
+
+- 协调者发出两项子任务，写上同一日期、任务号、输入版本和各自要查的馆。只许读取相应范围内的公告。
+- 每个执行者可以通过自己的 MCP 客户端确认工具列表，按所需参数调用对应馆的查询工具。把协议请求编号与本地子任务对齐。两个服务都有 search，调用时须同时记来源。
+- 西馆交付 18:00 和出处，东馆只返回一张缺日期的表。两次工具调用都可能成功，比较任务还没完成。由协调者要求东馆在预算内补日期，拿不到就报告无法比较。
+- 旧版东馆回执迟到时，按上文五个事件的办法拒收。任务如何切分、谁有权改动、结果何时可交付，仍由应用管理。
+
+也可以让同一程序分别调用两个工具，不派出独立执行者。比较两种分工时，保持日期、可见范围和验收条件相同。[MCP 的参与角色](https://modelcontextprotocol.io/specification/2025-11-25/architecture)
+
 ## 延伸核对
 
 [多智能体模式](https://docs.langchain.com/oss/python/langchain/multi-agent) · [CrewAI](https://docs.crewai.com/en/introduction) · [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/) · [Wide Research](https://manus.im/blog/introducing-wide-research) · [并行研究的工程经验](https://www.anthropic.com/engineering/multi-agent-research-system)

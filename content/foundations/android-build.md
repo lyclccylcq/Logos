@@ -6,7 +6,9 @@
 
 ## 构建和安装
 
-在包含 Gradle Wrapper 的 Android 工程根目录执行命令。以下假设应用模块叫 `app`，没有额外的产品风味。
+先解压 notes-android，进入能同时看到 settings.gradle.kts 和 app 的目录。在工程准备课配置好的终端运行 `gradle :app:testDebugUnitTest :app:assembleDebug`。打开 app/build/reports/tests/testDebugUnitTest/index.html 确认 18 项本地测试。再到 app/build/outputs/apk/debug 找 app-debug.apk。前一项能说明逻辑测试结果，后一项能拿去安装。先把这两样找到，再继续。
+
+这个练习包只带源码，用已安装的 Gradle 8.13。在根目录执行 `gradle wrapper --gradle-version 8.13` 才会生成随工程启动 Gradle 的脚本。已有脚本时，macOS 或 Linux 用下表的 `./gradlew`，Windows 用 `gradlew.bat`。想继续使用原来的 Gradle 也可以把表中开头的 `./gradlew` 换成 `gradle`。安装和设备测试只连专用空白模拟器。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -17,6 +19,18 @@
 | `./gradlew :app:connectedDebugAndroidTest` | 在连接的设备或模拟器上运行仪器测试 |
 
 构建会合并清单和资源，编译源码，生成 Android 运行时使用的 DEX。D8 负责字节码到 DEX 的转换，启用 R8 后还涉及代码压缩、优化和混淆。安装包需要签名。
+
+## 调试包能生成，为什么覆盖安装失败
+
+假设模拟器已装过同名练习包，换了构建环境后出现 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，后面写着 signatures do not match。先停在安装环节。应用还没启动，改页面代码或数据库升级语句都太早。
+
+1. 在 app/build.gradle.kts 查应用标识和版本，再运行 `gradle :app:signingReport`。在本机看 debug 对应的签名证书指纹，和上次构建的记录比较。调试用的用户目录改变时，工具可能创建另一份调试密钥。
+2. 保留旧应用和记录。若原有调试环境可用，回到它重新构建并覆盖安装，读取原来保存的练习文字。若旧签名不可用，另建空白模拟器做全新安装。不能从新装成功推出旧数据升级也成功。
+3. 不把调试密钥、密码或个人路径发给别人。真实发布还要查分发渠道的签名与更新规则。
+
+本次用 API 36 做了这个对照。第二个调试签名被拒绝，沿用原调试签名覆盖安装成功。前后核对的是同一条虚构记录，编号 7、内容 A、写入计数 3。你的计数应与自己安装前的值比较。第一次学习到这里就可以先做页面实验，下面有关发布优化与历史实现的部分可回来看。
+
+[应用签名与签名报告](https://developer.android.com/studio/publish/app-signing) · [构建工具的用户目录](https://developer.android.com/tools/variables)
 
 ## 选择验证环境
 
@@ -64,6 +78,22 @@ DEX 指令以寄存器为基本操作位置。纸面示意“v0 放 2，v1 放 3
 实操时可从本地执行 `gradle :app:assembleDebug` 开始，记录生成的是 APK、变体是 debug、版本号来自哪一行。再把旧库升级测试的默认值改错。即使 APK 能生成，升级流程仍会失败。发布前需复测目标变体、准备停止分发和修复方案，还要检查数据结构能否与兼容版本一起使用。
 
 [多 DEX 的方法引用限制](https://developer.android.com/build/multidex) · [优化发布版本](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization)
+
+## 遇到旧项目的三种更新方案
+
+假设维护笔记里出现“修好后直接下发”。先问当年的项目想改变什么、面向哪个运行时、今天还能否据此判断兼容。以下只用于读懂历史资料。
+
+| 旧名称 | 当年资料关注的层次 | 当前审查时怎样判断 |
+| --- | --- | --- |
+| Dexposed | 运行时的面向切面编程，在方法执行的特定位置加入行为 | 作者仓库已归档。不能当成现代平台保证的通用能力 |
+| AndFix | 运行时的方法替换 | 项目说明写的是 Android 2.3 至 7.0 的支持范围。不能据此断言 API 36 也兼容 |
+| Nuwa | 与旧版本构建结果关联的 Java 补丁方案 | 关注基线、构建工具、混淆和多 DEX 配置。旧示例成功无法证明当前发布条件满足 |
+
+三者并不共享一个足以解释全部行为的“先读某个文件”规则。还要把“某个类何时由谁定义”和“已安装应用如何经过验证更新”分开。仅凭文件名，不能保证已经创建的对象、旧数据和所有运行时都切换到新行为。
+
+回到练习。版本 1 已保存 A，版本 2 增加写入次数。即使 APK 顺利构建，数据库升级也可能漏掉默认值。先在原代码修复，按提交号构建、测试旧库和新库，核对应用标识、版本和签名关系，再通过受支持的分发机制更新。若要按需提供独立功能，可了解官方功能交付。不要用来源不明的运行时代码处理这次升级。
+
+[Dexposed 项目状态](https://github.com/alibaba/dexposed) · [AndFix 当年的兼容声明](https://github.com/alibaba/AndFix) · [Nuwa 历史资料](https://github.com/jasonross/Nuwa) · [应用签名](https://developer.android.com/studio/publish/app-signing) · [动态加载风险](https://developer.android.com/privacy-and-security/risks/dynamic-code-loading) · [功能交付](https://developer.android.com/guide/playcore/feature-delivery)
 
 ## 延伸核对
 

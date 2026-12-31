@@ -35,8 +35,8 @@ export const guidedPaths = [
       ),
       stage(
         "保存可回退的版本",
-        "在本地练习库提交、合并一次修改，再验证恢复后的内容。",
-        "git-model git-branches git-recovery",
+        "提交一份文件，快进合并，再取消一次暂存并验证磁盘上的编辑仍在。",
+        "git-model git-files git-branches git-recovery",
       ),
       stage(
         "选数据结构",
