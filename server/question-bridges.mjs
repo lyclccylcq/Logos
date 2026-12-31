@@ -10,7 +10,7 @@ import { isQuestion } from "../shared/reading-tracks.mjs";
 // Compile per installed catalog. A public-only reader must not see links,
 // prompts or counts for an absent private source. Keep all editorial data
 // on single-section responses, outside pinned documents and catalog caches.
-export function studyLinks(catalog, available) {
+export function studyLinks(catalog, available, sectionText) {
   const tutorials = new Set(catalog.foundations.map(({ id }) => id));
   const lessons = new Set(tutorials);
   const questions = new Map();
@@ -64,16 +64,33 @@ export function studyLinks(catalog, available) {
     const primary = targetsFor(targets);
     if (!primary.length) continue;
     const extra = more.filter((link) => lessons.has(link));
-    const parts = reviewPractice[id]?.map(
-      ([label, targets, prompt, check], i) => {
-        const primary = targetsFor(targets);
-        for (const link of primary) {
-          if (!relatedPractice.has(link.id)) relatedPractice.set(link.id, []);
-          relatedPractice.get(link.id).push({ id, part: i + 1, label });
-        }
-        return { label, primary, prompt, check, worked: workedParts[id]?.[i] };
-      },
-    );
+    // The first account restarts numbering for round two. Match by source
+    // order and withhold the attribution if the installed text has drifted.
+    const rows = reviewPractice[id];
+    const questionsInOrder = rows
+      ? [...(sectionText?.(id) || "").matchAll(/^\d+\. (.+)$/gm)].map((match) =>
+          match[1].trim(),
+        )
+      : [];
+    const parts = rows?.map(([label, targets, prompt, check], i) => {
+      const primary = targetsFor(targets);
+      const original =
+        questionsInOrder.length === rows.length
+          ? questionsInOrder[i]
+          : undefined;
+      for (const link of primary) {
+        if (!relatedPractice.has(link.id)) relatedPractice.set(link.id, []);
+        relatedPractice.get(link.id).push({ id, part: i + 1, label, original });
+      }
+      return {
+        label,
+        original,
+        primary,
+        prompt,
+        check,
+        worked: workedParts[id]?.[i],
+      };
+    });
     forward.set(id, {
       primary,
       prompt,

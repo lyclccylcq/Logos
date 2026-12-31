@@ -4,9 +4,9 @@
 
 分支是指向某个提交的可移动引用。`HEAD` 通常指向当前分支。创建分支会建立一个新引用，后续提交只推进当前分支。`origin/main` 是本地记录的远端分支位置，远端变化后需要获取更新。
 
-## 没有远端时先在本机做一次协作
+## 本地分支如何关联远程分支
 
-沿用[暂存练习](#/library/read-foundation-git-files)末尾的目录。用 `git branch --show-current` 核对当前分支为 main，`git show HEAD:note.txt` 显示 C，`git status --short` 没有输出。先在它的旁边做一份只保存版本的本地仓库，再把这个位置取名为 origin。确保 ../study-remote.git 尚不存在，不需要联网。
+沿用[暂存区](#/library/read-foundation-git-files)的例子，main 分支已提交 C，没有未提交的修改。另有一个不带工作区的裸仓库充当远端。下面四步依次代表复制历史、登记远端、获取远端信息和查看远程跟踪分支。
 
 ```sh
 git clone --bare . ../study-remote.git
@@ -15,11 +15,11 @@ git fetch origin
 git branch --remotes
 ```
 
-应看到 origin/main。对已经配有 origin 的其他仓库，跳过这一步。
+此时本地能看到 origin/main。
 
 ## 获取和创建分支
 
-留在原来的练习目录，不进入旁边的 study-remote.git。这里已经把旁边的位置登记为远端 `origin`，不用再克隆一次。先用 `git status` 检查未提交的工作，再从已更新的远程跟踪分支开始。
+这里已经把旁边的位置登记为远端 `origin`，不用再克隆一次。先用 `git status` 检查未提交的工作，再从已更新的远程跟踪分支开始。
 
 ```sh
 git fetch origin
@@ -31,16 +31,16 @@ git branch -vv
 
 ## 同步与合并
 
-下面是实际协作时的选项。刚才建立的是本机练习仓库，没有网页或 PR。先跳过这些操作，到下一段做一次本地合并。
+同一份历史也可以用托管平台来协作。下面比较几种常见操作。
 
 - `git merge origin/main` 把已获取的主分支变化合入当前分支。可以直接前移时称为快进，历史已经分叉时通常创建合并提交。
 - 发生冲突时，用 `git status` 找到文件，核对并编辑内容，`git add` 标记已解决，再用 `git merge --continue` 完成。
 - `git pull` 先获取，再按指定策略整合。`git pull --ff-only` 只接受快进。
 - 提交完成后用 `git push -u origin HEAD` 推送当前任务分支并设置上游，再通过 PR 申请合入目标分支。
 
-## 在两条分支上验证顺序
+## 两条分支与快进合并
 
-切到 feature/notes 后，另建一份 todo.txt，写入“复习”。执行 `git add todo.txt` 和 `git commit -m "增加复习项"`。在这个练习仓库执行以下三步。
+切到 feature/notes 后，另建一份 todo.txt，写入“复习”。执行 `git add todo.txt` 和 `git commit -m "增加复习项"`。
 
 1. `git switch main` 切回主分支，刚才的文件应暂时消失。
 2. `git merge --ff-only feature/notes` 只允许快进。

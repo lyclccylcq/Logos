@@ -1,3 +1,4 @@
+import { foundationDocument } from "./helpers/lesson-examples.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -13,10 +14,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { observations } from "../content/foundations/projects/observations.mjs";
 import { projects } from "../content/foundations/projects/index.mjs";
-import {
-  foundationDocument,
-  foundationMetadata,
-} from "../server/foundations.mjs";
+import { foundationMetadata } from "../server/foundations.mjs";
 
 function workspace(t) {
   const dir = mkdtempSync(join(tmpdir(), "logos-lesson-project-"));
@@ -39,7 +37,7 @@ function run(cmd, args, cwd) {
   return r.stdout.trim().replaceAll("\r\n", "\n");
 }
 
-test("the practice download registry permits only named source files and maps every command to a real lesson", () => {
+test("the archived example registry permits only named source files and maps every command to a real lesson", () => {
   const seen = new Set(),
     names = new Set();
   assert.equal(projects.length, 24);
@@ -117,7 +115,7 @@ test("the practice download registry permits only named source files and maps ev
 });
 
 test(
-  "each downloadable Java program compiles in isolation and prints the exact displayed result",
+  "each reference Java program compiles in isolation and prints the exact displayed result",
   { timeout: 240000 },
   (t) => {
     if (spawnSync("javac", ["-version"]).error?.code === "ENOENT")
@@ -915,7 +913,7 @@ test(
   },
 );
 test(
-  "starter Kotlin download matches the three runnable snippets without any Android build",
+  "starter Kotlin fixture matches the three runnable snippets without any Android build",
   { timeout: 120000 },
   (t) => {
     const cwd = workspace(t);

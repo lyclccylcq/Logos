@@ -40,7 +40,7 @@ export default [
     "read-hb-java-92627f0d6fa743",
     [
       ["spring-lifecycle", "从公共概念回到方法名"],
-      ["spring-start", "从空目录启动"],
+      ["spring-start", "从启动到拿到服务"],
     ],
     "把创建、装配、初始化和关闭的日志与框架方法逐一对上，哪一环可能交出代理？",
     "用 createBeanInstance、populateBean、initializeBean 说明典型次序，注明构造依赖更早解析、后处理器可产生代理，正常关闭时清理受管单例。",

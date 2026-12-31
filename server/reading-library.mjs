@@ -90,7 +90,14 @@ export function readingStore(database, { personal = () => database } = {}) {
         catalog,
         metadata,
         revision,
-        links: studyLinks(catalog, available),
+        links: studyLinks(
+          catalog,
+          available,
+          (id) =>
+            database
+              .prepare("SELECT markdown FROM reading_sections WHERE id=?")
+              .get(id)?.markdown,
+        ),
         sections: byId(catalog.sections),
         sources: byId(catalog.sources),
         foundations: byId(catalog.foundations),
@@ -156,6 +163,10 @@ export function readingStore(database, { personal = () => database } = {}) {
         .prepare("SELECT markdown FROM reading_sections WHERE id=?")
         .get(id);
       const meta = sections.get(id);
+      const guide = meta && handbookGuide(meta);
+      const preparation = links.byArticle.get(id)?.preparation;
+      const basis = guide?.foundationId || preparation?.id;
+      const lesson = basis && !meta.pending ? foundationDocument(basis) : null;
       return row && meta
         ? {
             ...meta,
@@ -164,8 +175,15 @@ export function readingStore(database, { personal = () => database } = {}) {
             bridge: links.forward.get(id),
             relatedQuestions: links.related.get(id),
             example: handbookExample(meta, sources.get(meta.sourceId)),
-            guide: handbookGuide(meta),
-            preparation: links.byArticle.get(id)?.preparation,
+            guide,
+            preparation,
+            oral: lesson?.oral,
+            // A linked article is not itself the source of an interview.
+            interviewLesson:
+              lesson?.interview ||
+              links.relatedPractice.get(basis)?.some((q) => q.original)
+                ? basis
+                : undefined,
             transfer:
               links.byArticle.get(id)?.transfer || handbookTransfer(meta),
             introduction: meta.pending ? undefined : articleGuide(meta),
@@ -263,6 +281,12 @@ export function readingStore(database, { personal = () => database } = {}) {
                   term.toLowerCase().includes(normalized) ||
                   definition.toLowerCase().includes(normalized),
               ) ||
+              foundationDocument(item.id).oral.some((text) =>
+                text.toLowerCase().includes(normalized),
+              ) ||
+              foundationDocument(item.id)
+                .interview?.question.toLowerCase()
+                .includes(normalized) ||
               foundationDocument(item.id)
                 .transfer?.slice(0, 3)
                 .some((text) => text.toLowerCase().includes(normalized)) ||

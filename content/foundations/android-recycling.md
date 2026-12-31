@@ -36,7 +36,7 @@ RecyclerView 是按需创建和复用条目视图的列表组件。它会让同�
 1. 7 号的 100 像素封面仍在别处显示，另一处按相同条件请求，可先查活跃资源。无人显示但还在内存时，可能命中内存缓存。
 2. 内存未命中，再看已处理资源的磁盘缓存和原数据的磁盘缓存。是否实际写入这些层取决于缓存策略等配置。改成 300 像素或加入裁剪，处理后的结果可能要重做，原数据仍有机会复用。
 3. 行已经绑给 9，而 9 没有封面。先清理上一项请求，明确设置无图状态。复用 Bitmap 内存池中的空间，只表示可用那块内存放新像素，不能据此认定拿到了正确图片。
-4. 在练习包运行 `gradle :app:testDebugUnitTest --tests "*ChangesTest"`。其中 adapterFullyRebindsAReusedRow 用字符串模拟封面，只验证重新绑定，没有统计真实 Glide 命中率。
+4. 如果一个测试用字符串模拟封面，只验证重新绑定，没有统计真实 Glide 命中率。
 
 [Glide 4 缓存键与查找次序](https://bumptech.github.io/glide/doc/caching.html) · [请求管理器的范围](https://github.com/bumptech/glide/blob/v4.16.0/library/src/main/java/com/bumptech/glide/manager/RequestManagerRetriever.java) · [位图池](https://github.com/bumptech/glide/blob/v4.16.0/library/src/main/java/com/bumptech/glide/load/engine/bitmap_recycle/BitmapPool.java)
 

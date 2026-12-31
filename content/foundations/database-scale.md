@@ -6,7 +6,7 @@
 
 ## 先找耗在哪里
 
-在自己的 MySQL 8.4 练习实例中，`SHOW VARIABLES LIKE 'slow_query_log';` 看是否启用，`SHOW VARIABLES LIKE 'long_query_time';` 看阈值。需要采集时可在独立实验实例的 mysqld 配置中设置 `slow_query_log=ON` 和 `long_query_time=1` 再启动。日志可能包含业务参数，正式环境按权限和脱敏流程处理。
+以 MySQL 8.4 为例，`SHOW VARIABLES LIKE 'slow_query_log';` 看是否启用，`SHOW VARIABLES LIKE 'long_query_time';` 看阈值。需要采集时可在独立实验实例的 mysqld 配置中设置 `slow_query_log=ON` 和 `long_query_time=1` 再启动。日志可能包含业务参数，正式环境按权限和脱敏流程处理。
 
 模拟两条都耗时一秒的记录。甲检查十万行只返回一行，锁等待很低。乙检查一行，大部分时间在等锁。对甲先比较执行计划和索引，对乙先查阻塞事务。改变一项后复放同样的请求，既看慢请求也看更新成本。
 
@@ -24,13 +24,13 @@
 
 假设按用户编号除 4 的余数分片，7 和 11 都在 3 号分片。同一大客户可能让一个分片过热，跨客户统计要合并多处结果。直接把 4 改成 6 会改变很多旧记录的归属。先准备路由版本与迁移核对，再考虑扩片。
 
-在 notes-db 里执行 `python3 shards.py`。读到 write then read 2 1 时，解释哪一次读还没看见版本 2。再找 old shard 3 和 wrong route，检查为什么按新公式直接读取会像丢了记录。下一课再把迁移、补写与抽查串起来。
+读到 write then read 2 1 时，解释哪一次读还没看见版本 2。再找 old shard 3 和 wrong route，检查为什么按新公式直接读取会像丢了记录。下一课再把迁移、补写与抽查串起来。
 
 [MySQL 复制](https://dev.mysql.com/doc/refman/8.4/en/replication.html)
 
 ## 日志为空也要核对采集范围
 
-在独立的 MySQL 练习实例查看 `SHOW VARIABLES LIKE 'log_output';`。输出目的地可能是 FILE、TABLE 或组合，NONE 会阻止写入查询日志。使用文件时再用 `SHOW VARIABLES LIKE 'slow_query_log_file';` 核对目标。阈值还可能受会话设置和最少检查行数限制。排查时确认使用的是同一实例、同一个时间窗口和实际生效的条件。没有日志不能单独证明每个请求都快。
+在 MySQL 中可以用以下语句查看日志输出位置， `SHOW VARIABLES LIKE 'log_output';`。输出目的地可能是 FILE、TABLE 或组合，NONE 会阻止写入查询日志。使用文件时再用 `SHOW VARIABLES LIKE 'slow_query_log_file';` 核对目标。阈值还可能受会话设置和最少检查行数限制。排查时确认使用的是同一实例、同一个时间窗口和实际生效的条件。没有日志不能单独证明每个请求都快。
 
 [MySQL 查询日志输出位置](https://dev.mysql.com/doc/refman/8.4/en/log-destinations.html)
 

@@ -6,7 +6,7 @@
 
 ## 先定义一种计数器
 
-新建空目录，在里面保存 `counter.py`。每个方法开头的 self 在调用时指向当前实例。
+假设下面的类定义在 counter.py 中。每个方法开头的 self 在调用时指向当前实例。
 
 ```python
 class Counter:
@@ -22,7 +22,7 @@ class Counter:
 
 ## 让另一个文件使用它
 
-在同一目录保存 `app.py` 并执行 `python3 app.py`。
+同一目录里的 app.py 引用了这个类。
 
 ```python
 from counter import Counter
@@ -34,18 +34,17 @@ print(a.total, b.total)
 
 第一行输出 3，第二行是 3 0。调用 a.add(3) 时，a 已经作为 self 传入。若提示找不到 counter，先确认两个文件名、大小写和所在目录。不要用 math.py、torch.py 这样的名字遮住要导入的包。
 
-## 把额外的包留在练习目录
+## 虚拟环境隔离的是依赖
 
-本课的两个文件只用 Python 本身。后续若某个实验提供 requirements.txt，先进入解压后能看见该文件的目录。用下表的解释器依次创建隔离环境、安装依赖和运行程序。安装只用可信来源与已经检查的依赖清单，需要网络。
+设项目甲依赖某个库的旧版本，项目乙需要新版本。venv 可以为两个项目安排不同的解释器入口和包搜索位置。
 
-| 步骤 | macOS 或 Linux | Windows |
-| --- | --- | --- |
-| 创建 | `python3 -m venv .venv` | `py -3 -m venv .venv` |
-| 查看当前环境 | `.venv/bin/python -m pip --version` | `.venv\Scripts\python.exe -m pip --version` |
-| 安装 | `.venv/bin/python -m pip install -r requirements.txt` | `.venv\Scripts\python.exe -m pip install -r requirements.txt` |
-| 运行当前 app | `.venv/bin/python app.py` | `.venv\Scripts\python.exe app.py` |
+| 情况 | 可以推出什么 |
+| --- | --- |
+| 甲能导入该库 | 甲的搜索路径能找到它 |
+| 乙提示模块不存在 | 先比较两个解释器和包搜索路径 |
+| 两边都能导入 | 还要比较版本，接口未必一致 |
 
-每次安装和运行都使用同一条解释器路径，无需先激活环境。安装成功后另一个 Python 仍可能找不到包。在报错的解释器里执行 `import sys` 和 `print(sys.executable)` 核对使用的是谁。
+同一文件名不保证使用同一环境。解释器的位置、模块的来源和已经导入的版本是三条不同的证据。
 
 ## 延伸核对
 

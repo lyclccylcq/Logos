@@ -6,7 +6,7 @@
 
 ## 先把分词器建出来
 
-下载 notes-ai，执行 `python3 tokens.py`。这个程序只用标准库，训练材料是 low、low、lower、log 四项。第一项先重复一次，是为了让相邻片段的出现次数发生变化。找到 main 中的 tokenizer，它由 `Tokenizer(words, steps)` 建立。下面三次都切同一个字符串 lowlog。
+这个程序只用标准库，训练材料是 low、low、lower、log 四项。第一项先重复一次，是为了让相邻片段的出现次数发生变化。找到 main 中的 tokenizer，它由 `Tokenizer(words, steps)` 建立。下面三次都切同一个字符串 lowlog。
 
 | 允许合并几轮 | 得到的片段 | 这个程序内的 ID |
 | --- | --- | --- |

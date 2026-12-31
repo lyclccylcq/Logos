@@ -4,9 +4,9 @@
 
 Android 应用由系统按需启动的组件组成。APK 是安装包，清单声明应用组件和入口。系统收到启动请求后先找到目标组件。冷启动时还要先创建应用进程，再在进程中创建页面实例。进程可以容纳多个组件，主线程负责分发界面事件和生命周期回调。
 
-## 先在工程里找到这两行
+## 从清单定位入口
 
-解压后的 app/src/main/AndroidManifest.xml 中有 NotesActivity，app/src/main/java/learn/notes/NotesActivity.kt 中能找到类和 `onCreate`。后者调用 setContent 接入界面。下面的清单片段已包含在工程，不要再粘一次。
+设笔记应用的 app/src/main/AndroidManifest.xml 中有 NotesActivity，app/src/main/java/learn/notes/NotesActivity.kt 中能找到类和 `onCreate`。后者调用 setContent 接入界面。下面的清单片段已包含在工程，不要再粘一次。
 
 桌面通常寻找带 MAIN 和 LAUNCHER 的入口。通知则可以携带由创建方预先定义的 PendingIntent，点击后按其中的目标与标记发起操作，未必先到桌面入口。外部入口要重新校验参数与访问权，构造合理的返回路径。已有进程可以承载新页面，同一页面也可能被复用。先问“哪个目标”，再问“哪个实例”。
 

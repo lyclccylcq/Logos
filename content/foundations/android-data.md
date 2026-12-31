@@ -28,9 +28,9 @@ FROM note AS n JOIN pending AS p ON n.id = p.note_id;
 
 服务器确认后只清理对应的待同步操作。若本地已经产生更新的修改，旧确认不能覆盖新状态。检测到版本冲突时按约定合并，或保留冲突供用户处理。
 
-## 从本机一行到表升级
+## 从一行数据到表升级
 
-先看 notes-android 的 LocalNote.kt。第一次打开数据库时建表。在空表保存 A 两次后行数仍是 1。程序在事务里更新主键 7，找不到才插入。第二次保存时正文不变，本地写入计数 revision 却从 1 增到 2。单看行数证明不了只执行过一次。REPLACE 可能先删除冲突行，不能把这种行为与普通原地 UPDATE 混用。上面的双表同步是独立练习。
+第一次打开数据库时建表。在空表保存 A 两次后行数仍是 1。程序在事务里更新主键 7，找不到才插入。第二次保存时正文不变，本地写入计数 revision 却从 1 增到 2。单看行数证明不了只执行过一次。REPLACE 可能先删除冲突行，不能把这种行为与普通原地 UPDATE 混用。上面的双表同步是独立练习。
 
 在独立测试库为版本 1 的 draft 表增加一列，语句为 `ALTER TABLE draft ADD COLUMN revision INTEGER NOT NULL DEFAULT 0`。工程中 onUpgrade 执行这条语句，onCreate 则一步建好版本 2 的表。表结构版本、本地写入计数、同步时服务器给出的记录版本是三个不同的数。先插入旧数据，再运行迁移，核对正文没变、写入计数为 0，并用新建库与升级库对照结构。不可用清库方式掩盖数据丢失。
 
@@ -50,11 +50,11 @@ SQLiteOpenHelper 第一次打开不存在的库时执行建库逻辑，版本变
 
 [Room 预置数据](https://developer.android.com/training/data-storage/room/prepopulate)
 
-## 用六次实验查分页
+## 六种分页边界
 
 把游标当成“接着从哪里取”的便条。账号、筛选条件、排序共同确定一份列表。相同账号在“全部”和“已收藏”里可看到同一条 7，各有自己的顺序和游标。账号乙的 7 是另一个对象。实验把这三份列表放在内存中，函数只按传入的顺序处理事件。
 
-在 notes-android 根目录运行 `gradle :app:testDebugUnitTest --tests "*PagesTest"`。先读 PagesTest，再按下面的顺序找 Pages.kt 的 begin 和 accept。把每步的成员、游标、当前请求编号分三列写下。
+把每步的成员、游标、当前请求编号分三列写下。
 
 | 到达的事件 | 应保留的事实 |
 | --- | --- |

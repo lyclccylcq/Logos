@@ -31,7 +31,7 @@ export default [
   [
     "read-hb-interview-010dea3a2e6c42",
     [
-      ["python-objects", "在画图后跑一次"],
+      ["python-objects", "从引用关系推断结果"],
       ["python-iteration", "画出共享的内层"],
     ],
     "原表 rows = [[1]]。先做直接赋值、外层浅复制和 deepcopy，再给 rows 末尾加 [2]，给第一行加 3。三份结果各是什么？",
@@ -80,7 +80,7 @@ export default [
   [
     "read-hb-interview-e025f71e0ed3ab",
     [
-      ["python-parallel", "运行另一个程序"],
+      ["python-parallel", "子进程与父进程的边界"],
       ["python-tasks", "创建和等待协程"],
     ],
     "要取得另一个程序的输出，能否把它的名字交给 await 就结束？",

@@ -12,8 +12,8 @@ function fields(params) {
     if (validId(params.get(key))) clean.set(key, params.get(key));
   for (const key of flags) if (params.get(key) === "1") clean.set(key, "1");
   for (const key of ["part", "at"])
-    if (/^[1-9]\d{0,2}$/.test(params.get(key)))
-      clean.set(key, params.get(key));
+    if (/^[1-9]\d{0,2}$/.test(params.get(key))) clean.set(key, params.get(key));
+  if (/^[23]$/.test(params.get("step"))) clean.set("step", params.get("step"));
   return clean;
 }
 
@@ -43,7 +43,18 @@ function link(path, params, steps) {
 
 export function linkedUrl(
   item,
-  { origin, practice, heading, part, study, via, exercise, prerequisiteAt } = {},
+  {
+    origin,
+    practice,
+    heading,
+    part,
+    study,
+    via,
+    exercise,
+    prerequisiteAt,
+    step,
+    destinationStep,
+  } = {},
   hash = globalThis.location?.hash || "",
 ) {
   const query = new URLSearchParams();
@@ -52,6 +63,8 @@ export function linkedUrl(
   if (heading) query.set("focus", heading);
   if (/^[1-9]\d{0,2}$/.test(part)) query.set("part", part);
   if (study) query.set("study", "1");
+  if (destinationStep === 2 || destinationStep === 3)
+    query.set("step", String(destinationStep));
   if (validId(via)) query.set("via", via);
 
   const [path, raw] = hash.split("?");
@@ -62,7 +75,11 @@ export function linkedUrl(
     validId(id) &&
     id === origin &&
     id !== item.id &&
-    (current.has("from") || exercise || prerequisiteAt !== undefined)
+    (current.has("from") ||
+      exercise ||
+      prerequisiteAt !== undefined ||
+      step === 2 ||
+      step === 3)
   ) {
     const state = fields(current);
     // Opening or closing the original is local UI state. The query string
@@ -73,11 +90,15 @@ export function linkedUrl(
       if (query.has("part")) state.set("part", query.get("part"));
       else state.delete("part");
     }
+    if (step === 2 || step === 3) {
+      state.set("step", String(step));
+      state.delete("exercise");
+      state.delete("at");
+    }
     if (exercise) state.set("exercise", "1");
     // Save the lesson's own heading number, never text copied from the URL.
     // Subsequent prerequisites reuse this same origin and return frame.
-    if (/^[1-9]\d{0,2}$/.test(prerequisiteAt))
-      state.set("at", prerequisiteAt);
+    if (/^[1-9]\d{0,2}$/.test(prerequisiteAt)) state.set("at", prerequisiteAt);
     steps.unshift([id, state.toString()]);
   }
   return link(readingUrl(item), query, steps.slice(0, 4));

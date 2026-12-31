@@ -1,4 +1,4 @@
-# 读懂模块依赖，亲手制造一次编译失败
+# Android 模块与依赖的可见范围
 
 ## 基本原理
 
@@ -19,17 +19,12 @@
 
 ## 一次可重复的编译失败
 
-下载 notes-android。解压后留在根目录，使用 JDK 17 或 21 和 Gradle 8.13。`-p edges` 让 Gradle 只看包里的独立练习。这个工程用三个很短的 Java 文件展示基本规则，无需启动模拟器。
+这里有三个模块。screen 展示页面，catalog 提供查询，key 定义编号类型 NoteKey。为什么改了 catalog 的依赖声明，先报错的却可能是 screen？
 
-1. 打开 edges/settings.gradle.kts。screen 调用 catalog，catalog 使用 key。Screen.java 里 `Catalog.start().id()` 是先拿到编号对象，再取出整数。运行 `gradle -p edges :screen:run`，输出 7。
-2. 看 edges/catalog/build.gradle.kts。默认通过 `api(project(":key"))` 让使用者也能看到 key 里的类型。加上实验开关，运行 `gradle -p edges -PhideKey :screen:run`，脚本改用 implementation。预期 screen 编译失败，找不到 NoteKey。
+1. screen 调用 catalog，catalog 使用 key。Screen.java 里 `Catalog.start().id()` 是先拿到编号对象，再取出整数。假设最初输出 7。
+2. 最初 catalog 通过 `api(project(":key"))` 让使用者也能看到 key 里的类型。如果只把这项依赖改为 implementation，key 的类型便不再通过这条路径公开。预期 screen 编译失败，找不到 NoteKey。
 3. 为什么报错在 screen？Catalog.start 的公开返回类型就是 NoteKey。调用方得先知道这个类型有哪些方法，才能验证 id 的调用。调用方连类型都找不到，程序还没运行。
-4. 分两次执行下面的命令。第一份清单只有 catalog，第二份在它下面还有 key。程序运行时会用到的东西，编译这个调用点时未必能直接看到。去掉开关重跑第一步，又会打印 7。
-
-```text
-gradle -p edges -PhideKey :screen:dependencies --configuration compileClasspath
-gradle -p edges -PhideKey :screen:dependencies --configuration runtimeClasspath
-```
+4. 此时 screen 编译时的依赖清单 compileClasspath 只有 catalog，运行时的清单 runtimeClasspath在它下面还有 key。程序运行时会用到的东西，编译这个调用点时未必能直接看到。
 
 这里的 api 是 Gradle 配置。名字相同不代表一个模块叫 api 就会替你选择这个配置。若 screen 自己明确依赖 key，结果也会变化。
 

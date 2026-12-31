@@ -3,7 +3,7 @@ export default [
   [
     "read-hb-java-c73c9c81cfb012",
     [
-      "在 notes-spring 中，NotesService 想格式化标题，只声明需要 Label。配置负责选择具体实现，把构造参数从 shortLabel 换成 longLabel，再启动。",
+      "假设NotesService 想格式化标题，只声明需要 Label。配置负责选择具体实现，把构造参数从 shortLabel 换成 longLabel，再启动。",
       "第 3 行从 note: A 变成 study note: A。把组装权交给外部体现控制反转。构造时把选好的对象传进去，是落实这种安排的一种依赖注入方式。",
     ],
   ],
@@ -18,7 +18,7 @@ export default [
     "read-hb-java-c73086b60367ef",
     [
       "自己写的格式化类可以标成组件交给扫描。第三方类无法改源码，可以在配置类用 @Bean 方法构造它。需要整组配置时可以用 @Import 引入。",
-      "也能像 Wiring.java 一样编程登记定义。先找容器是从哪里得到创建规则，再查按类型有几个候选。若多条路径都注册同一类，注入时可能需要明确名字。",
+      "也能用代码登记定义。先找容器是从哪里得到创建规则，再查按类型有几个候选。若多条路径都注册同一类，注入时可能需要明确名字。",
     ],
   ],
   [
@@ -31,7 +31,7 @@ export default [
   [
     "read-hb-java-92627f0d6fa743",
     [
-      "在 notes-spring 启动记录里圈出 1 created、2 initialized、7 closed。找出构造器需要的参数，定位初始化方法，再看是谁关闭了容器。",
+      "一份容器日志里有 1 created、2 initialized、7 closed。找出构造器需要的参数，定位初始化方法，再看是谁关闭了容器。",
       "先解析构造依赖并创建，再填充适用属性、执行感知和初始化回调，初始化后还可包装成代理。正常关闭时才执行相应销毁回调。只在方法里 new 一次不经过这条完整路径。",
     ],
   ],
@@ -39,7 +39,7 @@ export default [
     "read-hb-java-968d34e0ff07be",
     [
       "Draft 的字段需要 Index，Index 又要 Draft。允许提前引用时，先有 Draft 实例，再由工厂按需提供早期引用，完成两边组装后登记正式单例。",
-      "Wiring.java 禁止这一机制时启动失败。改成两边的构造器都要求先拿到对方，即使允许早期引用也无法迈出第一步。抽出协调者可以让依赖方向清晰。",
+      "禁止这一机制时启动失败。改成两边的构造器都要求先拿到对方，即使允许早期引用也无法迈出第一步。抽出协调者可以让依赖方向清晰。",
     ],
   ],
   [
@@ -52,7 +52,7 @@ export default [
   [
     "read-hb-java-4843c46774f4e1",
     [
-      "将 Label 自动配置类的全名写进 Boot 3 的 AutoConfiguration.imports，由 Starter 提供相应依赖。在 notes-boot 里运行 mvn package，核对默认、自定义、缺类和关闭功能四项。",
+      "将 Label 自动配置类的全名写进 Boot 3 的 AutoConfiguration.imports，由 Starter 提供相应依赖。再比较默认、自定义、缺类和关闭功能四项。",
       "改掉入口再测，默认生效的用例会失败。其他三个用例仍可能通过，因为它们都不需要那份默认对象。入口文件、条件与业务行为应分别验证。",
     ],
   ],

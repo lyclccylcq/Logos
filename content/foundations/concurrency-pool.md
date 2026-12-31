@@ -29,7 +29,7 @@ System.out.println(b.join());
 
 ## 让前三个任务先不要结束
 
-下载 notes-threads，编译 Capacity.java 并执行 `java Capacity`。程序里的 CountDownLatch 像一道需要数到零才放行的门。running 等两项工作已开始，release 让工作者先不能结束。这样才有条件稳定观察第四次提交。
+程序里的 CountDownLatch 像一道需要数到零才放行的门。running 等两项工作已开始，release 让工作者先不能结束。这样才有条件稳定观察第四次提交。
 
 输出先是 workers = 2, queued = 1，再是 fourth rejected。最后放行、关闭并等待，完成量为 3。只把最大线程数改为 3 后，第四项能被接受，原检查会失败。这个反例同时要求三个前提，核心线程已满、队列已满、最大线程数受限。
 

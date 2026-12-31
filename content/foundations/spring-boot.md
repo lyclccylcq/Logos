@@ -6,7 +6,7 @@ Spring Boot 的自动配置会先检查项目里有什么，再决定是否提�
 
 ## 手推一次条件报告
 
-在[容器练习](#/library/read-foundation-spring-container)里用过的 notes-spring 使用普通 Spring Framework，明确指定 Config.class。下面在纸上换成 Boot 3 应用。假设 Label 自动配置需要先满足 `@ConditionalOnClass(Label.class)`，提供默认实现的方法再检查 `@ConditionalOnMissingBean(Label.class)`。
+[容器课](#/library/read-foundation-spring-container)里的例子 使用普通 Spring Framework，明确指定 Config.class。下面在纸上换成 Boot 3 应用。假设 Label 自动配置需要先满足 `@ConditionalOnClass(Label.class)`，提供默认实现的方法再检查 `@ConditionalOnMissingBean(Label.class)`。
 
 | 接口类存在 | 已有自定义对象 | 默认实现 |
 | --- | --- | --- |
@@ -24,13 +24,13 @@ Spring Boot 的自动配置会先检查项目里有什么，再决定是否提�
 
 普通 Spring 的 `@Conditional` 把注册决定交给条件对象。可以在配置类或创建 Bean 的方法上使用。让条件的 matches 在读取到“允许添加标签”时返回 true，容器才继续处理相应定义。它作用在登记阶段。运行中的业务请求是否有权限，仍需在处理请求时判断。
 
-Boot 为常用场景提供组合注解。在 notes-boot 的 LabelConfiguration 中，类上要求 Label 可见，属性 notes.enabled 为 true 或没有设置。方法上再要求当前没有 Label 实例的匹配定义。要预测结果，先看类的门槛，再看具体方法。
+Boot 为常用场景提供组合注解。在示例配置类 LabelConfiguration 中，类上要求 Label 可见，属性 notes.enabled 为 true 或没有设置。方法上再要求当前没有 Label 实例的匹配定义。要预测结果，先看类的门槛，再看具体方法。
 
 [Spring 6.2 条件注解](https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Conditional.html)
 
 ## 验证四种启动结果
 
-下载 notes-boot。另开一个目录，按随包说明运行 `mvn package`。从 pom.xml 看 Starter 带来哪些依赖，再看 Label.java 的格式化接口和 LabelConfiguration.java 的条件。测试里启用自动配置，没有主动导入标签配置。Boot 能否找到它，取决于打包的入口文件。
+设 Starter 带来了 Label 接口和带有条件的 LabelConfiguration 配置。测试里启用自动配置，没有主动导入标签配置。Boot 能否找到它，取决于打包的入口文件。
 
 | 改动 | 测试应该观察到什么 |
 | --- | --- |
@@ -39,7 +39,7 @@ Boot 为常用场景提供组合注解。在 notes-boot 的 LabelConfiguration �
 | FilteredClassLoader 模拟缺少标签类 | 正常启动，没有默认标签 |
 | 传入 notes.enabled=false | 容器没有 Label |
 
-一次实测四项都通过。在新副本中清空 imports 文件再跑，只有 defaultIsAvailable 失败。其余三种情况本来就不依赖那个默认对象的存在。恢复文件里的一行 `learn.boot.LabelConfiguration` 再测。只看“能启动”会漏掉这类错误。
+一次实测四项都通过。当 imports 文件为空时，只有 defaultIsAvailable 失败。其余三种情况本来就不依赖那个默认对象的存在。关键在于文件里的这一行 `learn.boot.LabelConfiguration`。只看“能启动”会漏掉这类错误。
 
 [Spring Boot 3.5 · 编写和测试自动配置](https://docs.spring.io/spring-boot/3.5/reference/features/developing-auto-configuration.html)
 

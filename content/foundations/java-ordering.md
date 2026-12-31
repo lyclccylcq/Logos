@@ -23,7 +23,7 @@ TreeSet 需要元素按同一规则相互比较。没有合适的比较器时，
 
 ## 先确认是谁在执行比较
 
-编译 notes-java 中的 Order.java，再运行 `java Order`。第一份笔记是父类 Note，编号 2。第二份是子类 Star，编号 1，但变量声明仍然写 Note。执行 `next.compareTo(first)` 会由实际接收者 Star 打印 compare as Star 并返回 −1。反过来调用，普通 Note 直接返回 1。子类沿用同一套编号顺序。
+第一份笔记是父类 Note，编号 2。第二份是子类 Star，编号 1，但变量声明仍然写 Note。执行 `next.compareTo(first)` 会由实际接收者 Star 打印 compare as Star 并返回 −1。反过来调用，普通 Note 直接返回 1。子类沿用同一套编号顺序。
 
 不指定外部比较器时，需要保证元素之间可以按自然顺序相互比较，不能死记“父类永远先比较”或“子类永远先比较”。在 Order.java 里找 `ById`，它实现了 Comparator 接口。轮到它比较时，两个参数就是要排序的两份笔记。左边编号 1、右边编号 2，`Integer.compare(1, 2)` 是负数，编号 1 应排在前面。把 `new ById()` 交给 TreeSet 后就按它的规则比较。可以只交换 compare 中的两个编号，预测最后一行从 [1, 2] 变成 [2, 1]，检查插入顺序那一行有没有受影响。
 

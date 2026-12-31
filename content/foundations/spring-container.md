@@ -16,7 +16,7 @@ Spring 容器负责创建和连接应用中的对象。由容器管理的对象�
 
 ## 观察候选和作用域
 
-在练习工程的 Config.java 暂时去掉 `@Qualifier("shortLabel")`。以同一命令启动时应看到 `expected single matching bean but found 2: shortLabel,longLabel`。先确认同时注册了两份 Label，恢复限定符再启动。容器负责组装，构造器负责接收。依赖注入是控制反转的一种具体方式。
+假设 shortLabel 和 longLabel 都实现了 Label，没有默认候选，也没有名称匹配。少了 `@Qualifier("shortLabel")`，容器就会发现两个候选而无法选出一个。限定符给出了选择条件，构造方法负责接收选中的对象。依赖注入是控制反转的一种具体方式。
 
 BeanDefinition 是描述“如何创建”的登记信息，含类型、工厂方法、作用域等。默认 singleton 是同一个容器内同一个定义复用一份实例。prototype 通常在每次请求这个 Bean 时创建新的实例。支持 Web 作用域的容器还可让 request 跟随一次请求、session 跟随一次会话。作用域不保证对象中的可变字段线程安全。
 

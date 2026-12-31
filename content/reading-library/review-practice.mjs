@@ -95,7 +95,7 @@ export const reviewPractice = {
     [
       "二面 5 · 协议",
       [
-        ["agents-protocol", "做一次真正的本地调用"],
+        ["agents-protocol", "一次工具调用的消息顺序"],
         ["agents-tools", "一次调用的来回"],
       ],
       "完全没有模型时，固定的客户端还能列出工具并查公告吗？",

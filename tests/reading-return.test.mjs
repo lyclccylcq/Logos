@@ -134,3 +134,30 @@ test("nested navigation never forwards arbitrary URLs, notes, headings, drafts, 
     prior = target;
   }
 });
+
+test("article, concept and bank preserve the exact learning step but never a draft", () => {
+  const start = linkedUrl(
+    lesson,
+    { origin: article.id, step: 3, destinationStep: 3 },
+    hash("library/" + article.id + "?study=1&draft=private"),
+  );
+  assert.equal(query(start).get("step"), "3");
+  for (const step of [2, 3]) {
+    const intoBank = linkedUrl(
+      question,
+      { origin: lesson.id, practice: true, step },
+      hash(start),
+    );
+    const returned = backUrl(lesson, {}, hash(intoBank));
+    assert.equal(query(returned).get("step"), String(step));
+    const end = backUrl(article, {}, hash(returned));
+    assert.deepEqual(Object.fromEntries(query(end)), { step: "3", study: "1" });
+  }
+  const bad = linkedUrl(
+    question,
+    { origin: lesson.id, step: 22, destinationStep: 22 },
+    hash("library/" + lesson.id + "?from=" + article.id + "&step=99"),
+  );
+  assert.ok(!query(bad).has("step"));
+  assert.ok(!query(backUrl(lesson, {}, hash(bad))).has("step"));
+});

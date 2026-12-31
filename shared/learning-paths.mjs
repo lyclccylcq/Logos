@@ -21,31 +21,31 @@ export const guidedPaths = [
   {
     id: "starter",
     title: "通用起步",
-    outcome: "会用终端、读懂进程，能独立检查一次修改。",
+    outcome: "能说明文件、进程和版本的关系，解释数据结构的选择。",
     stages: [
       stage(
         "从文件开始",
-        "在终端找到练习文件，区分文件、运行中的程序和它的线程。",
+        "同一份程序打开两次，文件、进程和线程的数量一定相同吗？",
         setup + " os-processes os-scheduling",
       ),
       stage(
         "内存和读写",
-        "画出程序读一段文件的过程，指出可能在哪一步等待。",
+        "读文件时，哪些步骤可能要等待？数据会经过哪里？",
         "os-memory os-io",
       ),
       stage(
         "保存可回退的版本",
-        "提交一份文件，快进合并，再取消一次暂存并验证磁盘上的编辑仍在。",
+        "暂存后又编辑，提交会保留哪一版？取消暂存会丢掉编辑吗？",
         "git-model git-files git-branches git-recovery",
       ),
       stage(
         "选数据结构",
-        "比较查找与遍历成本，手推队列、树和查重。",
+        "查重、按顺序取出、按编号查找，分别适合哪种结构？",
         "algorithms-cost algorithms-linear algorithms-hashing algorithms-trees",
       ),
       stage(
         "走一遍算法",
-        "手推排序和图搜索，给重复值和环各举一个反例。",
+        "怎样判断排序是否稳定？图里有环时，怎样避免重复访问？",
         "algorithms-sort algorithms-graph",
       ),
     ],
@@ -53,49 +53,49 @@ export const guidedPaths = [
   {
     id: "backend",
     title: "Java 后端",
-    outcome: "从第一行代码到一个能保存、查询和处理失败的服务。",
+    outcome: "从变量和对象讲到请求、数据库和服务失败后的处理。",
     stages: [
       stage(
-        "跑通第一个 Java 文件",
-        "编译并运行，改掉一处整数运算，先预测再核对输出。",
+        "从源码到执行结果",
+        "源码改了，为什么输出没变？两个整数相除，结果一定有小数吗？",
         setup +
           " java-values java-numbers java-operators java-branches java-control",
       ),
       stage(
         "给笔记一个对象",
-        "写方法创建笔记，画出两个引用如何指向同一个对象。",
+        "两个变量指向同一份笔记，改对象与改变量的结果有何不同？",
         "java-arrays java-methods java-classes java-objects java-dispatch java-access java-text java-strings",
       ),
       stage(
         "按编号查、按顺序取",
-        "分别用列表、集合、映射和队列处理顺序、重复与查找，再合上课文解释选择。",
+        "列表、集合、映射和队列在顺序、重复与查找上有何区别？",
         "java-types java-collections java-list java-set java-map java-queue java-iteration java-generics",
       ),
       stage(
-        "看见失败和并发",
-        "让一次坏输入有明确结果，再复现两个线程更新同一数字时的差异。",
+        "异常与并发",
+        "异常发生后谁来处理？两个线程各加一次，结果为何可能只多一？",
         "java-exceptions java-cleanup java-resources java-functions java8-lambda os-processes os-scheduling jvm-memory jvm-areas concurrency-threads concurrency-execution concurrency-memory concurrency-coordination concurrency-locks",
       ),
       stage(
-        "把笔记写进库",
-        "关联两张表，验证失败回滚，读一次执行计划并区分找到的行和查过的行。",
+        "数据库如何保存笔记",
+        "查到一行是否只读了一行？事务失败后，哪些修改还会留下？",
         "python-script " +
           sql +
           " algorithms-cost algorithms-linear algorithms-trees database-storage database-index database-plan",
       ),
       stage(
         "追踪请求",
-        "发出两次请求，分别解释正常响应与未找到，指出数据从哪里来。",
+        "收到 404 与连接失败有何区别？哪些环节已经完成？",
         http + " networks-session",
       ),
       stage(
         "让 Spring 管理依赖",
-        "替换服务依赖，再发请求保存、查询，复现重试、冲突和事务回滚。",
+        "依赖由谁选择？调用绕过代理时，为什么事务可能没有生效？",
         "java-annotations java-reflection java-proxy spring-start spring-container spring-lifecycle spring-wiring spring-boot spring-transactions spring-mapping spring-service",
       ),
       stage(
         "面对过期与重复通知",
-        "让一次旧缓存过期。重放同一个事件，解释业务结果为什么不能增加两次。",
+        "旧缓存为什么会重新出现？同一事件到达两次，怎样避免重复保存？",
         "redis-model redis-types redis-expiry redis-access redis-durability redis-transactions redis-cache kafka-messages kafka-log kafka-delivery",
       ),
     ],
@@ -103,32 +103,32 @@ export const guidedPaths = [
   {
     id: "android",
     title: "Android",
-    outcome: "做一页笔记，检查旋转、重复保存和旧请求晚到。",
+    outcome: "沿着一页笔记解释启动、旋转、保存和旧请求晚到。",
     stages: [
       stage(
-        "先把页面跑起来",
-        "运行第一段 Kotlin，构建示例并在设备上打开笔记页面。",
+        "从代码到第一帧",
+        "从 Kotlin 代码到第一帧，中间经过哪些步骤？生成安装包能保证页面显示吗？",
         setup +
           " android-start android-kotlin android-project android-app android-build",
       ),
       stage(
         "让页面记住输入",
-        "输入草稿，旋转再返回，区分重建、取回结果和重新提交。",
+        "旋转屏幕后谁负责恢复草稿？返回上页和重新创建页面有何区别？",
         "android-lifecycle android-state android-navigation android-fragments android-components",
       ),
       stage(
         "处理后台工作",
-        "画出两次请求，故意让旧结果最后到，确认新内容不被覆盖。",
+        "先发出的请求最后才返回，怎样判断还能不能更新界面？",
         "os-processes os-scheduling android-work android-queue android-coroutines android-binder",
       ),
       stage(
         "交互和界面更新",
-        "记录触摸如何到达目标，检查取消、复用和状态更新后的界面。",
+        "谁接收触摸？事件取消或列表复用后，哪些状态要清理？",
         "android-startup android-view android-input android-animation android-recycling android-compose",
       ),
       stage(
         "保存后重新读取",
-        "只保存一次笔记，模拟断开、重试或重新打开，核对返回的版本。",
+        "保存后断网，再打开页面看到的是哪一版？重复请求会新增记录吗？",
         "python-script " +
           http +
           " networks-session android-network " +
@@ -136,8 +136,8 @@ export const guidedPaths = [
           " android-data android-architecture",
       ),
       stage(
-        "让错误复现",
-        "跑测试，改变请求号判断，观察哪条失败。用时间线定位一个慢步骤。",
+        "定位错误与延迟",
+        "只检查新装应用会漏掉什么？怎样从时间线判断哪一步慢？",
         "android-tests android-diagnostics android-memory android-interview",
       ),
     ],
@@ -145,41 +145,41 @@ export const guidedPaths = [
   {
     id: "ai",
     title: "AI 应用",
-    outcome: "用本地公告做带出处的问答，区分漏检、错排和答错。",
+    outcome: "用公告问答解释证据从哪里来，区分漏检、错排和答错。",
     stages: [
       stage(
         "从脚本到记录",
-        "从空目录运行 Python，用函数和字典取出指定记录。",
+        "读一段 Python，怎样从字典取出记录？函数把结果交给谁？",
         setup + " " + python,
       ),
       stage(
         "算一次匹配",
-        "算出两个向量的相似度，再解释为什么相同分数会平分权重。",
+        "相似度如何比较？相同分数为什么会平分权重？",
         math + " llm-text llm-prompts",
       ),
       stage(
         "找出证据",
-        "加载样例公告，改掉一个同义词和日期，检查命中与引用。",
+        "换用同义词或改了公告日期，检索结果和引用可能怎样变化？",
         "rag-pipeline rag-sources rag-retrieval rag-ranking rag-indexes",
       ),
       stage(
         "分清哪里出错",
-        "分别撤下正确公告、让正确段落落选、把答案中的时间改错，逐次定位。",
+        "怎样区分资料没找到、找到了却没选中、选对了又答错？",
         "rag-evaluation rag-updates",
       ),
       stage(
         "让工具有停止条件",
-        "从问题走到一次本地工具回执。拒绝未获准的动作，空结果不能编答案。",
+        "什么情况下要先澄清或停止？工具返回空结果时，回答应受什么限制？",
         "agents-loop agents-planning agents-tools agents-routing safety-permissions",
       ),
       stage(
         "测量是否可靠",
-        "独立核对回答、来源和操作记录，保留一组没用来调规则的题。",
+        "怎样用回答、来源和操作记录判断可靠性？为什么要留出未参与调试的题？",
         "safety-evidence safety-evaluation safety-metrics",
       ),
       stage(
         "多轮对话与恢复",
-        "演练一次更正与一次暂停，区分临时偏好、长期记录和检查点。",
+        "用户更正偏好和任务中途暂停时，分别需要保留什么信息？",
         sql +
           " agents-memory agents-sessions python-iteration python-resources python-modules agents-framework agents-graph",
       ),
@@ -187,33 +187,37 @@ export const guidedPaths = [
   },
   {
     id: "model",
-    title: "模型原理与手写",
-    outcome: "手算注意力，训练一个小模型，核对缓存和低秩更新。",
+    title: "模型原理与推理",
+    outcome: "能解释注意力、参数更新与缓存怎样影响模型的输出。",
     stages: [
       stage(
         "读懂代码和数字",
-        "手算一个点积与两步概率，再用 Python 对照。",
+        "怎样从向量得到点积？连续两步的概率如何计算？",
         setup + " " + python + " " + math,
       ),
-      stage("走完一层", "写出每个位置能看到哪些值，拆头再拼回去。", attention),
+      stage(
+        "走完一层",
+        "每个位置能看到哪些值？多头如何拆开和合并？",
+        attention,
+      ),
       stage(
         "训练与验证",
-        "从固定数据跑一次训练，学习率设成零再试，比较训练集与未见样本。",
+        "学习率为零时参数怎样变化？训练集和未见样本的表现为何不同？",
         "python-iteration python-resources python-modules llm-gradient llm-training llm-schedule",
       ),
       stage(
-        "手写注意力",
-        "先只用列表算一遍，再用可选的框架实现核对数值和位置偏移。",
+        "注意力的计算过程",
+        "从输入形状到位置偏移，一次注意力计算各步如何衔接？",
         "coding-shapes coding-heads coding-positions",
       ),
       stage(
         "让缓存不偷看",
-        "比较整段与分块输出，改变未来的值，确认此前各行都不变。",
+        "分块生成时哪些结果可以复用？为什么未来的值不应改变先前的输出？",
         "inference-generation inference-runtime coding-cache coding-flops",
       ),
       stage(
         "比较更新方式",
-        "验证冻结参数不变，检查低秩旁路合并，手算一组偏好对与相对分数。",
+        "冻结的参数不变，输出为什么还能改变？低秩更新如何合并？",
         "llm-prompts llm-tuning coding-lora llm-dataset llm-alignment llm-policy llm-preference llm-rewards",
       ),
     ],

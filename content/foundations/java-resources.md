@@ -6,7 +6,7 @@
 
 ## 准备两份输入
 
-在练习目录保存 UTF-8 文本 `notes.txt`，第一行写“第一行”，第二行写“第二行”。在同一目录启动程序。第二次把文件改成第一行为空，第二行写字，再观察输出。`java.io` 中的类型负责流，`java.nio.file` 中的类型帮助找到文件。完整文件的 main 声明允许把练习中的异常交给调用者报告。
+假设一份 UTF-8 编码的 notes.txt 中有两行，分别写着“第一行”和“第二行”。java.io 中的类型负责流，java.nio.file 中的类型帮助定位文件。这里关注第一行什么时候被读取、谁负责关闭资源。
 
 InputStream 和 OutputStream 是字节流的抽象基类，适合图片等原始数据。Reader 与 Writer 是字符流的抽象基类。InputStreamReader 把字节解码为字符，OutputStreamWriter 反向编码，都是两套体系之间的转换器。
 

@@ -25,9 +25,7 @@ function ReviewStep({ entry, visit, active, select, context }) {
         {read && "已读 · "}
         {lesson.readingMinutes} 分钟{context && " · " + context}
       </small>
-      {show && (
-        <PlacementCheck key={lesson.id} lesson={lesson} visit={visit} />
-      )}
+      {show && <PlacementCheck key={lesson.id} lesson={lesson} visit={visit} />}
     </li>
   );
 }
@@ -57,9 +55,7 @@ export default function Prerequisites({ catalog, course, visit, target }) {
           />
         ))}
       </ul>
-      {incomplete && (
-        <p>部分前置课暂时不可用。这里只列出能打开的课。</p>
-      )}
+      {incomplete && <p>部分前置课暂时不可用。这里只列出能打开的课。</p>}
       {steps.length > nearest.length && (
         <details
           className="prep-all"
@@ -71,7 +67,7 @@ export default function Prerequisites({ catalog, course, visit, target }) {
           <summary>从头补基础 · 含上面共 {steps.length} 节</summary>
           <p>
             {unread.length
-              ? `未读 ${unread.length} 节，全部读完约 ${minutes} 分钟，不含动手时间。`
+              ? `未读 ${unread.length} 节，全部读完约 ${minutes} 分钟，答题时间另计。`
               : "已全部读过，仍可挑一节自测。"}
             按下面的顺序，只补不会的部分。打开前置课后，用顶部按钮回到《
             {home.title}》。
@@ -96,7 +92,9 @@ export default function Prerequisites({ catalog, course, visit, target }) {
                   key={lesson.id}
                   entry={entry}
                   context={
-                    "用于《" + next[0].title + "》" +
+                    "用于《" +
+                    next[0].title +
+                    "》" +
                     (next.length > 1 ? "等 " + next.length + " 节" : "")
                   }
                   visit={visit}

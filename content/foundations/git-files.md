@@ -6,7 +6,7 @@
 
 ## 两列短码
 
-沿用上一课只提交过 A 的练习目录，改 note.txt 第一行为 B 并保存。运行 `git add note.txt`，再把第一行改成 C。先不提交，运行下面四个只读命令。
+假设仓库里只提交过 A，改 note.txt 第一行为 B 并保存。运行 `git add note.txt`，再把第一行改成 C。下面四条命令各自能看到哪一版？
 
 ```sh
 git status --short
@@ -27,18 +27,18 @@ git diff -- note.txt
 
 ## 先查文件有没有被跟踪
 
-运行 notes-git 中的 `python3 workspace.py`，只有 Git 时也可先手算。新建的 new.txt 和已跟踪的 note.txt 都匹配 .gitignore 中的 *.txt。默认查询中 `git check-ignore note.txt new.txt` 只列 new.txt，`git ls-files` 仍列 note.txt。
+新建的 new.txt 和已跟踪的 note.txt 都匹配 .gitignore 中的 *.txt。默认查询中 `git check-ignore note.txt new.txt` 只列 new.txt，`git ls-files` 仍列 note.txt。
 
-`git mv` 会移动文件并更新暂存内容。`git rm` 通常会移除磁盘文件并把删除放入暂存区。带 --cached 则保留本地文件，仍会准备一次让版本库不再记录它的修改。别人取得这次提交时也会受影响。只在全新练习目录核对运行结果。不要把敏感文件提交后再靠忽略规则补救。
+`git mv` 会移动文件并更新暂存内容。`git rm` 通常会移除磁盘文件并把删除放入暂存区。带 --cached 则保留本地文件，仍会准备一次让版本库不再记录它的修改。别人取得这次提交时也会受影响。不要把敏感文件提交后再靠忽略规则补救。
 
-## 把这份练习交给分支课
+## 分支从哪个版本开始
 
-回到刚才的练习目录。只有仍显示 `MM note.txt`，且三处内容确为 A、B、C，才按下列步骤把最后的 C 提交。若已在别处练过其他命令，可以另建空目录，从[第一份练习](#/library/read-foundation-git-model)重新开始。
+假设状态是 `MM note.txt`，三处内容分别为 A、B、C。现在想把最后的 C 提交，暂存区需要发生什么变化？
 
 1. 执行 `git add note.txt`，用现在的内容更新这一个文件的暂存版本。
 2. 执行 `git diff --cached -- note.txt`，检查下一次提交将记录什么。
 
-先停下看差异。应该是从 A 改到 C。若看到别的文件或内容不符，先查 `git status --short`，不要接着提交。确认这个临时练习只有 note.txt 一份改动后再运行。
+预期差异是从 A 改到 C。若看到别的文件或内容不符，先查 git status --short。以下提交假设只有这份改动。
 
 ```sh
 git commit -m "记录最终的 C"
@@ -46,7 +46,7 @@ git show HEAD:note.txt
 git status --short
 ```
 
-第二条输出 C，最后一条没有输出。保持当前分支为 main，带着这份目录去下一课。还想看一次完整顺序，可以运行 `python3 workspace.py --show`，找最后一次初始化到输出 handoff 的那段。
+第二条输出 C，最后一条没有输出。
 
 ## 延伸核对
 

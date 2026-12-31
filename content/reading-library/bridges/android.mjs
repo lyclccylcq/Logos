@@ -3,7 +3,7 @@ export default [
   [
     "read-android-runtime-1",
     [
-      ["android-app", "先在工程里找到这两行"],
+      ["android-app", "从清单定位入口"],
       ["android-startup", "入口、进程和窗口"],
     ],
     "两次都打开笔记，一次点图标，一次点通知。先确认哪三个事实？",
@@ -71,7 +71,7 @@ export default [
   ],
   [
     "read-android-classic-30",
-    [["android-lifecycle", "先观察工程里的两个页面"]],
+    [["android-lifecycle", "比较两个页面的状态"]],
     "把全屏预览替换成透明窗口，原页面可能少哪个回调？",
     "通常仍会失去前台交互，但若保持可见就可能不进入停止。给出完整覆盖的对照日志与窗口条件。",
   ],
@@ -146,7 +146,7 @@ export default [
   ],
   [
     "read-android-classic-115",
-    [["android-navigation", "两种返回亲手做"]],
+    [["android-navigation", "比较两种返回路径"]],
     "输入框内容是“ A ”，两端各有一个空格。传给预览页，约定确认时去掉首尾空格并返回，取消时不交付结果。两次回到原页各显示什么？",
     "小参数的键与类型要一致，注册结果回调。取消不改，确认才返回去空格后的 A。大对象改传标识。",
   ],
@@ -349,7 +349,7 @@ export default [
     "read-android-ipc-3",
     [
       ["android-binder", "跨进程后还有同一个对象吗"],
-      ["android-navigation", "两种返回亲手做"],
+      ["android-navigation", "比较两种返回路径"],
     ],
     "笔记详情应显示当前版本还是点击时快照？分别选哪种参数？",
     "查当前值传受控标识，展示快照可传必要小字段。交代 Parcelable 与 Java 序列化的职责、大小和版本约束。",
@@ -519,7 +519,7 @@ export default [
   ],
   [
     "read-android-compose-1",
-    [["android-compose", "去哪里运行按钮"]],
+    [["android-compose", "按钮怎样响应状态"]],
     "同一颗星影响标题和按钮，放在哪里能保证两边一起更新？",
     "把状态提升到共同父级，传当前值与事件回调。说明哪个组合读到可观察状态，变化后哪些读取者可能重组。",
   ],
@@ -653,7 +653,7 @@ export default [
   [
     "read-android-data-7",
     [
-      ["android-data", "用六次实验查分页"],
+      ["android-data", "六种分页边界"],
       ["android-architecture", "合并和观察数据流"],
     ],
     "翻页后离线改了 7 号标题，刷新首先拿到旧页，怎样避免覆盖？",

@@ -30,13 +30,13 @@ KEYS 一次遍历键空间，在大库会长时间占用执行机会。SCAN 拆�
 
 在 Redis 7.2 中，只用一个 I/O 线程时由主线程处理。配置多个线程后，写回复可分工，额外打开 io-threads-do-reads 还允许把部分读取和解析交出去。主线程仍要接回等待处理的普通命令。想对照源码时，先找 `readQueryFromClient`，再看 `handleClientsWithPendingReadsUsingThreads` 怎样等待和接回处理。
 
-在 notes-redis 运行 `python3 lab.py --threads`。输出的 3 包含主线程，随后看到 yes 和 PONG。这里看见的是配置和连通性。连接很少时，不能由此断言三个线程同时忙，更不能推出三条普通写命令同时修改数据。
+假设配置记录里 I/O 线程数为 3，开启线程读并且 PING 成功。输出的 3 包含主线程，随后看到 yes 和 PONG。这里看见的是配置和连通性。连接很少时，不能由此断言三个线程同时忙，更不能推出三条普通写命令同时修改数据。
 
 [Redis 7.2 配置说明](https://github.com/redis/redis/blob/7.2/redis.conf) · [网络读写路径](https://github.com/redis/redis/blob/7.2/src/networking.c)
 
 ## 没有返回键，怎么知道是否结束
 
-在 notes-redis 里运行 `python3 delivery.py`。看第一行。新建 16 个 note 开头的键和 16 个其他键，限制只匹配 note:*。程序从游标 0 开始，每轮把服务器返回的新游标交给下一次 SCAN。COUNT 3 是工作量提示，并不承诺每页三项。匹配是在遍历中进行的，某页可能没有匹配的键。
+新建 16 个 note 开头的键和 16 个其他键，限制只匹配 note:*。程序从游标 0 开始，每轮把服务器返回的新游标交给下一次 SCAN。COUNT 3 是工作量提示，并不承诺每页三项。匹配是在遍历中进行的，某页可能没有匹配的键。
 
 用集合把重复名字合并。即使某页的列表为空，只要新游标不为 0，就还得继续。一次实测分十次，最后 unique notes 16。轮数和顺序会变。只有在这份不再修改的练习库中才拿固定名单来核对，边增删边扫描不会得到某一时刻的完整快照。
 

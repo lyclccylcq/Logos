@@ -668,8 +668,7 @@
   overflow-wrap: anywhere;
   min-height: 40px;
 }
-.lesson-first-pass :is(summary, button),
-details.lesson-project > summary {
+.lesson-first-pass :is(summary, button) {
   scroll-margin-block: calc(var(--topbar-height) + 80px);
 }
 .lesson-segments {
@@ -1469,41 +1468,6 @@ details.reading-foundation-context:not([open]) {
   cursor: pointer;
   width: fit-content;
 }
-.lesson-example {
-  margin: 28px 0 0;
-  border-radius: 14px;
-  padding: 14px 18px;
-  background: var(--cyan-bg);
-  overflow-wrap: anywhere;
-}
-.lesson-example p {
-  line-height: 1.9;
-  margin: 12px 0 0;
-}
-.lesson-example summary {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--cyan);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-}
-.lesson-example details summary {
-  margin-top: 14px;
-  width: fit-content;
-}
-.lesson-example summary::-webkit-details-marker {
-  display: none;
-}
-.lesson-example details:not([open]) span:nth-child(2),
-.lesson-example details[open] span:first-child {
-  display: none;
-}
-.lesson-example[open] > summary svg,
-.lesson-example details[open] svg {
-  transform: rotate(180deg);
-}
 @container reading (max-width:600px) {
   .reading-view-tabs {
     width: 100%;
@@ -1552,9 +1516,6 @@ details.reading-foundation-context:not([open]) {
   }
   .reading-title h1 {
     overflow-wrap: anywhere;
-  }
-  .lesson-example {
-    padding: 16px;
   }
 }
 
@@ -1677,7 +1638,6 @@ details.reading-foundation-context:not([open]) {
     column-gap: 14px;
   }
 }
-.lesson-file,
 .lesson-checkpoint,
 .lesson-transfer {
   margin: 18px 0 26px;
@@ -1690,11 +1650,6 @@ details.reading-foundation-context:not([open]) {
   line-height: 1.85;
   overflow-wrap: anywhere;
 }
-.reading-code + .lesson-file {
-  margin-top: -6px;
-  padding-block: 10px;
-}
-.lesson-file summary,
 .lesson-checkpoint summary,
 .lesson-transfer summary {
   cursor: pointer;
@@ -1784,7 +1739,6 @@ details.reading-foundation-context:not([open]) {
   align-items: center;
   margin: 12px 0 6px;
 }
-.lesson-file-actions a,
 .lesson-file-actions button,
 .lesson-transfer button {
   color: var(--accent);
@@ -1802,65 +1756,11 @@ details.reading-foundation-context:not([open]) {
   border-color: var(--accent);
   font-weight: 650;
 }
-.lesson-file pre {
-  overflow: auto;
-  max-width: 100%;
-  white-space: pre;
-}
-.lesson-file-actions a {
-  scroll-margin-block: calc(var(--topbar-height) + 80px);
-  overflow-wrap: anywhere;
-  max-width: 100%;
-}
 @media (max-width: 600px) {
-  .lesson-file,
   .lesson-checkpoint,
   .lesson-transfer {
     padding: 12px;
   }
-}
-.lesson-project > strong {
-  color: var(--text);
-  font-size: 1.04em;
-}
-.lesson-project p {
-  margin: 6px 0;
-}
-.lesson-project .project-observation {
-  margin: 8px 0 14px;
-}
-.project-observation b {
-  color: var(--accent);
-}
-.lesson-project small {
-  color: var(--muted);
-}
-.lesson-project .lesson-file-actions button {
-  background: var(--accent);
-  color: var(--surface);
-  padding: 7px 12px;
-  border: 0;
-}
-.lesson-project details {
-  margin-top: 12px;
-}
-.lesson-project .project-optional {
-  margin-bottom: 14px;
-}
-.lesson-project .project-optional pre {
-  margin-block: 2px 8px;
-}
-.lesson-project details details {
-  padding-left: 10px;
-  border-left: 2px solid var(--border);
-}
-.lesson-project pre {
-  background: var(--surface);
-  font-size: 13px;
-  line-height: 1.65;
-  padding: 14px;
-  max-height: 55vh;
-  white-space: pre;
 }
 .reading-page.reading-returning {
   --reading-anchor-offset: calc(var(--topbar-height) + 76px);
@@ -2147,5 +2047,120 @@ details.reading-foundation-context:not([open]) {
   }
   .course-prep li {
     padding-block: 8px;
+  }
+}
+
+/* Use the same three destinations for a first read and a return from the bank. */
+.lesson-path-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--border);
+  margin-bottom: 22px;
+  padding: 7px 0;
+}
+.lesson-path-nav button {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 550;
+  gap: 7px;
+  min-height: 36px;
+}
+.lesson-path-nav button:not(:last-child)::after {
+  content: "→";
+  margin-left: 6px;
+  color: var(--muted);
+}
+.lesson-path-nav span,
+.lesson-step h3 span {
+  color: var(--accent);
+  font-size: 0.83em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.lesson-path-nav button:hover,
+.interview-source a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lesson-concept,
+.lesson-step {
+  scroll-margin-top: calc(
+    var(--reading-anchor-offset, var(--topbar-height)) + 16px
+  );
+}
+.lesson-concept:focus,
+.lesson-step:focus {
+  outline: none;
+}
+.lesson-apply .lesson-step {
+  margin: 0;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+.lesson-apply .lesson-step h3 {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  font-size: 1.14em;
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+.lesson-step h4 {
+  margin: 18px 0 6px;
+  color: var(--secondary);
+  font-size: 0.9em;
+  font-weight: 500;
+}
+.lesson-step small,
+.interview-source {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  font-size: 0.83em;
+  color: var(--secondary);
+  margin: 8px 0;
+}
+.lesson-step .oral-prompt,
+.question-bridge .interview-original {
+  font-size: 1em;
+  font-weight: 550;
+  color: var(--text);
+  margin: 8px 0;
+}
+.oral-answer[open] p,
+.question-bridge .interview-original {
+  border-left: 3px solid var(--accent);
+  padding: 8px 14px;
+  background: var(--subtle);
+  color: var(--text);
+  font-size: 1em;
+}
+.lesson-step .lesson-transfer {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.lesson-step .lesson-transfer > p {
+  font-size: 1em;
+  color: var(--text);
+}
+@media (max-width: 480px) {
+  .lesson-path-nav {
+    gap: 6px;
+  }
+  .lesson-path-nav button {
+    gap: 4px;
+    font-size: 13px;
+    min-height: 40px;
+  }
+  .lesson-path-nav button:not(:last-child)::after {
+    margin-left: 2px;
   }
 }

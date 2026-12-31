@@ -21,7 +21,7 @@ class Helper {
 
 ## 跨过包的边界
 
-在两类之前加一行 `package demo;`，重新运行 `javac -d . Labels.java` 和 `java demo.Labels`。前者把类放入 demo 子目录，后者使用完整名字启动。`java.util.List` 中的 java.util 是包名，List 是接口。`import java.util.List;` 写在包声明之后、类型之前，使下文能直接写 List。
+假设在两类之前加一行 `package demo;`，对应的编译和启动命令为 `javac -d . Labels.java` 和 `java demo.Labels`。前者把类放入 demo 子目录，后者使用完整名字启动。`java.util.List` 中的 java.util 是包名，List 是接口。`import java.util.List;` 写在包声明之后、类型之前，使下文能直接写 List。
 
 | 成员修饰符 | 可以访问的位置 |
 | --- | --- |
@@ -60,11 +60,11 @@ class Helper {
 
 ## 编译成功之后还要看入口
 
-在解压后的 notes-java 目录，用 JDK 21 的常规模式执行 `javac -encoding UTF-8 Hidden.java`，会得到 Entry.class。文件中的顶层类 Entry 没有 public，普通文件编译允许这一点。再运行 `java Entry`。这次提示入口不合要求，因为它的 main 是 private。把 main 的 private 改成 public，保存，重新编译再运行，就能看到 opened。类和它的方法有各自的访问范围。
+假设 Hidden.java 中只有一个非公开的顶层类 Entry。按 JDK 21 的常规模式编译， `javac -encoding UTF-8 Hidden.java`，会得到 Entry.class。文件中的顶层类 Entry 没有 public，普通文件编译允许这一点。再运行 `java Entry`。这次提示入口不合要求，因为它的 main 是 private。把 main 的 private 改成 public，保存，重新编译再运行，就能看到 opened。类和它的方法有各自的访问范围。
 
-再看 Checks.java。只读开头的 11 组短代码，设想每个字符串单独放进 Trial.java。第 5 组把数组当作装着数字的盒子，final 固定了手里的引用。重新指向另一个盒子会出错，改变盒子里的一个数字仍可能成功。第 7 组给构造方法传 false，看看哪条路径没给 n 赋值。第 10 组中父类和接口都声明 n，`super.n` 和 `Key.n` 能分别指定它们。
+再看两个边界。final 修饰数组变量时固定的是引用，数组元素仍可改变。普通方法和抽象方法的区别也不在返回类型，而在声明是否要求子类给出实现。
 
-运行工程给出的两行命令。每组先输出编译失败 false，再输出成功 true。可把第 1 组右边的分号改成一对花括号。abstract 声明不允许方法体，空花括号也算方法体，因此第一行会变成两个 false，检查器会停在此处。改回分号再验证。
+例如在抽象类中，抽象方法可以用分号结束声明。若把分号换成空花括号，等于给出了方法体，与 abstract 冲突。
 
 [JDK 21 启动命令](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html) · [变量的初始值](https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.5) · [方法修饰符](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.3)
 

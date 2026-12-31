@@ -6,7 +6,7 @@ Kotlin 用 `String?` 表示可以为 `null` 的字符串。`val` 声明不能重
 
 ## 初始化、判空和转换
 
-沿用第一课的 Kotlin Playground，选 JVM，两段程序分开运行。也可以使用课末的 notes-kotlin，在本机分别编译运行 Names.kt 和 Copies.kt。
+下文两段代码分别分析，先预测每次调用的返回类型和值。
 
 ```kotlin
 fun main() {

@@ -31,7 +31,7 @@ wrapped.run();
 
 ## 对照三条实际调用路径
 
-编译 notes-java 中的 Relay.java，运行 `java Relay`。在 main 底部按接收者分别追踪三次调用。
+假设目标对象收到编号 2 就返回 note 2。调用方仍发出同一请求，改变的只有接收者。直接调用没有额外前缀，手写代理加上 fixed，动态代理的处理器加上 dynamic。
 
 | 接收者 | 经过哪里 | 输出 |
 | --- | --- | --- |
@@ -39,9 +39,9 @@ wrapped.run();
 | new Fixed(target) | 手写的实现类先加前缀，再转交 | fixed note 2 |
 | dynamic | 运行时生成的接口实现交给处理器 | dynamic note 2 |
 
-静态代理类的转发代码提前写好，接口方法增加时可能需要补上实现。JDK 动态代理可以让多个方法共用一份处理器，但要核对参数、返回类型和异常。这里单独处理 equals、hashCode、toString。反射调用把目标异常装进 InvocationTargetException 时，示例取出原始原因。若在处理器里又调用同一代理的同一个业务方法，就有反复进入处理器的风险。
+静态代理类的转发代码提前写好，接口方法增加时可能需要补上实现。JDK 动态代理可以让多个方法共用一份处理器，但要核对参数、返回类型和异常。处理器也要考虑 equals、hashCode、toString 等方法。反射调用把目标异常装进 InvocationTargetException 时，处理器可以取出原始原因。若在处理器里又调用同一代理的同一个业务方法，就有反复进入处理器的风险。
 
-换成耗时记录时，要先说清哪些调用经过代理、失败是否也有结束记录。这个本地实验可以作为学习经历，不应假装成生产案例。
+面试追问常把前缀换成耗时统计。若直接调用目标对象，代理看不到请求。若目标方法失败也要记时，结束记录就应放在一定会经过的清理路径中。
 
 [JDK 代理的调用分派](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Proxy.html)
 

@@ -69,7 +69,7 @@ Parcelable 让类型按 Android 的接口写入和读取 Parcel。Java Serializa
 
 ## 改返回数组，谁的第一个数也变了
 
-先运行主工程的 `gradle :app:assembleDebug :app:assembleDebugAndroidTest`，再按 README 的设备测试步骤在专用练习模拟器运行 BinderTest。第一条命令只生成两个安装包。测试用的两个服务都在 debug 下，不对其他应用开放。只有 RemoteProbe 在清单里指定了 `:probe` 进程。
+测试用的两个服务都在 debug 下，不对其他应用开放。只有 RemoteProbe 在清单里指定了 `:probe` 进程。
 
 | 发给谁 | 接口实现 | 输入和返回内容 | 把返回值首项改为 9 后，原数组首项 |
 | --- | --- | --- | --- |

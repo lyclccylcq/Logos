@@ -32,7 +32,7 @@ class EditorModel(private val saved: SavedStateHandle) : ViewModel() {
 
 ## 把三种保存位置放到一次转屏里
 
-1. 启动 notes-android，输入 A 并收藏。点“模拟新旧请求”，三秒内旋转一次。观察 Logcat 里 NotesLab 的旧页面 ON_PAUSE、ON_STOP、ON_DESTROY 与新页面的 ON_CREATE、ON_START、ON_RESUME。实际顺序与是否重建还取决于配置和设备。
+1. 假设输入 A 并收藏，发出先后两个请求，三秒内旋转一次。一组可能的生命周期记录包括旧页面 ON_PAUSE、ON_STOP、ON_DESTROY 与新页面的 ON_CREATE、ON_START、ON_RESUME。实际顺序与是否重建还取决于配置和设备。
 2. 等四秒，A 和收藏仍在，结果为“新结果 · 忽略 1 次”。转屏更换了页面实例，原作用域的 NotesModel 仍可接收返回。它用请求编号挡住迟到的旧值。
 3. 保存 A 到本机，再把输入改成 AC，不保存，点读取。屏幕上同时有草稿 AC 和本机记录 A。读取不会偷偷覆盖正在编辑的内容。
 

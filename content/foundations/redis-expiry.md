@@ -22,13 +22,13 @@
 
 ## 对照两组返回值
 
-在新的 notes-redis 命令行中分别输入 `SET draft A EX 60`、`SET draft B`、`TTL draft`、`TTL missing`。只看最后两行，结果是 -1 和 -2。接着输入 `EXPIRE draft 1`，等两秒输入 `GET draft`，结果为空。访问时会检查是否过期，后台也会主动抽查带有效期的键。不能从本次空结果推断内存在哪一毫秒释放。
+假设空库按以下顺序处理命令， `SET draft A EX 60`、`SET draft B`、`TTL draft`、`TTL missing`。只看最后两行，结果是 -1 和 -2。接着输入 `EXPIRE draft 1`，等两秒输入 `GET draft`，结果为空。访问时会检查是否过期，后台也会主动抽查带有效期的键。不能从本次空结果推断内存在哪一毫秒释放。
 
 再看上限。若所有键都没有有效期，volatile 系列找不到候选键，需要额外内存的写入可能失败。LRU 偏向淘汰最近少用的键，LFU 关注访问频次，random 从候选中随机选，volatile-ttl 偏向剩余时间短的键。先确定候选范围，再谈选法。保留重要数据还需要容量告警、持久化和恢复演练。
 
 ## 不设过期时间，哪个库先拒绝
 
-运行 notes-redis 的 `python3 capacity.py`。前三轮独立启动 Redis 7.2，分别设置 4 MiB 上限，尝试给 96 个不同的键各写 64 KiB 的值。仅值就有 6 MiB，另有键名和管理成本。没有键带有效期。rejected 表示至少遇到一次内存不足，evicted 表示至少淘汰过一个键。
+前三轮独立启动 Redis 7.2，分别设置 4 MiB 上限，尝试给 96 个不同的键各写 64 KiB 的值。仅值就有 6 MiB，另有键名和管理成本。没有键带有效期。rejected 表示至少遇到一次内存不足，evicted 表示至少淘汰过一个键。
 
 | 本轮设置 | rejected | evicted | 原因 |
 | --- | --- | --- | --- |
