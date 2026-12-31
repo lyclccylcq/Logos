@@ -226,9 +226,11 @@ function Range({
         </label>
       )}
       <p>
-        {tutorialsOnly
-          ? "取消勾选也可安排手册和技术文章。"
-          : "每个领域先排基础课，再排手册和文章。"}
+        {available[0]?.id.startsWith("javaup-")
+          ? "各分类均按 JavaUp 目录顺序安排全文，试读、补充与归档不排课。"
+          : tutorialsOnly
+            ? "取消勾选也可安排手册和技术文章。"
+            : "每个领域先排基础课，再排手册和文章。"}
         题库进度单独记录，待补原文不占新计划名额。
       </p>
       <div className="study-subjects" role="group" aria-label="计划分类">
@@ -281,8 +283,8 @@ function Range({
           </div>
           <p>
             {order === "rotate"
-              ? "每轮从优先领域开始，每个领域至多取一节。缺前置时先补当前所需的课。"
-              : "按优先领域和勾选次序连续学，先排当前章节需要的基础课。"}
+              ? "每轮从优先领域开始，每个领域至多取一节。"
+              : "按优先领域和勾选次序连续学。"}
             同一领域内按目录顺序学习。
           </p>
         </>
@@ -403,7 +405,7 @@ export default function PathPlanner({
         ?.id || "custom"
     );
   });
-  const route = findPath(program);
+  const route = findPath(program, lessons);
   const [selected, setSelected] = useState(() =>
     initialSubject ? [initialSubject] : plan?.subjectIds || [],
   );
@@ -498,8 +500,10 @@ export default function PathPlanner({
     >
       <h2>{editing ? "调整剩余计划" : "选择学习方向"}</h2>
       <p>
-        每阶段从一个问题开始。基础课按「概念 → 八股 →
-        面试真题」阅读，缺少可靠出处时用模拟追问。计划自动略过已读课程。
+        {data.javaUpPrimary
+          ? "按 JavaUp 的章节顺序学概念、读八股原文，再对照面经真题。试读和题组不占每日名额。"
+          : "每阶段从一个问题开始。基础课按「概念 → 八股 → 面试真题」阅读，缺少可靠出处时用模拟追问。"}
+        计划自动略过已读课程。
       </p>
       <PathChooser lessons={lessons} program={program} choose={choose} />
       {route && draft ? (

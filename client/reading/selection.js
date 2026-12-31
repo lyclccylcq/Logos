@@ -34,7 +34,9 @@ export function readerSelection({
     foundation && meta.chapter
       ? (catalog.foundations || []).filter(
           (item) =>
-            item.subjectId === meta.subjectId && item.chapter === meta.chapter,
+            item.shelf === meta.shelf &&
+            item.subjectId === meta.subjectId &&
+            item.chapter === meta.chapter,
         )
       : [];
   const raw = data ? (fullSource ? data.sections : [data]) : [];
@@ -63,7 +65,7 @@ export function readerSelection({
   const planned = planIds && !interview && !fullSource;
   let previous = neighbor("previousId"),
     next = neighbor("nextId");
-  if (meta?.kind === "javaup" && !planned) {
+  if (!catalog.javaUpPrimary && meta?.kind === "javaup" && !planned) {
     const available = new Set(
       catalog.sources.filter((s) => s.available).map((s) => s.id),
     );
@@ -87,8 +89,9 @@ export function readerSelection({
       lessons
         .filter(
           (l) =>
-            l.kind === "foundation" ||
-            (!isQuestion(l) && available.has(l.sourceId)),
+            (!catalog.javaUpPrimary || (l.shelf === "main" && !l.sample)) &&
+            (l.kind === "foundation" ||
+              (!isQuestion(l) && available.has(l.sourceId))),
         )
         .map((l) => [l.id, l]),
     );
@@ -123,25 +126,29 @@ export function readerSelection({
       : meta?.preparation
         ? [meta.preparation]
         : null;
-  const introductions = targets
-    ? targets.flatMap(({ id, heading }) => {
-        const course = catalog.foundations?.find((item) => item.id === id);
-        return course ? [{ ...course, heading }] : [];
-      })
-    : !meta || foundation || isSupplement(meta)
-      ? []
-      : (catalog.foundations || []).filter(
-          (course) =>
-            meta.subjectId === course.subjectId &&
-            (meta.guide
-              ? course.id === meta.guide.foundationId
-              : course.stages.includes(meta.stage)),
-        );
+  const introductions = ["main", "interview"].includes(meta?.shelf)
+    ? []
+    : targets
+      ? targets.flatMap(({ id, heading }) => {
+          const course = catalog.foundations?.find((item) => item.id === id);
+          return course ? [{ ...course, heading }] : [];
+        })
+      : !meta || foundation || isSupplement(meta)
+        ? []
+        : (catalog.foundations || []).filter(
+            (course) =>
+              meta.subjectId === course.subjectId &&
+              (meta.guide
+                ? course.id === meta.guide.foundationId
+                : course.stages.includes(meta.stage)),
+          );
   const similar =
     !fullSource && meta?.topicId
       ? catalog.sections.filter(
           (s) =>
             s.id !== meta.id &&
+            s.shelf === meta.shelf &&
+            !s.sample &&
             s.topicId === meta.topicId &&
             isQuestion(s) === interview,
         )

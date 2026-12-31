@@ -6,6 +6,7 @@ import CardLibrary from "../cards/CardLibrary.jsx";
 import { relatedReading, readingSubject } from "../../shared/reading-entry.mjs";
 import { isQuestion } from "../../shared/reading-tracks.mjs";
 import { subjectUrl, readingUrl } from "./format.js";
+import PrimaryCatalog from "./PrimaryCatalog.jsx";
 import Catalog from "./Catalog.jsx";
 import { Reader } from "./DeferredReading.jsx";
 
@@ -59,7 +60,13 @@ export default function Library({ pointId, query, bank = false }) {
           正在定位学习资料…
         </div>
       );
-    if (point && !point.sharedBy && catalog && view !== "cards") {
+    if (
+      point &&
+      !point.sharedBy &&
+      catalog &&
+      !catalog.javaUpPrimary &&
+      view !== "cards"
+    ) {
       const reading = relatedReading(point, catalog, domainId);
       const target =
         reading.primary.find((item) =>
@@ -73,7 +80,9 @@ export default function Library({ pointId, query, bank = false }) {
       <>
         <div className="reading-legacy-notice">
           <span>
-            这里是练习卡片。完整课程、系列原文和覆盖清单在学习资料库。
+            {catalog?.javaUpPrimary
+              ? "旧练习卡片与个人编辑已保留。主线课程请到 JavaUp 目录阅读。"
+              : "这里是练习卡片。完整课程、系列原文和覆盖清单在学习资料库。"}
           </span>
           <Button
             onClick={() =>
@@ -84,7 +93,7 @@ export default function Library({ pointId, query, bank = false }) {
               )
             }
           >
-            学习基础与完整资料
+            {catalog?.javaUpPrimary ? "JavaUp 目录" : "学习基础与完整资料"}
           </Button>
         </div>
         <CardLibrary pointId={pointId} query={query} />
@@ -133,6 +142,8 @@ export default function Library({ pointId, query, bank = false }) {
         onProgress={onProgress}
       />
     );
+  if (catalog.javaUpPrimary)
+    return <PrimaryCatalog bank={bank} catalog={catalog} query={query} />;
   return (
     <Catalog
       bank={bank}

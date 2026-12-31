@@ -223,4 +223,40 @@ export const guidedPaths = [
     ],
   },
 ];
-export const findPath = (id) => guidedPaths.find((route) => route.id === id);
+// Derive modules and stages from the same ordered, available lesson list that
+// the server will use for assigning the plan. Samples never enter this list.
+export function learningPaths(lessons) {
+  if (!lessons?.some((l) => l.javaUp)) return guidedPaths;
+  const paths = new Map();
+  for (const item of lessons) {
+    if (!item.javaUp || item.pending) continue;
+    if (!paths.has(item.subjectId))
+      paths.set(item.subjectId, {
+        id: item.subjectId,
+        title: item.moduleTitle,
+        stages: [],
+      });
+    const route = paths.get(item.subjectId);
+    let stage = route.stages.find((s) => s.title === item.chapter);
+    if (!stage) {
+      stage = {
+        title: item.chapter,
+        goal: "从《" + item.title + "》开始，读完原文后用面经问题检验理解。",
+        ids: [],
+      };
+      route.stages.push(stage);
+    }
+    stage.ids.push(item.id);
+  }
+  return [...paths.values()].map((route) => ({
+    ...route,
+    outcome:
+      route.stages
+        .slice(0, 3)
+        .map((s) => s.title)
+        .join(" · ") +
+      (route.stages.length > 3 ? " 等 " + route.stages.length + " 章" : ""),
+  }));
+}
+export const findPath = (id, lessons) =>
+  learningPaths(lessons).find((route) => route.id === id);

@@ -45,7 +45,7 @@ export function withJavaUp(base, database) {
   if (!row || digest(row.content) !== javaUpDigest)
     throw new Error("Unexpected JavaUp catalog in database");
   const extra = JSON.parse(row.content);
-  const combined = { ...base };
+  const combined = { ...base, javaUpPrimary: true };
   for (const key of ["sources", "sections", "topics", "series", "coverage"])
     combined[key] = [...extra[key], ...base[key]];
   return combined;

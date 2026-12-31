@@ -285,6 +285,7 @@ export default function Shell({
       </div>
       {searching && (
         <Search
+          primary={config.javaUpPrimary}
           admin={admin}
           state={state}
           stats={stats}

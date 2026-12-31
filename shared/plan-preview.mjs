@@ -1,10 +1,10 @@
-import { findPath, guidedPaths } from "./learning-paths.mjs";
+import { findPath, learningPaths } from "./learning-paths.mjs";
 
 // A saved plan contains IDs, never a live query. Everything below runs before
 // saving. Recompute with the signed-in reader's current catalog on the server.
 export function pathOptions(lessons) {
   const available = new Set(lessons.filter((l) => !l.pending).map((l) => l.id));
-  return guidedPaths.filter((route) =>
+  return learningPaths(lessons).filter((route) =>
     route.stages.every((s) => s.ids.every((id) => available.has(id))),
   );
 }
@@ -17,7 +17,10 @@ function guided(lessons, route) {
   const subjects = new Set();
   for (const stage of route.stages) {
     const items = stage.ids.map((id) => byId.get(id));
-    if (items.some((item) => !item?.foundation || item.pending)) return null;
+    if (
+      items.some((item) => (!item?.foundation && !item?.javaUp) || item.pending)
+    )
+      return null;
     for (const lesson of items) {
       if (
         seen.has(lesson.id) ||
@@ -174,7 +177,7 @@ function custom(
 export function planPreview(lessons, input) {
   if (!input || typeof input.program !== "string") return null;
   if (input.program === "custom") return custom(lessons, input);
-  const route = findPath(input.program);
+  const route = findPath(input.program, lessons);
   return route &&
     (input.knownIds === undefined ||
       (Array.isArray(input.knownIds) && !input.knownIds.length))

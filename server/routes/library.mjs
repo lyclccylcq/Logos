@@ -28,7 +28,7 @@ export function libraryRoutes(
       track === null ||
         track === "bank" ||
         track === "lesson" ||
-        track === "javaup",
+        ["javaup", "supplement", "archive", "interview"].includes(track),
       "资料分区无效。",
     );
     return library.search(

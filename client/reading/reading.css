@@ -2333,3 +2333,46 @@ details.reading-foundation-context:not([open]) {
     padding: 10px 2px;
   }
 }
+
+.primary-shelf {
+  max-width: 980px;
+  margin-inline: auto;
+}
+.primary-shelf .catalog-tools {
+  flex-wrap: wrap;
+}
+.primary-shelf .catalog-tools select {
+  max-width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.primary-shelf .reading-stage details {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.primary-shelf .reading-stage summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.javaup-guide .lesson-step h3 {
+  flex-wrap: wrap;
+}
+.javaup-guide .lesson-step h3 small {
+  font-weight: 400;
+  font-size: 0.74em;
+  margin: 0;
+}
+.javaup-guide .reading-concepts {
+  margin-bottom: 0;
+}
+.javaup-guide .reading-concepts > div {
+  display: contents;
+}
+.javaup-guide .lesson-step[id$="-step-2"] {
+  border-bottom: none;
+  padding-bottom: 0;
+}

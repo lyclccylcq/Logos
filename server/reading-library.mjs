@@ -4,6 +4,12 @@ import { articleGuide } from "../content/foundations/article-guides.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
 import { handbookTransfer } from "../content/foundations/handbook-transfer.mjs";
 import { studyDay } from "../shared/study.mjs";
+import {
+  javaUpGuides,
+  readingGuide,
+  interviewBridge,
+} from "./javaup-guides.mjs";
+import { primaryLibrary, inSearch } from "./primary-library.mjs";
 import { communityLibrary } from "./community-library.mjs";
 import { studyLinks } from "./question-bridges.mjs";
 import { withPracticalInterviews } from "./practical-interviews.mjs";
@@ -75,9 +81,22 @@ export function readingStore(database, { personal = () => database } = {}) {
           .all()
           .map((row) => row.id),
       );
-      const catalog = curriculumWithFoundations(active, available);
+      const curriculum = curriculumWithFoundations(active, available);
+      const catalog = primaryLibrary(curriculum, available);
       const byId = (items) => new Map(items.map((item) => [item.id, item]));
+      const links = studyLinks(
+        curriculum,
+        available,
+        (id) =>
+          database
+            .prepare("SELECT markdown FROM reading_sections WHERE id=?")
+            .get(id)?.markdown,
+      );
+      const primary = catalog.javaUpPrimary
+        ? javaUpGuides(curriculum, links, available)
+        : null;
       const metadata = {
+        ...(primary && { interviews: primary.interviews }),
         ...catalog,
         sources: catalog.sources.map((source) => ({
           ...source,
@@ -94,14 +113,8 @@ export function readingStore(database, { personal = () => database } = {}) {
         catalog,
         metadata,
         revision,
-        links: studyLinks(
-          catalog,
-          available,
-          (id) =>
-            database
-              .prepare("SELECT markdown FROM reading_sections WHERE id=?")
-              .get(id)?.markdown,
-        ),
+        links,
+        primary,
         sections: byId(catalog.sections),
         sources: byId(catalog.sources),
         foundations: byId(catalog.foundations),
@@ -124,6 +137,7 @@ export function readingStore(database, { personal = () => database } = {}) {
 
   return {
     community,
+    javaUpPrimary: base.javaUpPrimary,
     hasSection: exists,
     classify: community.classify,
     catalog({
@@ -153,7 +167,7 @@ export function readingStore(database, { personal = () => database } = {}) {
       };
     },
     section(id) {
-      const { sections, sources, foundations, links } = snapshot();
+      const { sections, sources, foundations, links, primary } = snapshot();
       if (foundations.has(id))
         return {
           ...foundationDocument(id),
@@ -168,6 +182,20 @@ export function readingStore(database, { personal = () => database } = {}) {
         .prepare("SELECT markdown FROM reading_sections WHERE id=?")
         .get(id);
       const meta = sections.get(id);
+      if (row && meta?.shelf === "main")
+        return {
+          ...meta,
+          markdown: row.markdown,
+          source: withLicense(sources.get(meta.sourceId)),
+          pathGuide: readingGuide(primary.guides.get(id), row.markdown),
+        };
+      if (row && meta?.shelf === "interview")
+        return {
+          ...meta,
+          markdown: row.markdown,
+          source: withLicense(sources.get(meta.sourceId)),
+          bridge: interviewBridge(id, links.forward.get(id), primary.reverse),
+        };
       const guide = meta && handbookGuide(meta);
       const preparation =
         meta?.preparation || links.byArticle.get(id)?.preparation;
@@ -214,7 +242,7 @@ export function readingStore(database, { personal = () => database } = {}) {
       };
     },
     search(query, subject, track) {
-      const { catalog, sources, subjectOrder, links } = snapshot();
+      const { catalog, sources, subjectOrder, links, primary } = snapshot();
       const normalized = query.toLowerCase();
       const matches = new Set(
         database
@@ -241,12 +269,14 @@ export function readingStore(database, { personal = () => database } = {}) {
       const results = catalog.sections
         .filter(
           (section) =>
-            (!track ||
-              (track === "javaup"
-                ? section.kind === "javaup"
-                : section.track === track)) &&
+            inSearch(section, track) &&
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
+              (track !== "javaup" &&
+                primary?.guides
+                  .get(section.id)
+                  ?.guide.interview?.question.toLowerCase()
+                  .includes(normalized)) ||
               matchesBridge(links.forward.get(section.id)) ||
               links.byArticle
                 .get(section.id)
@@ -284,8 +314,7 @@ export function readingStore(database, { personal = () => database } = {}) {
       const foundations = catalog.foundations
         .filter(
           (item) =>
-            track !== "bank" &&
-            track !== "javaup" &&
+            inSearch(item, track) &&
             (!subject || item.subjectId === subject) &&
             (item.chapter?.toLowerCase().includes(normalized) ||
               item.concepts.some(
@@ -342,7 +371,10 @@ export function readingStore(database, { personal = () => database } = {}) {
             rank(a) - rank(b) ||
             Number(b.kind === "javaup") - Number(a.kind === "javaup"),
         )
-        .slice(0, track === "javaup" ? 495 : 100);
+        .slice(
+          0,
+          ["javaup", "supplement", "archive"].includes(track) ? undefined : 100,
+        );
     },
     asset(id) {
       return /^[a-f0-9]{64}$/.test(id)

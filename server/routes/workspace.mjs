@@ -30,8 +30,10 @@ export function workspaceRoutes({ get, post }, store) {
     );
     return workspaceResponse(saved, user, query?.get("mode"));
   });
-  get("config", "shared", () => store.readConfig());
-  post("config", "shared", ({ body }) => store.saveConfig(body));
+  const configured = (settings) =>
+    library.javaUpPrimary ? { ...settings, javaUpPrimary: true } : settings;
+  get("config", "shared", () => configured(store.readConfig()));
+  post("config", "shared", ({ body }) => configured(store.saveConfig(body)));
   get("draft", "study", ({ query }) =>
     store.readDraft(draftId(Object.fromEntries(query), readWorkspace())),
   );
@@ -46,10 +48,23 @@ export function workspaceRoutes({ get, post }, store) {
   });
   get("study", "study", () => {
     const state = publicWorkspace(readWorkspace());
+    const catalog = library.catalog();
+    const study = studyCatalog(catalog);
+    const activity = activityByDay(library.activity(), state.attempts);
+    let history;
+    if (study.javaUpPrimary) {
+      const logged = new Set(Object.values(activity).flatMap((day) => day.ids));
+      for (const item of [...study.lessons, ...study.questions])
+        logged.delete(item.id);
+      history = [...catalog.foundations, ...catalog.sections]
+        .filter((r) => logged.has(r.id))
+        .map(({ id, title, track }) => ({ id, title, track }));
+    }
     return {
       today: studyDay(),
-      ...studyCatalog(library.catalog()),
-      activity: activityByDay(library.activity(), state.attempts),
+      ...study,
+      activity,
+      history,
       plan: state.studyPlan || null,
       version: state.planVersion || 0,
     };

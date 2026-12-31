@@ -32,6 +32,7 @@ import { orientationId } from "../../shared/learning-paths.mjs";
 import { characters, subjectUrl, readingUrl } from "./format.js";
 import { useTypography } from "../app/ReaderOptions.jsx";
 import ReadingProgress from "./ReadingProgress.jsx";
+import { JavaUpIntro, JavaUpInterview } from "./JavaUpPath.jsx";
 import { JavaUpQuestions, javaUpUrl } from "./JavaUp.jsx";
 
 function originalLink(source, section) {
@@ -215,6 +216,12 @@ export function Reader({
         })
       : [];
   const accounts = exercises.filter((entry) => entry.original);
+  const guidePathActive = !fullSource && Boolean(meta?.pathGuide);
+  const shelf = meta?.shelf || (fullSource && parts[0]?.shelf);
+  const shelfPath =
+    !preview && shelf && shelf !== "main"
+      ? (shelf === "interview" ? "bank" : "library") + "?view=" + shelf
+      : null;
   const interviewLesson = !preview && byId(meta?.interviewLesson);
   const hasPath =
     !fullSource && !interview && Boolean(meta?.oral && meta.transfer);
@@ -244,7 +251,10 @@ export function Reader({
   }
   const origin = !fromId
     ? null
-    : guidedOrigin ||
+    : (meta?.shelf === "interview" &&
+        bridge?.articles.includes(fromId) &&
+        byId(fromId)) ||
+      guidedOrigin ||
       (interview
         ? bridge &&
           (bridge.primary.some((link) => link.id === fromId) ||
@@ -257,7 +267,7 @@ export function Reader({
   useEffect(() => {
     if (!data || preview || fullSource) return;
     if (
-      hasPath &&
+      (hasPath || guidePathActive) &&
       (resumeStep === 2 || resumeStep === 3) &&
       headingIndex < 0 &&
       !resumeTransfer
@@ -274,6 +284,7 @@ export function Reader({
     data,
     headingIndex,
     hasPath,
+    guidePathActive,
     resumeStep,
     resumeTransfer,
     id,
@@ -347,30 +358,41 @@ export function Reader({
         <button
           onClick={() =>
             navigate(
-              javaUp && !preview
-                ? javaUpUrl(false, meta?.module, chapter)
-                : subject && !preview
-                  ? subjectUrl(subject.id, interview)
-                  : path,
+              shelfPath
+                ? shelfPath
+                : javaUp && !preview
+                  ? javaUpUrl(bank, meta?.module, chapter)
+                  : subject && !preview
+                    ? subjectUrl(subject.id, interview)
+                    : path,
             )
           }
         >
           {preview
             ? "资料管理"
-            : javaUp
-              ? "JavaUp 原文"
-              : interview
-                ? "面试题库"
-                : "八股资料库"}
+            : shelfPath
+              ? {
+                  supplement: "补充阅读",
+                  archive: "旧资料归档",
+                  interview: "面经真题",
+                }[shelf]
+              : javaUp
+                ? "JavaUp 原文"
+                : interview
+                  ? "面试题库"
+                  : "八股资料库"}
         </button>
         <span>/</span>
         {subject ? (
           <button
             onClick={() =>
               navigate(
-                javaUp && !preview
-                  ? javaUpUrl(false, meta.module)
-                  : subjectUrl(subject.id, interview && !preview, area),
+                shelfPath
+                  ? shelfPath +
+                      (shelf === "interview" ? "" : "&subject=" + subject.id)
+                  : javaUp && !preview
+                    ? javaUpUrl(bank, meta.module)
+                    : subjectUrl(subject.id, interview && !preview, area),
               )
             }
           >
@@ -390,9 +412,14 @@ export function Reader({
               <button
                 onClick={() =>
                   navigate(
-                    javaUp
-                      ? javaUpUrl(false, meta.module, chapter)
-                      : subjectUrl(subject.id, interview, area, chapter),
+                    shelfPath
+                      ? shelfPath +
+                          (shelf === "interview"
+                            ? ""
+                            : "&subject=" + subject.id)
+                      : javaUp
+                        ? javaUpUrl(bank, meta.module, chapter)
+                        : subjectUrl(subject.id, interview, area, chapter),
                   )
                 }
               >
@@ -561,7 +588,14 @@ export function Reader({
           fromId={origin?.id}
           study={fromPlan}
           bridge={bridge}
-          primary={introductions}
+          primary={
+            shelf === "interview"
+              ? (currentExercise.articles || [])
+                  .map(byId)
+                  .filter(Boolean)
+                  .slice(0, 4)
+              : introductions
+          }
           extra={bridge.extra.map(byId).filter(Boolean)}
           closed={closed}
           setClosed={setClosed}
@@ -658,6 +692,7 @@ export function Reader({
                     <small>下方保留来源原文</small>
                   </details>
                 )}
+                {guidePathActive && <JavaUpIntro lesson={part} />}
                 {hasPath && (
                   <PathNav
                     id={id}
@@ -714,6 +749,14 @@ export function Reader({
                     }
                     revisit={preparation ? () => prepare(true) : null}
                     relatedCourse={foundation ? null : introductions[0]}
+                  />
+                )}
+                {guidePathActive && (
+                  <JavaUpInterview
+                    lesson={part}
+                    study={study}
+                    byId={byId}
+                    toc={toc}
                   />
                 )}
                 {javaUp && !fullSource && !preview && interviewLesson && (
