@@ -2057,3 +2057,95 @@ details.reading-foundation-context:not([open]) {
     calc(var(--topbar-height) + 12px)
   );
 }
+/* The direct prerequisite links stay visible. Load a single practice only
+   after a learner opens the optional self-check for that lesson. */
+.course-prep {
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.course-prep b {
+  font-weight: 600;
+  margin-right: 12px;
+}
+.course-prep button,
+.course-prep p,
+.course-prep summary {
+  font-size: inherit;
+  line-height: inherit;
+}
+.course-prep button {
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  margin: 0 12px 0 0;
+  padding: 5px 0;
+}
+.course-prep summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 7px 0;
+}
+.prep-nearest {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.prep-all {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 3px;
+}
+.prep-all ol {
+  padding-inline-start: 24px;
+  margin-block: 12px 0;
+}
+.course-prep li {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.prep-all li::marker,
+.course-prep small {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.course-prep small {
+  display: block;
+}
+.prep-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px;
+}
+.prep-name .prep-try {
+  flex: none;
+  margin: 0;
+  border-radius: 9px;
+  border: 1px solid var(--strong-border);
+  padding: 6px 10px;
+  min-height: 38px;
+  text-decoration: none;
+  background: var(--surface);
+  text-align: center;
+}
+.prep-try[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+.course-prep .plan-quiz {
+  background: var(--surface);
+  margin: 10px 0 0;
+}
+@media (max-width: 600px) {
+  .course-prep button,
+  .course-prep summary {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+  .prep-all ol {
+    padding-inline-start: 20px;
+  }
+  .course-prep li {
+    padding-block: 8px;
+  }
+}

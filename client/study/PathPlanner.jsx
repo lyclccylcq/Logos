@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { navigate } from "../context.jsx";
-import { api } from "../api.js";
+import PlacementCheck from "./PlacementCheck.jsx";
 import { Button, Field } from "../ui.jsx";
 import { candidates, dailyGoal, shiftDay } from "../../shared/study.mjs";
 import {
@@ -99,38 +99,6 @@ function Stages({ stages, count, setCount }) {
         );
       })}
     </ol>
-  );
-}
-
-function PlacementCheck({ lesson }) {
-  const [exercise, setExercise] = useState(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    api("library/section/" + lesson.id, undefined, {
-      signal: controller.signal,
-    })
-      .then((data) => {
-        if (!controller.signal.aborted)
-          setExercise(data.transfer || data.example);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e.message);
-      });
-    return () => controller.abort();
-  }, [lesson.id]);
-  if (error) return <p role="alert">{error}</p>;
-  if (!exercise) return <p role="status">正在读取自测…</p>;
-  return (
-    <div className="plan-quiz">
-      <b>先独立说出结果和理由</b>
-      <p>{exercise[0]}</p>
-      <details>
-        <summary>对照答案</summary>
-        <p>{exercise[1]}</p>
-        {exercise[2] && <p>{exercise[2]}</p>}
-      </details>
-    </div>
   );
 }
 

@@ -7,6 +7,8 @@ import {
   FurtherReading,
 } from "./QuestionBridge.jsx";
 import { linkedUrl } from "./return-path.js";
+import Prerequisites from "./Prerequisites.jsx";
+import { targetLesson } from "./prerequisites.js";
 import {
   scrollTo,
   Outline,
@@ -51,6 +53,7 @@ export function Reader({
   fromId,
   viaId,
   focusHeading,
+  returnHeading,
   resumeTransfer,
   plan,
   onReading,
@@ -210,6 +213,27 @@ export function Reader({
   const backToPart = exercises.find(
     (entry) => entry.id === fromId && entry.part === practicePart,
   );
+  const target = useMemo(
+    () =>
+      foundation && !preview && !fullSource
+        ? targetLesson(catalog.foundations, id, fromId)
+        : null,
+    [catalog.foundations, foundation, preview, fullSource, id, fromId],
+  );
+  const headingIndex = focusHeading
+    ? toc.findIndex((item) => item.text === focusHeading)
+    : foundation && Number.isInteger(returnHeading) && returnHeading > 0
+      ? returnHeading - 1
+      : -1;
+  function visitPrerequisite(item, heading) {
+    navigate(
+      linkedUrl(item, {
+        origin: target?.id || id,
+        heading,
+        prerequisiteAt: toc[headingIndex] ? headingIndex + 1 : 0,
+      }),
+    );
+  }
   const origin = !fromId
     ? null
     : interview
@@ -220,21 +244,22 @@ export function Reader({
           ) ||
           bridge.extra.includes(fromId)) &&
         byId(fromId)
-      : backToPart ||
+      : target ||
+        backToPart ||
         guidedOrigin ||
         related.find((item) => item.id === fromId);
   useEffect(() => {
-    if ((!focusHeading && !resumeTransfer) || !data || preview || fullSource)
+    if ((headingIndex < 0 && !resumeTransfer) || !data || preview || fullSource)
       return;
-    const target =
+    const destination =
       resumeTransfer && meta?.transfer
         ? { id: id + "-exercise" }
-        : toc.find((h) => h.text === focusHeading);
-    if (!target) return;
-    return focusReadingTarget(target.id);
+        : toc[headingIndex];
+    if (!destination) return;
+    return focusReadingTarget(destination.id);
   }, [
     data,
-    focusHeading,
+    headingIndex,
     resumeTransfer,
     id,
     meta?.transfer,
@@ -430,7 +455,15 @@ export function Reader({
         ((foundation && meta.prerequisites?.length > 0) ||
           (!foundation && subject.prerequisites.length > 0)) && (
           <div className="reading-learning-context">
-            {foundation && meta.prerequisites?.length > 0 && (
+            {foundation && !preview && meta.prerequisites?.length > 0 && (
+              <Prerequisites
+                catalog={catalog}
+                course={meta}
+                visit={visitPrerequisite}
+                target={target}
+              />
+            )}
+            {foundation && preview && meta.prerequisites?.length > 0 && (
               <div>
                 本课前置　
                 {meta.prerequisites.map((id) => (
