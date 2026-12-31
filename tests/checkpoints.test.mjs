@@ -17,6 +17,48 @@ import {
 } from "../shared/reading-markdown.mjs";
 import { mountClient } from "./helpers/client.mjs";
 
+test("paper help keeps answers folded, resolves both heading IDs and leaves an optional project available", async (t) => {
+  const { ui, find } = await mountClient(
+    t,
+    `
+    import { FirstPass } from "./client/reading/LessonPractice.jsx";
+    import PracticeProject from "./client/reading/PracticeProject.jsx";
+    export const render=(exercise,project,folded)=>flushSync(()=>root.render(<>
+      <FirstPass exercise={exercise} toc={[
+        {text:exercise.first,id:"intro"},
+        {text:exercise.later,id:"follow"}
+      ]} />
+      <PracticeProject project={project} folded={folded} />
+    </>));
+  `,
+  );
+  const { firstPass, project } = foundationDocument(
+    "read-foundation-kafka-log",
+  );
+  ui.render(firstPass, project, true);
+  const box = find(".lesson-first-pass");
+  assert.equal(box.hasAttribute("open"), false);
+  assert.ok(box.textContent.includes(firstPass.question));
+  const answer = box.querySelector("details");
+  assert.equal(answer.hasAttribute("open"), false);
+  assert.ok(answer.textContent.includes(firstPass.answer));
+  for (const [id, title] of [
+    ["intro", firstPass.first],
+    ["follow", firstPass.later],
+  ]) {
+    const button = box.querySelector('[aria-controls="' + id + '"]');
+    assert.ok(button.textContent.includes(title));
+  }
+  assert.ok(
+    find("details.lesson-project > summary").textContent.includes("下载"),
+  );
+  assert.ok(find(".lesson-project button").textContent.includes(project.name));
+  ui.render(firstPass, project, false);
+  assert.ok(
+    find("aside.lesson-project strong").textContent.includes(project.title),
+  );
+});
+
 test("every stage ends with a new prediction and reason pair, anchored to the teaching text", () => {
   const ends = guidedPaths.flatMap((p) => p.stages.map((s) => s.ids.at(-1)));
   assert.equal(ends.length, 32);

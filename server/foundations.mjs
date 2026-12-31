@@ -2,6 +2,7 @@ import { readingChapter } from "../content/reading-library/chapters.mjs";
 import { withRevision } from "../content/reading-library/revisions.mjs";
 import { lessonExamples } from "../content/foundations/examples.mjs";
 import { transferTasks } from "../content/foundations/transfer.mjs";
+import { firstPass } from "../content/foundations/first-pass.mjs";
 import { readingStops } from "../content/foundations/reading-stops.mjs";
 import { checkpoints } from "../content/foundations/checkpoints.mjs";
 import { javaPrograms } from "./lesson-practice.mjs";
@@ -77,6 +78,7 @@ const documents = new Map(
         markdown,
         example: lessonExamples[item.file],
         transfer: transferTasks[item.file],
+        firstPass: firstPass[item.file],
         stops: readingStops[item.file],
         checkpoint: checkpoints[item.file],
         programs: javaPrograms(item.file, markdown),
@@ -101,6 +103,7 @@ export const foundationMetadata = [...documents.values()].map(
     source,
     example,
     transfer,
+    firstPass,
     stops,
     checkpoint,
     programs,

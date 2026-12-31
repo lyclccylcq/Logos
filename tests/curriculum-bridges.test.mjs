@@ -12,6 +12,7 @@ import {
 } from "../content/reading-library/handbooks/plan.mjs";
 import { handbookGuide } from "../content/foundations/handbook-guides.mjs";
 import { readingStops } from "../content/foundations/reading-stops.mjs";
+import { firstPass } from "../content/foundations/first-pass.mjs";
 import { handbookTransfer } from "../content/foundations/handbook-transfer.mjs";
 import { practicalBridges } from "../server/practical-interviews.mjs";
 import { articlePractice } from "../content/foundations/article-practice/index.mjs";
@@ -79,6 +80,42 @@ function transfer(doc, anchors) {
   assert.equal(anchors.filter((h) => h === t[3]).length, 1, doc.id);
   assert.notEqual(doc.example?.[0], t[0], doc.id);
 }
+
+test("paper exercises include a worked input, an independent change and two exact reading targets", (t) => {
+  const store = fixture(t);
+  const questions = new Set();
+  for (const [file, exercise] of Object.entries(firstPass)) {
+    const id = "read-foundation-" + file;
+    const doc = store.section(id);
+    assert.deepEqual(doc.firstPass, exercise);
+    const { title, demo, question, answer, first, later } = exercise;
+    assert.ok(
+      title.length > 3 && demo.length >= 30 && answer.length >= 20,
+      file,
+    );
+    assert.match(question, /？$/, file);
+    assert.notEqual(question, doc.example[0], file);
+    assert.notEqual(question, doc.transfer[0], file);
+    assert.ok(!doc.stops?.some((step) => step[2] === question), file);
+    questions.add(question);
+    exact(id, first);
+    exact(id, later);
+    assert.ok(targets.get(id).indexOf(first) < targets.get(id).indexOf(later));
+    const results = store.search(question, doc.subjectId, "lesson");
+    assert.ok(
+      results.some((row) => row.id === id),
+      file,
+    );
+    assert.ok(
+      results.every((row) => !row.firstPass),
+      file,
+    );
+    assert.equal(store.search(question, null, "bank").length, 0);
+  }
+  assert.equal(questions.size, Object.keys(firstPass).length);
+  assert.equal(questions.size, 50);
+  assert.deepEqual(store.catalog().progress, []);
+});
 
 test("long foundation lessons have ordered reading stops without changing the lesson or answer catalog", (t) => {
   const store = fixture(t);
@@ -339,6 +376,7 @@ test("public readers cannot discover unavailable exercises via a reverse link, c
     for (const key of [
       "bridge",
       "transfer",
+      "firstPass",
       "stops",
       "checkpoint",
       "project",

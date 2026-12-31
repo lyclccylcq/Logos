@@ -17,11 +17,16 @@ function download({ name, files }) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-export default function PracticeProject({ project }) {
+export default function PracticeProject({ project, folded = false }) {
   const [failed, setFailed] = useState(false);
+  const Panel = folded ? "details" : "aside";
   return (
-    <aside className="lesson-file lesson-project" aria-label="配套练习工程">
-      <strong>配套练习 · {project.title}</strong>
+    <Panel className="lesson-file lesson-project" aria-label="配套练习工程">
+      {folded ? (
+        <summary>运行与下载 · {project.title}</summary>
+      ) : (
+        <strong>配套练习 · {project.title}</strong>
+      )}
       <p>{project.setup}</p>
       <p>解压后在 {project.name} 目录打开终端，逐行运行。</p>
       <pre>
@@ -92,6 +97,6 @@ export default function PracticeProject({ project }) {
           </details>
         ))}
       </details>
-    </aside>
+    </Panel>
   );
 }

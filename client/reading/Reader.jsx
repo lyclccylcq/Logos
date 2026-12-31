@@ -14,7 +14,7 @@ import {
   focusReadingTarget,
 } from "./ReaderNavigation.jsx";
 import { Annotations } from "./Annotations.jsx";
-import { LessonSegments, TransferTask } from "./LessonPractice.jsx";
+import { FirstPass, LessonSegments, TransferTask } from "./LessonPractice.jsx";
 import PracticeProject from "./PracticeProject.jsx";
 import Checkpoint from "./Checkpoint.jsx";
 import { readerSelection } from "./selection.js";
@@ -566,6 +566,9 @@ export function Reader({
                     <small>下方保留来源原文</small>
                   </details>
                 )}
+                {!fullSource && foundation && part.firstPass && (
+                  <FirstPass exercise={part.firstPass} toc={toc} />
+                )}
                 {!fullSource && foundation && part.stops && (
                   <LessonSegments stops={part.stops} toc={toc} />
                 )}
@@ -573,7 +576,10 @@ export function Reader({
                   foundation &&
                   part.project &&
                   !part.project.paperFirst && (
-                    <PracticeProject project={part.project} />
+                    <PracticeProject
+                      project={part.project}
+                      folded={Boolean(part.firstPass)}
+                    />
                   )}
                 <ReadingMarkdown
                   markdown={sectionMarkdown(part, fullSource, study, guidePath)}

@@ -56,6 +56,41 @@ export function JavaFile({ program, notify }) {
   );
 }
 
+export function FirstPass({ exercise, toc }) {
+  const { title, demo, question, answer, first, later } = exercise;
+  return (
+    <details className="lesson-first-pass">
+      <summary>纸笔起步 · {title}</summary>
+      <p>{demo}</p>
+      <p>
+        <strong>换你试试　</strong>
+        {question}
+      </p>
+      <details>
+        <summary>核对这一步</summary>
+        <p>{answer}</p>
+      </details>
+      <div className="lesson-file-actions">
+        {[first, later].map((heading, i) => {
+          const target = toc.find((entry) => entry.text === heading);
+          return target ? (
+            <button
+              type="button"
+              key={heading}
+              aria-controls={target.id}
+              onClick={() =>
+                focusReadingTarget(target.id, { watchLayout: false })
+              }
+            >
+              {i ? "第二遍再看" : "先读"} · {heading}
+            </button>
+          ) : null;
+        })}
+      </div>
+    </details>
+  );
+}
+
 export function LessonSegments({ stops, toc }) {
   const targets = stops.map(([heading]) => toc.find((h) => h.text === heading));
   if (targets.some((h) => !h)) return null;

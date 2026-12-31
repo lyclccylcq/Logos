@@ -269,6 +269,9 @@ export function readingStore(database, { personal = () => database } = {}) {
               foundationDocument(item.id).stops?.some((stop) =>
                 stop.some((value) => value.toLowerCase().includes(normalized)),
               ) ||
+              Object.values(foundationDocument(item.id).firstPass || {}).some(
+                (value) => value.toLowerCase().includes(normalized),
+              ) ||
               foundationDocument(item.id)
                 .checkpoint?.scenario.toLowerCase()
                 .includes(normalized) ||

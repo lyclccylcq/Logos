@@ -22,6 +22,8 @@ Java 语言与常用库共 19 章、39 节，原选题参考[菜鸟教程的 Jav
 | AI 应用 | 36 | [从脚本到记录](review-learning.md) → [算一次匹配](llm-numbers.md) → [找出证据](rag-pipeline.md) → [分清哪里出错](rag-evaluation.md) → [让工具有停止条件](agents-loop.md) → [测量是否可靠](safety-evidence.md) → [多轮对话与恢复](database-sql.md) |
 | 模型原理与手写 | 37 | [读懂代码和数字](review-learning.md) → [走完一层](llm-neurons.md) → [训练与验证](python-iteration.md) → [手写注意力](coding-shapes.md) → [让缓存不偷看](inference-generation.md) → [比较更新方式](llm-prompts.md) |
 
+50 节内容较密的课程提供[纸笔起步](first-pass.mjs)。展开后先跟一个小例子，再自己改条件。用「先读」和「第二遍再看」分别找到入门和深入的段落。需要动手时，展开课前的「运行与下载」或查看课后的练习包。
+
 第一次做练习，先用纸和笔写下输入、预期结果和理由。页面有可下载的 [Java 程序](../../server/lesson-practice.mjs) 和 [24 个练习包](projects/index.mjs)。先看本课环境和结果提示，再运行当前课的命令。额外框架和设备实验按包内 README 选做。遇到版本或权限错误，回到第一次出现不同结果的步骤核对。
 
 在课末改一个条件，独立回答再展开核对。按「合上课文试一题」去题库，在「回到课文找依据」复习对应段落。跳回后可以继续写，练习框只在本次打开期间保留。需要跨次保存的内容写进笔记。
