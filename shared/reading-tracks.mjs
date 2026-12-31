@@ -66,6 +66,7 @@ export function isSupplement(item) {
 
 export const readingAreas = {
   tutorial: "基础教程",
+  javaup: "JavaUp 八股",
   handbook: "手册精读",
   article: "技术文章",
   extra: "延伸阅读",
@@ -74,6 +75,7 @@ export const readingAreas = {
 
 export function readingArea(item) {
   if (isQuestion(item)) return "bank";
+  if (item.kind === "javaup") return "javaup";
   if (item.kind === "foundation") return "tutorial";
   if (item.kind === "handbook") return "handbook";
   return isSupplement(item) ? "extra" : "article";

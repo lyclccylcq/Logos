@@ -42,9 +42,11 @@ export function SourceCollection({ catalog, bank }) {
                 </div>
                 <span>
                   {source.available
-                    ? source.kind === "handbook" || source.partial
-                      ? "阅读选文 ↗"
-                      : "阅读整篇 ↗"
+                    ? source.sample
+                      ? "作者试读 ↗"
+                      : source.kind === "handbook" || source.partial
+                        ? "阅读选文 ↗"
+                        : "阅读整篇 ↗"
                     : "正文待导入"}
                 </span>
               </button>
@@ -93,9 +95,11 @@ export function SeriesCollection({ catalog, selected, bank }) {
                       }
                     >
                       {source.available
-                        ? source.kind === "handbook" || source.partial
-                          ? "阅读选文"
-                          : "阅读全文"
+                        ? source.sample
+                          ? "作者试读"
+                          : source.kind === "handbook" || source.partial
+                            ? "阅读选文"
+                            : "阅读全文"
                         : "全文待恢复"}
                     </Button>
                   </li>
@@ -116,7 +120,11 @@ export function SourceCoverage({ catalog }) {
     if (!row.sourceId)
       return row.status === "reference" ? "参考入口" : "非技术内容排除";
     if (readable(row))
-      return row.status === "handbook" ? "选文可读" : "全文可读";
+      return row.status === "sample"
+        ? "作者试读"
+        : row.status === "handbook"
+          ? "选文可读"
+          : "全文可读";
     return sources.get(row.sourceId)?.sectionIds.length
       ? "正文待导入"
       : "原文待恢复";
@@ -131,6 +139,9 @@ export function SourceCoverage({ catalog }) {
         <Button onClick={() => setFilter("all")}>全部 {entries.length}</Button>
         {[
           "全文可读",
+          ...(entries.some((row) => row.status === "sample")
+            ? ["作者试读"]
+            : []),
           ...(entries.some((row) => row.status === "handbook")
             ? ["选文可读"]
             : []),
@@ -190,7 +201,11 @@ export function SourceCoverage({ catalog }) {
                     navigate("library/source-" + row.sourceId + "?archive=1")
                   }
                 >
-                  {row.status === "handbook" ? "阅读选文" : "阅读全文"}
+                  {row.status === "sample"
+                    ? "阅读试读部分"
+                    : row.status === "handbook"
+                      ? "阅读选文"
+                      : "阅读全文"}
                 </Button>
               )}
             </article>

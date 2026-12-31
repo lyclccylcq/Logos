@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { initializeReadingLibrary } from "../server/reading-bundles.mjs";
 import { linkedReadingCatalog } from "../server/reading-catalog.mjs";
 import { handbookId } from "../server/handbooks.mjs";
+import { javaUpId } from "../server/javaup.mjs";
 const args = process.argv.slice(2);
 const get = (flag, fallback) =>
   args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback;
@@ -14,7 +15,12 @@ const database = new DatabaseSync(
 try {
   database.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;");
   withBundleFile(source, (bundle) => {
-    if (bundle.id === handbookId) {
+    if (bundle.id === javaUpId) {
+      initializeReadingLibrary(database, {
+        bundlePath: "",
+        javaUpPath: source,
+      });
+    } else if (bundle.id === handbookId) {
       initializeReadingLibrary(database, {
         bundlePath: "",
         handbookPath: source,

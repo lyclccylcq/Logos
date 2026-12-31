@@ -63,6 +63,22 @@ export function readerSelection({
   const planned = planIds && !interview && !fullSource;
   let previous = neighbor("previousId"),
     next = neighbor("nextId");
+  if (meta?.kind === "javaup" && !planned) {
+    const available = new Set(
+      catalog.sources.filter((s) => s.available).map((s) => s.id),
+    );
+    const order = catalog.sections.filter(
+      (row) =>
+        row.kind === "javaup" &&
+        row.module === meta.module &&
+        available.has(row.sourceId),
+    );
+    const index = order.findIndex((row) => row.id === meta.id);
+    if (index >= 0) {
+      previous = order[index - 1];
+      next = order[index + 1];
+    }
+  }
   if (planned) {
     const available = new Set(
       catalog.sources.filter((s) => s.available).map((s) => s.id),

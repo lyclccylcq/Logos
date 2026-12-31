@@ -9,6 +9,7 @@ import {
   SourceCoverage,
 } from "./Collections.jsx";
 import { useReadingSearch } from "./useReadingSearch.js";
+import { JavaUpCatalog } from "./JavaUp.jsx";
 import {
   isQuestion,
   readingArea,
@@ -125,7 +126,14 @@ function Lesson({ row, source, read, bank }) {
       </span>
       <div>
         <strong>{row.title}</strong>
-        <small>{course ? row.summary : source?.title || row.sourceTitle}</small>
+        <small>
+          {course
+            ? row.summary
+            : row.kind === "javaup"
+              ? (row.sample ? "JavaUp 试读 · " : "JavaUp · ") +
+                (row.group || row.chapter)
+              : source?.title || row.sourceTitle}
+        </small>
       </div>
       <span className="reading-lesson-label">
         {!ready
@@ -180,7 +188,11 @@ export default function Catalog({
     ? subjectGroups(subject, current.foundations, current.sections, bank)
     : [];
   const areas = [...new Set(groups.map((g) => g.area))];
-  const activeArea = areas.includes(area) ? area : areas[0];
+  const activeArea = areas.includes(area)
+    ? area
+    : areas.includes("javaup")
+      ? "javaup"
+      : areas[0];
   const chapters = groups.filter((group) => group.area === activeArea);
   const activeChapter = chapters.find((group) => group.title === chapter);
   const shown = activeChapter ? [activeChapter] : chapters;
@@ -206,8 +218,20 @@ export default function Catalog({
       bank={bank}
     />
   );
+  const upSources = new Set(
+    catalog.sources
+      .filter((s) => s.kind === "javaup" && s.available)
+      .map((s) => s.id),
+  );
+  const authorRows = catalog.sections.filter(
+    (row) => upSources.has(row.sourceId) && (!bank || row.questionCount),
+  );
+  const authorView = view === "javaup" && authorRows.length > 0;
   const tabs = [
-    ["path", "按知识点"],
+    ...(authorRows.length
+      ? [["javaup", bank ? "JavaUp 面试速查" : "JavaUp 原文"]]
+      : []),
+    ["path", authorRows.length && !bank ? "基础课与全部资料" : "按知识点"],
     ["sources", "来源文章"],
     ["series", "专题系列"],
     ...(bank ? [] : [["coverage", "来源核对"]]),
@@ -232,18 +256,30 @@ export default function Catalog({
     ) || [];
   return (
     <div
-      className={"page reading-page catalog-page" + (bank ? " bank-page" : "")}
+      className={
+        "page reading-page catalog-page" +
+        (bank ? " bank-page" : "") +
+        (authorView ? " javaup-catalog" : "")
+      }
     >
       <header className="page-heading">
         <div>
           <h1>{bank ? "面试题库" : "八股资料库"}</h1>
           <p>
-            {bank
-              ? count + " 节面试问答与题组，单独记录进度，不计入每日课程。"
-              : current.foundations.length +
-                " 节基础课 · " +
-                (count - current.foundations.length) +
-                " 节可读原文"}
+            {authorView
+              ? bank
+                ? "AI 面试速查与 Agent Top 100 · " + authorRows.length + " 篇"
+                : "超级八股文与 AI 面试详解 · " +
+                  authorRows.filter((r) => !r.sample).length +
+                  " 篇全文 · " +
+                  authorRows.filter((r) => r.sample).length +
+                  " 篇试读"
+              : bank
+                ? count + " 节面试问答与题组，单独记录进度，不计入每日课程。"
+                : current.foundations.length +
+                  " 节基础课 · " +
+                  (count - current.foundations.length) +
+                  " 节可读原文"}
           </p>
         </div>
         <div className="reading-destinations">
@@ -278,7 +314,11 @@ export default function Catalog({
             onClick={() =>
               navigate(
                 id === "path"
-                  ? subjectUrl(subject?.id || "java", bank)
+                  ? subjectUrl(
+                      subject?.id || "java",
+                      bank,
+                      authorView ? "tutorial" : undefined,
+                    )
                   : path + "?view=" + id,
               )
             }
@@ -288,7 +328,15 @@ export default function Catalog({
         ))}
       </div>
       {error && <ErrorNotice message={error} />}
-      {view === "coverage" && !bank ? (
+      {authorView ? (
+        <JavaUpCatalog
+          rows={authorRows}
+          read={read}
+          area={area}
+          chapter={chapter}
+          bank={bank}
+        />
+      ) : view === "coverage" && !bank ? (
         <SourceCoverage catalog={catalog} />
       ) : view === "series" && movedSeries ? (
         <Button

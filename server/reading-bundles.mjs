@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { handbookId, verifyHandbooks } from "./handbooks.mjs";
+import { javaUpId, verifyJavaUp } from "./javaup.mjs";
 import { practicalBundle, practicalCatalog } from "./practical-interviews.mjs";
 import {
   androidReadingBundle,
@@ -167,8 +168,9 @@ function writeBundle(
     updateMetadata = true,
   } = {},
 ) {
-  if (bundle?.id === handbookId) {
-    verifyHandbooks(bundle);
+  if (bundle?.id === handbookId || bundle?.id === javaUpId) {
+    if (bundle.id === javaUpId) verifyJavaUp(bundle);
+    else verifyHandbooks(bundle);
     sourceCatalog = bundle.catalog;
     partial = false;
     updateMetadata = false;
@@ -188,6 +190,17 @@ function writeBundle(
       return;
     assetStatement.run(asset.id, asset.url, asset.mime, buffer, asset.sha256);
   });
+  if (bundle.id === javaUpId) {
+    database.exec(
+      "CREATE TABLE IF NOT EXISTS reading_javaup (id INTEGER PRIMARY KEY CHECK(id=1),content TEXT NOT NULL)",
+    );
+    database
+      .prepare(
+        `INSERT INTO reading_javaup(id,content) VALUES(1,?)
+        ON CONFLICT(id) DO UPDATE SET content=excluded.content WHERE content<>excluded.content`,
+      )
+      .run(JSON.stringify(sourceCatalog));
+  }
   if (bundle.id === handbookId) {
     database
       .prepare(
@@ -255,6 +268,7 @@ function initializeBatch(
       (bundlePath ? resolve(bundlePath, "../linked-readings.json") : ""),
     androidImagesPath = process.env.LOGOS_ANDROID_IMAGES,
     handbookPath = process.env.LOGOS_HANDBOOK_BUNDLE,
+    javaUpPath = process.env.LOGOS_JAVAUP_BUNDLE,
   } = {},
 ) {
   database.exec(`CREATE TABLE IF NOT EXISTS reading_meta (id INTEGER PRIMARY KEY CHECK(id=1),content TEXT NOT NULL);
@@ -297,6 +311,13 @@ function initializeBatch(
   if (book) {
     withBundleFile(book, (bundle) => {
       check(bundle?.id === handbookId, "handbook identifier");
+      writeBundle(database, bundle);
+    });
+  }
+  // Explicit opt-in. A checkout with no authorized bundle never advertises it.
+  if (javaUpPath) {
+    withBundleFile(javaUpPath, (bundle) => {
+      check(bundle?.id === javaUpId, "JavaUp identifier");
       writeBundle(database, bundle);
     });
   }
