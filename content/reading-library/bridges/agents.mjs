@@ -289,7 +289,7 @@ export default [
   [
     "read-hb-llm-5b8acf65bcc044",
     [
-      ["agents-protocol", "做一次真正的本地调用"],
+      ["agents-protocol", "一次工具调用的消息顺序"],
       ["agents-tools", "三项检查"],
     ],
     "在 MCP 客户端接入一台新提供公告查询的服务。协商、发现和调用各有什么可核对的成功信号？",
@@ -316,7 +316,7 @@ export default [
   [
     "read-hb-interview-e8051757c8726d",
     [
-      ["agents-protocol", "做一次真正的本地调用"],
+      ["agents-protocol", "一次工具调用的消息顺序"],
       ["agents-tools", "一次调用的来回"],
     ],
     "固定的 MCP 客户端与本机只读公告服务都不依赖模型。没有模型凭据时，脚本还能列工具并查周日吗？",

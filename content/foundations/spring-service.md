@@ -6,11 +6,11 @@
 
 ## 用一个命令把各层接起来
 
-下载 notes-service，在有 pom.xml 的目录运行 `mvn -v`，确认 Maven 3.8.5 或更新的 3 系列版本、JDK 21。运行 `mvn test`。首次需要联网下载依赖。测试会在本机临时启动真实 HTTP 服务和 H2 内存数据库，结束后自动关闭。找到 5 项测试全部通过的汇总。若提示端口不可用，核对环境是否允许本机回环访问。
+假设有一个接收保存请求的服务。按请求标识记录回执，同一标识不能代表两份不同内容。下面用五个测试场景说明成功、重试与回滚。
 
-1. 从 `src/test/java/notes/NoteServiceTest.java` 的 saveReplayAndConflict 开始。`PUT /notes/7` 传入正文，`GET /notes/7` 读取结果。
-2. 到 `src/main/java/notes/NoteController.java` 找到 put。`@PathVariable` 取路径里的 7，`@RequestBody` 取正文。先去掉两端空白，空白正文或过长文本会被拒绝。`ResponseEntity` 让方法一起返回状态码和正文。
-3. 同目录 Notes.java 中的 create 经过事务代理，向 notes 和 receipts 表各插入一行。`?` 是 SQL 参数位置，值交给数据库驱动绑定。控制器在调用返回后给出 201。查询用 find，查不到就给 404。建表语句在 `src/main/resources/schema.sql`。
+1. 客户端先发请求。`PUT /notes/7` 传入正文，`GET /notes/7` 读取结果。
+2. 控制器 NoteController 的 put 方法接收请求。`@PathVariable` 取路径里的 7，`@RequestBody` 取正文。先去掉两端空白，空白正文或过长文本会被拒绝。`ResponseEntity` 让方法一起返回状态码和正文。
+3. 服务层的 create 经过事务代理，向 notes 和 receipts 表各插入一行。`?` 是 SQL 参数位置，值交给数据库驱动绑定。控制器在调用返回后给出 201。查询用 find，查不到就给 404。
 
 ## 按 7 号追踪一次保存和两次重试
 
@@ -28,9 +28,7 @@
 
 在测试 rollbackWhenReceiptFails 里，数据库临时拒绝 9 号回执。第一条 SQL 能写入，第二条失败。异常离开 create 时触发回滚，控制器再返回 500。紧接着读取应得到 404。解除故障后重试，得到 201。
 
-只在工程副本里删去 create 上的 `@Transactional`，再运行 `mvn test`。这时也会收到 500，但重读得到了 200，第一行已单独提交。找出预期 404、实际 200 的失败断言，恢复注解再跑。回到“提交后没收到应答”的情境，说说为什么要保留原编号。
-
-README 还给出了启动独立服务、发送五个请求和关闭进程的命令。练习只使用本机假数据，重启会清空，不提供账号或生产环境保护。
+另一个版本只去掉了 create 上的 `@Transactional`。这时也会收到 500，但重读得到了 200，第一行已单独提交。预期 404、实际 200 的差异提示我们检查事务边界。回到“提交后没收到应答”的情境，说说为什么要保留原编号。
 
 ## 延伸核对
 

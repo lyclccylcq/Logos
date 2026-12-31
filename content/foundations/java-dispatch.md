@@ -35,7 +35,7 @@ class Sound {
 
 ## 一份文件串起继承、接口和抽象类
 
-下载 notes-java，编译 Dispatch.java，运行 `java Dispatch`。先在文件中圈出四个角色。
+把同一条调用拆成接口约定、抽象基类和最终实现。以下是四组角色。
 
 | 角色 | 在这份代码中做什么 |
 | --- | --- |
@@ -48,7 +48,7 @@ class Sound {
 
 第二行是 Base Note。两个 show 是重载。编译时 ref 的声明是 EntryBase，能传给 show(Base)，不能直接传给 show(Note)。但进入 actualType 后，`super.getClass()` 查询的是同一个运行时对象的类型，所以结果仍是 Note。把 ref 的声明类型改成 Note 重跑，第二行变成 Note Note。
 
-最后恢复 ref 的声明，只把文件第一行改成 `abstract class Dispatch {`。用 JDK 21 重新执行 `javac Dispatch.java` 和 `java Dispatch`。两行输出保持不变。抽象类不能直接创建实例，静态入口 main 却可以直接运行。再试着在 main 中加一句 `new Dispatch();`，这一次编译会被拒绝。删掉这句再继续。
+最后恢复 ref 的声明，只把文件第一行改成 `abstract class Dispatch {`。在 JDK 21 常规启动流程中，入口仍是静态的。两行输出保持不变。抽象类不能直接创建实例，静态入口 main 却可以直接运行。再试着在 main 中加一句 `new Dispatch();`，这一次编译会被拒绝。删掉这句再继续。
 
 ## 看一眼声明能否通过编译
 

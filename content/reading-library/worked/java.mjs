@@ -3,7 +3,7 @@ export default [
   [
     "read-j-basics-0089",
     [
-      "新建 Pair.java，先写 class Left {} 和 class Right {}，运行 javac Pair.java。两个类都没有 public，也能分别生成 Left.class、Right.class。",
+      "假设 Pair.java 包含 class Left {} 和 class Right {}。两个类都没有 public，也能分别生成 Left.class、Right.class。",
       "在普通 javac 文件布局下，加 public 的顶层类须和文件同名。把 Left 改为 public class Pair 即可。若再把 Right 也声明为 public，文件名无法同时满足两个类，编译会失败。",
     ],
   ],
@@ -529,7 +529,7 @@ export default [
     "read-hb-java-565ff87d5869b7",
     [
       "同一个按编号取文本的接口，直接调用得到 note 2。手写一个包装类，在转交前增加标记，得到 fixed note 2。再用 JDK Proxy 让调用进入处理器，转给相同对象，得到 dynamic note 2。",
-      "两种代理都能加日志。前者需事先编写转交方法，后者在运行时按接口创建代理。直接调用目标不会经过这层。试着运行基础课里的 Relay.java 验证三条路径。",
+      "两种代理都能加日志。前者需事先编写转交方法，后者在运行时按接口创建代理。直接调用目标不会经过这层。例如处理器加上计时逻辑时，直接调用目标方法就不会留下这次计时。",
     ],
   ],
 ];

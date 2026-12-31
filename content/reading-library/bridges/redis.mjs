@@ -282,7 +282,7 @@ export default [
   [
     "read-j-redis-questions-0727",
     [
-      ["redis-cluster", "用三个本地进程对账"],
+      ["redis-cluster", "三个节点的复制进度"],
       ["redis-durability", "核对恢复进度"],
     ],
     "主库已经成功，立即换到副本读为何可能少数据？",

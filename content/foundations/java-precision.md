@@ -35,7 +35,7 @@ System.out.println(max.add(BigInteger.ONE) + " " + price.multiply(new BigDecimal
 
 ## 先问上限，后定计算规则
 
-下载 notes-java。编译 Amounts.java，运行 `java Amounts`。一百亿等于 10000000000，超过 int 的正上限，但仍在 long 范围内。若还要做乘法，两个这样的数相乘等于 1 后接 20 个零，超过 long。这里直接用十进制字符串构造 BigInteger，再用 add、subtract、multiply 或 divide 得到新的整数。整数除法不保存小数。
+一百亿等于 10000000000，超过 int 的正上限，但仍在 long 范围内。若还要做乘法，两个这样的数相乘等于 1 后接 20 个零，超过 long。这里直接用十进制字符串构造 BigInteger，再用 add、subtract、multiply 或 divide 得到新的整数。整数除法不保存小数。
 
 先把第一段的打印语句换成 `System.out.println(Math.round(1.5) + " " + Math.round(-1.5));`。应看到 2 和 −1。Math.round 取最近整数，恰在中点时向正无穷方向取。
 

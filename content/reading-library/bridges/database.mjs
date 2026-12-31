@@ -33,7 +33,7 @@ export default [
   [
     "read-hb-interview-14769cf6725d42",
     [
-      ["database-join", "在练习库撤销一次多表更新"],
+      ["database-join", "多表更新和回滚"],
       ["database-transactions", "亲自撤销一次"],
     ],
     "MySQL 中一条类别记录关联两条笔记。用 UPDATE JOIN 把类别表这一行从“临时”改为“正式”，两条笔记都匹配。实际修改几行？",

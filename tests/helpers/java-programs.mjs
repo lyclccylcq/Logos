@@ -1,5 +1,4 @@
-// Only authored lesson blocks use these annotations. Build the downloadable
-// file from the very same snippet or operation table that the learner sees.
+// Compile the original snippets and operation tables for regression checks.
 const collectionTables = new Set([
   "java-list",
   "java-set",

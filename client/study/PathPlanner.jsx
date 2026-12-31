@@ -310,7 +310,8 @@ function Preview({ names, draft, n, duration, today, setCount }) {
       </div>
       <p>
         {n < duration ? "有些日子会安排休息。" : "按每日进度重新分配剩余任务。"}
-        {minutes > 0 && "阅读约 " + minutes + " 分钟，不含安装、练习和排错。"}
+        {minutes > 0 &&
+          "阅读约 " + minutes + " 分钟，按正文估算，答题用时另计。"}
       </p>
       <div aria-live="polite">
         <strong>
@@ -497,7 +498,8 @@ export default function PathPlanner({
     >
       <h2>{editing ? "调整剩余计划" : "选择学习方向"}</h2>
       <p>
-        可先完成一个阶段。每个阶段都给出能动手核对的目标，已读课程自动略过。
+        每阶段从一个问题开始。基础课按「概念 → 八股 →
+        面试真题」阅读，缺少可靠出处时用模拟追问。计划自动略过已读课程。
       </p>
       <PathChooser lessons={lessons} program={program} choose={choose} />
       {route && draft ? (

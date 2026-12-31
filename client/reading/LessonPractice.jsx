@@ -2,68 +2,14 @@ import { useState } from "react";
 import { useWorkspace } from "../context.jsx";
 import { focusReadingTarget, scrollTo } from "./ReaderNavigation.jsx";
 
-export function JavaFile({ program, notify }) {
-  const { code, name, expected, setup } = program;
-  return (
-    <details className="lesson-file">
-      <summary>运行完整文件 · {name}.java</summary>
-      <p>
-        用 JDK
-        21。把整个文件单独保存在练习目录中。页面有多段程序时，每段分开运行。
-      </p>
-      {setup && <p>{setup}</p>}
-      <div className="lesson-file-actions">
-        <a
-          download={name + ".java"}
-          href={
-            "data:text/plain;charset=utf-8," + encodeURIComponent(code + "\n")
-          }
-        >
-          下载 {name}.java
-        </a>
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(code);
-              notify("已复制完整文件");
-            } catch {
-              notify("无法复制，请下载文件或手动选择代码");
-            }
-          }}
-        >
-          复制完整代码
-        </button>
-      </div>
-      <pre>
-        <code>{code}</code>
-      </pre>
-      <p>
-        在文件所在目录打开终端，依次运行下面两行。第一行没有报错再运行第二行。
-      </p>
-      <pre>
-        <code>{"javac -encoding UTF-8 " + name + ".java\njava " + name}</code>
-      </pre>
-      <p>对照输出</p>
-      <pre>
-        <code>{expected}</code>
-      </pre>
-      <p>
-        找不到文件时，核对目录和扩展名。重复下载若带有“(1)”等后缀，在新目录里改回{" "}
-        {name}.java。改了代码却看到旧结果时，先保存文件，再重新编译。
-      </p>
-    </details>
-  );
-}
-
 export function FirstPass({ exercise, toc }) {
   const { title, demo, question, answer, first, later } = exercise;
   return (
     <details className="lesson-first-pass">
-      <summary>纸笔起步 · {title}</summary>
+      <summary>概念导读 · {title}</summary>
       <p>{demo}</p>
       <p>
-        <strong>换你试试　</strong>
+        <strong>想一想　</strong>
         {question}
       </p>
       <details>
@@ -120,6 +66,7 @@ export function TransferTask({ id, task, toc, preview, revisit }) {
   const { practiceDrafts } = useWorkspace();
   const drafts = !preview ? practiceDrafts : null;
   const [draft, setDraft] = useState(() => drafts?.get(id) || "");
+  const [writing] = useState(() => Boolean(draft));
   const [outcome, setOutcome] = useState("");
   const target = toc.find((item) => item.text === heading);
   function edit(text) {
@@ -132,32 +79,35 @@ export function TransferTask({ id, task, toc, preview, revisit }) {
     <section
       className="lesson-transfer"
       id={id + "-exercise"}
-      aria-label="换个条件再做"
+      aria-label="模拟追问"
     >
-      <h3>换个条件再做</h3>
+      <small>Logos 原创 · 试着解释条件和理由</small>
       <p>{question}</p>
-      <label>
-        先写预测和理由
-        <textarea
-          rows="3"
-          maxLength={5000}
-          value={draft}
-          placeholder="这次变了什么？我预计会怎样？"
-          onChange={(e) => edit(e.target.value)}
-        />
-      </label>
-      <div className="bridge-head">
-        <small>
-          {preview
-            ? "预览内容不保存。"
-            : "本次打开期间可回来接着写，刷新或退出即清空。要长期保存请写进笔记。"}
-        </small>
-        {draft && (
-          <button type="button" onClick={() => edit("")}>
-            清空预测
-          </button>
-        )}
-      </div>
+      <details open={writing}>
+        <summary>写下思路（选填）</summary>
+        <label>
+          试着口述，也可以写下思路
+          <textarea
+            rows="3"
+            maxLength={5000}
+            value={draft}
+            placeholder="先说结论，再解释原因和适用条件。"
+            onChange={(e) => edit(e.target.value)}
+          />
+        </label>
+        <div className="bridge-head">
+          <small>
+            {preview
+              ? "预览内容不保存。"
+              : "本次打开期间可回来接着写，刷新或退出即清空。要长期保存请写进笔记。"}
+          </small>
+          {draft && (
+            <button type="button" onClick={() => edit("")}>
+              清空预测
+            </button>
+          )}
+        </div>
+      </details>
       <details>
         <summary>核对结果和理由</summary>
         {draft.trim() && (
@@ -182,7 +132,7 @@ export function TransferTask({ id, task, toc, preview, revisit }) {
             </button>
           )
         )}
-        <p>先检查结果，再检查理由。只猜中结果或看过提示，选“还需要提示”。</p>
+        <p>想想自己能否解释原因和适用条件。</p>
         <div className="lesson-file-actions" role="group" aria-label="本次自评">
           {["能独立解释", "还需要提示"].map((s) => (
             <button

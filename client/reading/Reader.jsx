@@ -1,7 +1,6 @@
 import { isQuestion, readingAreas } from "../../shared/reading-tracks.mjs";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ApplyLesson,
   QuestionBridge,
   ReturnLink,
   FurtherReading,
@@ -16,8 +15,8 @@ import {
   focusReadingTarget,
 } from "./ReaderNavigation.jsx";
 import { Annotations } from "./Annotations.jsx";
-import { FirstPass, LessonSegments, TransferTask } from "./LessonPractice.jsx";
-import PracticeProject from "./PracticeProject.jsx";
+import { FirstPass, LessonSegments } from "./LessonPractice.jsx";
+import { PathNav, LessonPath } from "./LessonPath.jsx";
 import Checkpoint from "./Checkpoint.jsx";
 import { readerSelection } from "./selection.js";
 import { useReading } from "./useReading.js";
@@ -54,6 +53,7 @@ export function Reader({
   viaId,
   focusHeading,
   returnHeading,
+  resumeStep,
   resumeTransfer,
   plan,
   onReading,
@@ -210,6 +210,10 @@ export function Reader({
             : [];
         })
       : [];
+  const accounts = exercises.filter((entry) => entry.original);
+  const interviewLesson = !preview && byId(meta?.interviewLesson);
+  const hasPath =
+    !fullSource && !interview && Boolean(meta?.oral && meta.transfer);
   const backToPart = exercises.find(
     (entry) => entry.id === fromId && entry.part === practicePart,
   );
@@ -249,8 +253,15 @@ export function Reader({
         guidedOrigin ||
         related.find((item) => item.id === fromId);
   useEffect(() => {
-    if ((headingIndex < 0 && !resumeTransfer) || !data || preview || fullSource)
-      return;
+    if (!data || preview || fullSource) return;
+    if (
+      hasPath &&
+      (resumeStep === 2 || resumeStep === 3) &&
+      headingIndex < 0 &&
+      !resumeTransfer
+    )
+      return focusReadingTarget(id + "-step-" + resumeStep);
+    if (headingIndex < 0 && !resumeTransfer) return;
     const destination =
       resumeTransfer && meta?.transfer
         ? { id: id + "-exercise" }
@@ -260,6 +271,8 @@ export function Reader({
   }, [
     data,
     headingIndex,
+    hasPath,
+    resumeStep,
     resumeTransfer,
     id,
     meta?.transfer,
@@ -380,7 +393,7 @@ export function Reader({
                 ? "手册选读"
                 : "按原文章阅读"
               : foundation
-                ? `正文约 ${meta.readingMinutes} 分钟 · 不含实操`
+                ? `正文约 ${meta.readingMinutes} 分钟`
                 : `${readingAreas[area]} · 第 ${meta.position || meta.sequence} 节`}
         </div>
         <h1>{fullSource ? source.title : meta.title}</h1>
@@ -599,68 +612,56 @@ export function Reader({
                     <small>下方保留来源原文</small>
                   </details>
                 )}
-                {!fullSource && foundation && part.firstPass && (
-                  <FirstPass exercise={part.firstPass} toc={toc} />
-                )}
-                {!fullSource && foundation && part.stops && (
-                  <LessonSegments stops={part.stops} toc={toc} />
-                )}
-                {!fullSource &&
-                  foundation &&
-                  part.project &&
-                  !part.project.paperFirst && (
-                    <PracticeProject
-                      project={part.project}
-                      folded={Boolean(part.firstPass)}
-                    />
-                  )}
-                <ReadingMarkdown
-                  markdown={sectionMarkdown(part, fullSource, study, guidePath)}
-                  source={source}
-                  prefix={part.id}
-                  programs={part.programs}
-                  stops={!fullSource && foundation ? part.stops : undefined}
-                  catalog={catalog}
-                />
-                {!fullSource && foundation && part.project?.paperFirst && (
-                  <PracticeProject project={part.project} />
-                )}
-                {!fullSource && part.example && !interview && (
-                  <details className="lesson-example">
-                    <summary>
-                      随课自检 <Icon name="down" size={14} />
-                    </summary>
-                    <p>{part.example[0]}</p>
-                    <details>
-                      <summary>
-                        <span>查看答案</span>
-                        <span>收起答案</span>
-                        <Icon name="down" size={14} />
-                      </summary>
-                      <p>{part.example[1]}</p>
-                    </details>
-                  </details>
-                )}
-                {!fullSource && !interview && part.transfer && (
-                  <TransferTask
+                {hasPath && (
+                  <PathNav
                     id={id}
-                    task={part.transfer}
+                    sourced={Boolean(
+                      part.interview || accounts.length || interviewLesson,
+                    )}
+                  />
+                )}
+                <div
+                  id={hasPath ? id + "-step-1" : undefined}
+                  className="lesson-concept"
+                >
+                  {!fullSource && foundation && part.firstPass && (
+                    <FirstPass exercise={part.firstPass} toc={toc} />
+                  )}
+                  {!fullSource && foundation && part.stops && (
+                    <LessonSegments stops={part.stops} toc={toc} />
+                  )}
+                  <ReadingMarkdown
+                    markdown={sectionMarkdown(
+                      part,
+                      fullSource,
+                      study,
+                      guidePath,
+                    )}
+                    source={source}
+                    prefix={part.id}
+                    stops={!fullSource && foundation ? part.stops : undefined}
+                    catalog={catalog}
+                  />
+                </div>
+                {hasPath && (
+                  <LessonPath
+                    lesson={part}
                     toc={toc}
+                    questions={related.filter(
+                      (row) => row.subjectId !== "review" || !accounts.length,
+                    )}
+                    accounts={accounts}
+                    interviewLesson={interviewLesson}
+                    resumeTransfer={resumeTransfer}
+                    current={fromId}
+                    study={study}
                     preview={preview}
                     revisit={preparation ? () => prepare(true) : null}
+                    relatedCourse={foundation ? null : introductions[0]}
                   />
                 )}
                 {!fullSource && foundation && part.checkpoint && (
                   <Checkpoint checkpoint={part.checkpoint} toc={toc} />
-                )}
-                {(related.length > 0 || exercises.length > 0) && (
-                  <ApplyLesson
-                    id={id}
-                    questions={related}
-                    exercises={exercises}
-                    current={fromId}
-                    study={study}
-                  />
                 )}
                 {readings.length > 0 && (
                   <FurtherReading id={id} items={readings} study={study} />

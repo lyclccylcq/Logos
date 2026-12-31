@@ -29,9 +29,9 @@ final 限制赋值、重写或继承。finally 属于异常处理。finalize 是
 
 ## 故意让 finally 抹掉一次结果
 
-单独编译 notes-java 中的 Exit.java，执行 `java Exit`。先输出 try finally 9，随后是 end。try 里已经求出了 7，finally 自己又 return 9，这次突然结束覆盖了先前的返回。它同样可能盖住一个还没传出去的异常。上一个示例的 finally 只改局部变量，两个结果要分开解释。
+假设默认未启用断言，清理块将返回值改成 9。先输出 try finally 9，随后是 end。try 里已经求出了 7，finally 自己又 return 9，这次突然结束覆盖了先前的返回。它同样可能盖住一个还没传出去的异常。上一个示例的 finally 只改局部变量，两个结果要分开解释。
 
-再执行 `java -ea Exit`。这次程序在检查 n 是否为 7 时抛出 AssertionError，打印不到 end。删掉 finally 中的 `return 9;`，重新编译并用相同选项运行，结果是 try finally 7 和 end。
+若启用断言（-ea），情况就不同了。这次程序在检查 n 是否为 7 时抛出 AssertionError，打印不到 end。删掉 finally 中的 `return 9;`，重新编译并用相同选项运行，结果是 try finally 7 和 end。
 
 assert 适合检查程序内部本应成立的条件。默认可能不启用，所以不要把必需的赋值、权限判断、请求参数校验或清理操作放在断言表达式里。
 

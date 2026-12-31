@@ -5,50 +5,14 @@ import { transferTasks } from "../content/foundations/transfer.mjs";
 import { firstPass } from "../content/foundations/first-pass.mjs";
 import { readingStops } from "../content/foundations/reading-stops.mjs";
 import { checkpoints } from "../content/foundations/checkpoints.mjs";
-import { javaPrograms } from "./lesson-practice.mjs";
+import { oralQuestions } from "../content/foundations/oral-questions.mjs";
+import { interviews } from "../content/foundations/interviews.mjs";
 import { isSupplement, readingTrack } from "../shared/reading-tracks.mjs";
 import { subjectPath } from "../shared/study.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { foundationPlan } from "../content/foundations/index.mjs";
 import { teachingSubjects } from "../content/foundations/subjects.mjs";
-import { observations } from "../content/foundations/projects/observations.mjs";
-import { projects } from "../content/foundations/projects/index.mjs";
-
-const projectsByLesson = new Map();
-for (const {
-  lessons,
-  files,
-  commands = {},
-  setupByLesson = {},
-  optionalScripts = {},
-  ...description
-} of projects) {
-  const project = {
-    ...description,
-    files: files.map((path) => ({
-      path,
-      text: readFileSync(
-        new URL(
-          "../content/foundations/projects/" + description.name + "/" + path,
-          import.meta.url,
-        ),
-        "utf8",
-      ),
-    })),
-  };
-  for (const file of lessons) {
-    if (projectsByLesson.has(file))
-      throw new Error("Duplicate lesson project: " + file);
-    projectsByLesson.set(file, {
-      ...project,
-      command: commands[file] || project.command,
-      setup: setupByLesson[file] || project.setup,
-      observe: observations[file],
-      optionalScripts: optionalScripts[file],
-    });
-  }
-}
 
 const documents = new Map(
   foundationPlan.map((item) => {
@@ -81,8 +45,8 @@ const documents = new Map(
         firstPass: firstPass[item.file],
         stops: readingStops[item.file],
         checkpoint: checkpoints[item.file],
-        programs: javaPrograms(item.file, markdown),
-        project: projectsByLesson.get(item.file),
+        oral: oralQuestions[item.file],
+        interview: interviews[item.file],
         source: {
           id: item.id,
           kind: "foundation",
@@ -106,8 +70,8 @@ export const foundationMetadata = [...documents.values()].map(
     firstPass,
     stops,
     checkpoint,
-    programs,
-    project,
+    oral,
+    interview,
     ...meta
   }) => meta,
 );

@@ -742,7 +742,7 @@ export const checkpoints = {
     title: "看过就算取走了吗",
     scenario:
       "纸条从队首到队尾依次是 6、8、9。先看队首，不拿走。再取走队首的一张。最后看队首，这次看见几号？",
-    heading: "先做一次，再看答案",
+    heading: "从队列的概念开始",
     result: [
       ["6 号", "把取走的那张划掉，再找最左边没划掉的号码。", false],
       ["9 号", "数一数真正取走了几张。单独看一眼也会少一张吗？", false],
@@ -763,7 +763,7 @@ export const checkpoints = {
     title: "同名文件的两个位置",
     scenario:
       "在 study 和它的子目录 demo 里各有一份 list.txt，内容分别是蓝、绿。在 study 的终端进入 demo，再用文件管理器打开 study。终端里读 list.txt 会看到什么？",
-    heading: "在终端核对位置",
+    heading: "工作目录与相对路径",
     result: [
       ["绿", "终端仍在 demo，读到子目录中的文件。", true],
       ["蓝", "文件管理器切换窗口时，终端的工作目录会跟着变吗？", false],

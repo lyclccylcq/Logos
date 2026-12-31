@@ -6,9 +6,9 @@
 
 ## 构建和安装
 
-先解压 notes-android，进入能同时看到 settings.gradle.kts 和 app 的目录。在工程准备课配置好的终端运行 `gradle :app:testDebugUnitTest :app:assembleDebug`。打开 app/build/reports/tests/testDebugUnitTest/index.html 确认 18 项本地测试。再到 app/build/outputs/apk/debug 找 app-debug.apk。前一项能说明逻辑测试结果，后一项能拿去安装。先把这两样找到，再继续。
+假设已有 app 模块。testDebugUnitTest 只覆盖本地单元测试，assembleDebug 生成调试安装包。前者成功不能代替后者，后者也不能说明用户已看到界面。
 
-这个练习包只带源码，用已安装的 Gradle 8.13。在根目录执行 `gradle wrapper --gradle-version 8.13` 才会生成随工程启动 Gradle 的脚本。已有脚本时，macOS 或 Linux 用下表的 `./gradlew`，Windows 用 `gradlew.bat`。想继续使用原来的 Gradle 也可以把表中开头的 `./gradlew` 换成 `gradle`。安装和设备测试只连专用空白模拟器。
+读表时只需比较任务的作用。gradlew 指项目指定的 Gradle 启动入口，不同任务会产生不同证据。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -22,11 +22,9 @@
 
 ## 调试包能生成，为什么覆盖安装失败
 
-假设模拟器已装过同名练习包，换了构建环境后出现 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，后面写着 signatures do not match。先停在安装环节。应用还没启动，改页面代码或数据库升级语句都太早。
+假设模拟器已装过同名应用，换了构建环境后出现 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，后面写着 signatures do not match。先停在安装环节。应用还没启动，改页面代码或数据库升级语句都太早。
 
-1. 在 app/build.gradle.kts 查应用标识和版本，再运行 `gradle :app:signingReport`。在本机看 debug 对应的签名证书指纹，和上次构建的记录比较。调试用的用户目录改变时，工具可能创建另一份调试密钥。
-2. 保留旧应用和记录。若原有调试环境可用，回到它重新构建并覆盖安装，读取原来保存的练习文字。若旧签名不可用，另建空白模拟器做全新安装。不能从新装成功推出旧数据升级也成功。
-3. 不把调试密钥、密码或个人路径发给别人。真实发布还要查分发渠道的签名与更新规则。
+比较应用标识、版本号和签名证书。相同标识下，签名不兼容可能让系统拒绝更新。换成不同标识后，即使并存成功，也不能说明旧数据正常迁移。
 
 本次用 API 36 做了这个对照。第二个调试签名被拒绝，沿用原调试签名覆盖安装成功。前后核对的是同一条虚构记录，编号 7、内容 A、写入计数 3。你的计数应与自己安装前的值比较。第一次学习到这里就可以先做页面实验，下面有关发布优化与历史实现的部分可回来看。
 
@@ -38,7 +36,7 @@
 
 ## 从依赖追到安装包
 
-打开 notes-android 的 app/build.gradle.kts。implementation 主要将依赖留在当前模块的实现边界。库的公开接口若暴露另一个库的类型，才考虑 api 等方式把编译依赖交给使用方。testImplementation 只给本地测试使用。用 `gradle :app:dependencies --configuration debugRuntimeClasspath` 看调试运行时最终选择的版本，再用 dependencyInsight 定位引入路径。
+implementation 主要将依赖留在当前模块的实现边界。库的公开接口若暴露另一个库的类型，才考虑 api 等方式把编译依赖交给使用方。testImplementation 只给本地测试使用。用 `gradle :app:dependencies --configuration debugRuntimeClasspath` 看调试运行时最终选择的版本，再用 dependencyInsight 定位引入路径。
 
 从提交到交付可按编译、单测、静态检查、打包、设备冒烟、分批验证和回退准备分开留证。APK 是可安装包，AAB 可以按配置生成适合设备的一组 APK。遇到安装后资源缺失，先检查变体、语言密度、动态模块和实际安装的拆分包，别只在工程里找文件名。
 
@@ -75,7 +73,7 @@ DEX 指令以寄存器为基本操作位置。纸面示意“v0 放 2，v1 放 3
 | 动态模块、升级、旧热更新 | 区分随版本交付的功能模块、正常签名更新、依赖特定历史运行时的方案。前两者也必须核对来源、版本与兼容性 |
 | MVC 或 MVVM | 这是界面、业务状态与事件的职责分配。换构建工具不会自动改变这些职责 |
 
-实操时可从本地执行 `gradle :app:assembleDebug` 开始，记录生成的是 APK、变体是 debug、版本号来自哪一行。再把旧库升级测试的默认值改错。即使 APK 能生成，升级流程仍会失败。发布前需复测目标变体、准备停止分发和修复方案，还要检查数据结构能否与兼容版本一起使用。
+假设成功生成了 debug 变体的 APK，但新数据库表中多了一列，升级时给这列设置了错误的默认值。即使 APK 能生成，升级流程仍会失败。发布前需复测目标变体、准备停止分发和修复方案，还要检查数据结构能否与兼容版本一起使用。
 
 [多 DEX 的方法引用限制](https://developer.android.com/build/multidex) · [优化发布版本](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization)
 

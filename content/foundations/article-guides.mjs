@@ -452,7 +452,7 @@ export const articleGuides = {
     definition:
       "git archive 将指定版本中已跟踪的文件打包，通常不带版本历史和未提交的修改。",
     usage:
-      "用 git archive --format=zip --output=release.zip HEAD 导出当前提交，解压到独立目录核对文件和版本。",
+      "git archive 默认按指定的版本导出文件。指定 HEAD 时，未提交的改动不会出现在归档内容里。",
   },
   // 详解 Lambda 中 Predicate、Function、Consumer、Supplier 函数式接口
   "linked-topic-j-java8-functions": {

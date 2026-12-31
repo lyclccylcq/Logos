@@ -4,9 +4,9 @@
 
 返回栈说明从哪个页面退到哪里。发出 Intent 后，系统结合目标、当前任务、清单启动模式和本次标记决定新建或复用实例。一个入口可在创建时拿到参数，也可能后来收到新参数。
 
-## 两种返回亲手做
+## 比较两种返回路径
 
-在 notes-android 输入两侧都带空格的 A，点“预览并返回”。NotesActivity 用显式 Intent 指定 PreviewActivity，把短字符串放在 text 参数里。先按系统返回，表示取消，A 两侧空格应保留。再次预览，点“去掉首尾空格并返回”。这次目标用 setResult 和 finish 回传，注册的 Activity Result 回调看到成功结果才更新草稿。
+假设有人输入两侧都带空格的 A，点“预览并返回”。NotesActivity 用显式 Intent 指定 PreviewActivity，把短字符串放在 text 参数里。先按系统返回，表示取消，A 两侧空格应保留。再次预览，点“去掉首尾空格并返回”。这次目标用 setResult 和 finish 回传，注册的 Activity Result 回调看到成功结果才更新草稿。
 
 对照 NotesActivity.kt 与 PreviewActivity.kt。两边的键、值类型与缺省处理必须一致。大量数据或敏感内容适合传受控标识再按权限读取。配置重建后，按稳定次序重新注册回调。
 

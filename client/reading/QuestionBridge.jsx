@@ -47,7 +47,9 @@ function ReviewPicker({ id, fromId, closed, parts, part, study }) {
           {part ? "下一问" : "从第一问开始"}
         </button>
       </div>
-      <small>每问可先答变式，再看该问例解。面试出处和频率未经独立核实。</small>
+      <small>
+        每问可先说出原理，再看该问例解。面试出处和频率未经独立核实。
+      </small>
     </div>
   );
 }
@@ -73,7 +75,13 @@ export function QuestionBridge({
       aria-label="本题练习与前置知识"
     >
       <div className="bridge-head">
-        <h2>{closed ? "闭卷试答变式" : "先试一道变式"}</h2>
+        <h2>
+          {exercise.original
+            ? "面经原题"
+            : closed
+              ? "闭卷试答变式"
+              : "先试一道变式"}
+        </h2>
         <button type="button" onClick={() => setClosed(!closed)}>
           {closed
             ? exercise.worked
@@ -92,6 +100,12 @@ export function QuestionBridge({
           parts={bridge.parts}
         />
       )}
+      {exercise.original && (
+        <p className="interview-original" aria-live="polite">
+          {exercise.original}
+        </p>
+      )}
+      {exercise.original && <h3>模拟追问 · 变式</h3>}
       <p aria-live="polite">{exercise.prompt}</p>
       <Attempt key={attemptId} id={attemptId} closed={closed} />
       <details className="question-check" key={attemptId + String(closed)}>
@@ -190,59 +204,6 @@ function Attempt({ id, closed }) {
         )}
       </div>
     </details>
-  );
-}
-
-export function ApplyLesson({ id, questions, exercises, current, study }) {
-  const show = (item) => (
-    <button
-      key={item.id + "/" + (item.part || 0)}
-      type="button"
-      onClick={() =>
-        navigate(
-          linkedUrl(item, {
-            origin: id,
-            practice: true,
-            part: item.part,
-            study,
-          }),
-        )
-      }
-    >
-      <span>
-        {item.label
-          ? item.title
-          : item.id === current
-            ? "回到原题"
-            : item.chapter || "面试题"}
-      </span>
-      {item.label || item.title}
-    </button>
-  );
-  return (
-    <section className="lesson-apply" aria-label="从本课到面试题">
-      <h3>合上课文试一题</h3>
-      <p>先自己解释，再展开要点和原文。可从题目回看本课。</p>
-      {questions.length > 0 && (
-        <div className="reading-foundation-links">
-          {questions.slice(0, 2).map(show)}
-        </div>
-      )}
-      {questions.length > 2 && (
-        <details>
-          <summary>其余 {questions.length - 2} 道关联题</summary>
-          <div className="reading-foundation-links">
-            {questions.slice(2).map(show)}
-          </div>
-        </details>
-      )}
-      {exercises.length > 0 && (
-        <details className="lesson-review-questions" open={!questions.length}>
-          <summary>面经中的相关小问 · {exercises.length}</summary>
-          <div className="reading-foundation-links">{exercises.map(show)}</div>
-        </details>
-      )}
-    </section>
   );
 }
 

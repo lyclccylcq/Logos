@@ -219,7 +219,7 @@ export const revisions = bySection([
       kind: "多个来源和多种模态是两件事",
       text: "从本地和网上各查到一段文字，是两个来源，仍可能只有文字一种形式。若要证明用到了图像，应展示图像怎样进入处理流程、如何定位区域，以及图像缺失时怎样改变结论。",
       check:
-        "在本地工具练习中裁掉右下标记。文字时间仍可查到，但图示的判断应停止，分别记录两种证据。",
+        "若在输入里裁掉右下标记。文字时间仍可查到，但图示的判断应停止，分别记录两种证据。",
       sources: [
         {
           title: "LangChain · 图像与文字消息内容",
@@ -705,7 +705,7 @@ export const revisions = bySection([
       kind: "只看每一步的终点会漏掉回到起点的环",
       text: "原文用 A 到 B、B 到 C、C 到 A 举例，只抽取目标会得到 B、C、A，三个值互不重复，原判定反而放行。应把发起者也放进当前路径，在追加新委托前检查，同时限制总次数与时限。回传结果不算新的委托。",
       check:
-        "运行 recover.py。检查到第三步时当前路径已有 A、B、C，目标 A 应被拦下。不同分支访问同一个 D 并不能直接判环。",
+        "检查到第三步时当前路径已有 A、B、C，目标 A 应被拦下。不同分支访问同一个 D 并不能直接判环。",
       sources: [
         {
           title: "A2A · 任务生命周期",
@@ -804,7 +804,7 @@ export const revisions = bySection([
       kind: "先保证目标能进入短名单",
       text: "缩短工具列表可以省输入，但正确工具若排在第 4，截到前三个就无从选择。声明工具的说明与最终执行授权也是两个不同环节。注入和热替换方式取决于宿主的具体接口。",
       check:
-        "运行 catalog.py。先只搜当前分组的只读工具，比较前三和前四。故意选错分组时再加一个候选仍会漏掉目标。",
+        "先只搜当前分组的只读工具，比较前三和前四。故意选错分组时再加一个候选仍会漏掉目标。",
       sources: [
         {
           title: "Anthropic · 按需检索工具定义",
@@ -892,7 +892,7 @@ export const revisions = bySection([
       kind: "切换执行策略前核实在途操作",
       text: "单个执行者超时不能证明它没做成事。先按请求号查状态和负责人，把未完成且可安全并行的部分重新分配。交接须让旧轮次失去提交资格，同时限制总耗时和预算。",
       check:
-        "执行 handoff.py。人工成为负责人后，旧自动流程即使拿到最新版本也应更新零行。",
+        "人工成为负责人后，旧自动流程即使拿到最新版本也应更新零行。",
       sources: [
         {
           title: "AWS · 请求编号、迟到与安全重试",
@@ -913,7 +913,7 @@ export const revisions = bySection([
     "read-hb-llm-4b03a43bdf446e",
     {
       kind: "消息、模板和解析后的值别混在一起",
-      text: "下表来自配套的本地示范，模型位置由函数替代。不同后端可能给出文本、结构化调用或其他响应。字符串提取器不会自动确认字段、资料真实性与操作权限。",
+      text: "下表用一个本地示范说明处理顺序，模型位置由函数替代。不同后端可能给出文本、结构化调用或其他响应。字符串提取器不会自动确认字段、资料真实性与操作权限。",
       check:
         "让模板少一个必填变量，再用没有周六资料的输入。前者在渲染时失败，后者能跑完但必须承认证据不足。",
       sources: [
@@ -1043,7 +1043,7 @@ export const revisions = bySection([
       kind: "谁协调补偿，谁真正改变业务状态",
       text: "原结论把回滚固定在智能体服务内，遗漏了业务方的职责。编排方可以保存步骤、核对状态并发起补偿。工具背后的业务服务通常负责本地事务、原子写入、去重、查询及允许的取消动作。跨服务不能靠恢复一份对话状态撤销。",
       check:
-        "运行 recover.py。预订已提交但调用者超时，先查回执，重复请求不增写。获准取消后，业务状态变化，写次数从 1 变 2。",
+        "预订已提交但调用者超时，先查回执，重复请求不增写。获准取消后，业务状态变化，写次数从 1 变 2。",
       sources: [
         {
           title: "AWS · 请求编号、迟到与安全重试",
@@ -1081,7 +1081,7 @@ export const revisions = bySection([
       kind: "熔断计时和半开验证不能省略",
       text: "归档没有给出 time_since_open 的来源。要保存打开时刻或允许下次试探的时刻。若按连续失败计数，正常成功后须重置。冷却后限制试探次数，失败重新计时。熔断不能让已经卡住的调用自动返回，要另设超时和资源限制。",
       check:
-        "执行 breaker.py。第 3 秒打开，冷却 5 秒，第 8 秒试探再失败，第 13 秒才能再次试探。",
+        "第 3 秒打开，冷却 5 秒，第 8 秒试探再失败，第 13 秒才能再次试探。",
       sources: [
         {
           title: "Resilience4j · 熔断器状态和半开探测",
@@ -1127,7 +1127,7 @@ export const revisions = bySection([
       kind: "异步编程和传输方式要分开",
       text: "按 2025-11-25 规范，stdio 与 Streamable HTTP 是标准传输。异步是编写程序的方式。宿主中的客户端先与服务端协商版本与能力，才能按约定列出工具、提交请求并处理结果。使用协议本身不保证更快。",
       check:
-        "同一个异步客户端能通过标准输入输出与本地子进程通信吗？运行 mcp_lab.py 核对初始化、发现与调用。",
+        "同一个异步客户端能通过标准输入输出与本地子进程通信吗？按初始化、工具发现、发出调用的顺序比较消息。",
       sources: [
         {
           title: "MCP 2025-11-25 · 协商与生命周期",
@@ -1196,7 +1196,7 @@ export const revisions = bySection([
       kind: "原示例没有把记录放进近期队列",
       text: "归档的写入只追加工作列表，并按条件写长期库。读取却从一个始终没有被填充的双端队列里取最近几条，按这段代码会得到空列表。要明确哪一步写哪个容器、何时失效、谁可以读取。",
       check:
-        "运行 history_lab.py，队列保留 read 和 verify，清空后是空列表，数据库的语言值仍可读回。",
+        "假设队列保留 read 和 verify，清空后是空列表，数据库的语言值仍可读回。",
       sources: [
         {
           title: "Python · 双端队列与长度限制",
@@ -1265,7 +1265,7 @@ export const revisions = bySection([
       kind: "取历史时缺少会话标识和范围核验",
       text: "原文函数只接收用户和查询，最后取消息时却使用没有传入的 session_id。实际调用需要从可信会话取得身份和项目，明示线程标识，校验归属，再查询有权使用的历史。持久化、过期和恢复也要分别测试。",
       check:
-        "用两名不同用户各开名为 s1 的会话。执行 window.py 后，两边消息数应是 3 和 0。",
+        "用两名不同用户各开名为 s1 的会话。从其中一人的视角写入三条消息后，两边消息数应是 3 和 0。",
       sources: [
         {
           title: "LangGraph · 短期与长期记忆",
@@ -1662,7 +1662,7 @@ export const revisions = bySection([
       kind: "否定句也会命中通过这个词",
       text: "判断 APPROVED 是否是整段回复的子串，会错误接受 NOT APPROVED。应校验明确字段、类型和取值，并用独立证据复核。模型给出的审查结论不替代人或服务端的授权。",
       check:
-        "运行 notes-agent 的 decisions.py。首行会印出 True，随后八项严格核对只有第一项通过。",
+        "用子串匹配检查否定句，结果会是 True，随后八项严格核对只有第一项通过。",
       sources: [
         {
           title: "Python · in 对字符串做子串匹配",
@@ -1685,7 +1685,7 @@ export const revisions = bySection([
       kind: "循环开始后换变量，旧迭代器还在运行",
       text: "在 Python 中，for 循环进入时就取得了迭代器。循环体内把 plan 指向另一份计划，不能令原迭代器自动转向新步骤。可每轮从当前待办队列取一项，重排时撤掉已失效的任务，保留已发生的动作记录，并强制检查总预算。",
       check:
-        "运行 decisions.py。旧版会出现 use-old，新版第三步才完成。把预算改成 2 应显示 unfinished。",
+        "旧版会出现 use-old，新版第三步才完成。把预算改成 2 应显示 unfinished。",
       sources: [
         {
           title: "Python · for 在进入时创建迭代器",
@@ -1723,7 +1723,7 @@ export const revisions = bySection([
       kind: "按调用号追踪一次往返",
       text: "调用是否表现为结构化字段、参数是对象还是字符串，取决于具体接口。下面是自定义工具的独立示意。要检查权限、参数和执行结果，出错时不能把上次成功的结果贴过来。",
       check:
-        "在 receipts.py 中对调回执顺序，确认 q1 仍对应周日 18 点。再让一个编号缺席，系统应停止合并。",
+        "假设对调回执顺序，确认 q1 仍对应周日 18 点。再让一个编号缺席，系统应停止合并。",
       sources: [
         {
           title: "OpenAI · 工具描述、执行、调用标识和回传",
@@ -1791,7 +1791,7 @@ export const revisions = bySection([
       kind: "原代码没算平均向量，也没有返回去向",
       text: "对多条示例调用常见的批量编码接口通常得到多行向量。注释中的平均需要显式按列处理。原示例对查询编码后即结束，没有比较或 return，Python 会隐式返回 None。补齐中心计算、相似度、门槛与澄清分支后才能评估。",
       check:
-        "运行 route.py。前两条分别匹配查询与修改，第三条并列、第四条为零向量，都应请求澄清。",
+        "前两条分别匹配查询与修改，第三条并列、第四条为零向量，都应请求澄清。",
       sources: [
         {
           title: "Sentence Transformers · encode 的批量输出",
@@ -1814,7 +1814,7 @@ export const revisions = bySection([
       kind: "把示意循环补成有证据的执行流程",
       text: "原示例没有完整提供系统提示、汇总和外部依赖。模型声明结束也可能缺少执行证据。实际程序还应检查动作范围、参数、结果来源和停止条件，向模型返回经过筛选的错误状态，避免直接传递内部异常详情。",
       check:
-        "在 loop.py 中分别试只准搜索和允许读取。前者拿到编号仍不能宣布查到闭馆时间。",
+        "区分只准搜索和允许读取。前者拿到编号仍不能宣布查到闭馆时间。",
       sources: [
         {
           title: "ReAct 原论文 · 行动和环境观察",
@@ -2121,7 +2121,7 @@ export const revisions = bySection([
       kind: "每块十六项时，第 33 项需要第三块",
       text: "原文的 B 存第 17 至 32 项，已经满了。第 33 至 48 项归 C，第 49 项进入 D。物理块可以离散，逻辑顺序不能错。共享块须等到不再被引用后才能安全复用。碎片和吞吐的改变量依赖块长、共享及工作负载。",
       check:
-        "运行 notes-serving 内的 pages.py。把 33 减 1 再除以 16，商 2，余数 0。按零下标查表得到 C 的第 0 格。",
+        "按块大小为 16 计算。把 33 减 1 再除以 16，商 2，余数 0。按零下标查表得到 C 的第 0 格。",
       sources: [
         {
           title: "PagedAttention · KV 分块、共享与调度",
@@ -2722,7 +2722,7 @@ export const revisions = bySection([
     "read-android-libraries-1",
     {
       kind: "异步调度上限、连接池和命中缓存不能互换",
-      text: "在配套的 OkHttp 4.12.0 控制台练习里，同一客户端依次查询 7、7、8。允许缓存时应用拦截器见三次，网络拦截器见两次。连接池可以复用前一条合适的连接。异步调用排队的阈值与保留空闲连接数含义不同。",
+      text: "在 OkHttp 4.12.0 示例里，同一客户端依次查询 7、7、8。允许缓存时应用拦截器见三次，网络拦截器见两次。连接池可以复用前一条合适的连接。异步调用排队的阈值与保留空闲连接数含义不同。",
       check:
         "运行 gradle -p http run。把响应改为 no-store，观察网络次数变成三。恢复后只改异步上限，再检查第二个排队请求。",
       sources: [
@@ -2797,7 +2797,7 @@ export const revisions = bySection([
       kind: "补齐原文最后两节的源码入口与角色比较",
       text: "按 Android 15 的 HandlerThread.run 阅读。先准备线程自己的 Looper，发布引用并通知等待者，再调用 onLooperPrepared，进入消息循环。普通 Thread 只提供执行位置，Handler 选择已有循环投递与分发，HandlerThread 提供带循环的专用线程。一个任务耗时过长，后面的仍要等。",
       check:
-        "在 QueueTest 中找到 start、取得 looper、创建 Handler 和 quitSafely。为什么拿到 looper 不代表第一项工作已完成？",
+        "依次考虑 start、取得 looper、创建 Handler 和 quitSafely。为什么拿到 looper 不代表第一项工作已完成？",
       sources: [
         {
           title: "Android 15 · HandlerThread 源码",
@@ -2820,7 +2820,7 @@ export const revisions = bySection([
       kind: "拷贝次数只能在指定的一段路径里计算",
       text: "普通应用可以通过绑定取得接口，平台服务目录有自己的注册与查询过程。驱动按进程中的引用将调用交给目标。只数去程的内核数据搬运，不能代替对整个请求、回复、对象还原和调度成本的测量。",
       check:
-        "在练习包 BinderTest 读同一组字节。比较本地、远端返回值的内容与引用。能从两个相等的数组推算内核搬运了几次吗？",
+        "设两次请求读取同一组字节。比较本地、远端返回值的内容与引用。能从两个相等的数组推算内核搬运了几次吗？",
       sources: [
         {
           title: "AOSP · Binder 调用路径",
@@ -2841,7 +2841,7 @@ export const revisions = bySection([
     "read-android-classic-680",
     {
       kind: "用实际 View 验证编码的约束与测量宽度",
-      text: "MeasureSpec 同时编码尺寸和模式。先解出模式及上限，把内容、内边距和最小宽度算成期望值，再按当前约束决定结果。不能把编码本身交给 setMeasuredDimension。练习包的 MeasureTest 给出可运行的实现。",
+      text: "MeasureSpec 同时编码尺寸和模式。先解出模式及上限，把内容、内边距和最小宽度算成期望值，再按当前约束决定结果。不能把编码本身交给 setMeasuredDimension。",
       check:
         "内容宽 100，内边距左右各 10。若误把上限作为结果，AT_MOST 90 会碰巧通过，上限换成 200 才会暴露错误。",
       sources: [
@@ -2935,7 +2935,7 @@ export const revisions = bySection([
       kind: "补答 Compose 的构建、创建与启动",
       text: "镜像是可复用的模板，一个镜像可创建多个容器。docker compose build 按配置构建镜像，create 创建容器，已有镜像时也可直接创建。up 会按需创建或重建并启动服务，up --build 要求先构建。有了镜像还要检查进程和端口。",
       check:
-        "在练习目录先用 docker compose config --quiet 校验清单，再区分 build、up --build 和 down 的结果。用 ps 查状态、logs 查输出、访问 /health 另验响应。",
+        "比较 build、up --build 和 down 的结果。用 ps 查状态、logs 查输出、访问 /health 另验响应。",
       sources: [
         {
           title: "Docker Compose · build",
@@ -3479,7 +3479,7 @@ export const revisions = bySection([
       kind: "确认记录不等于业务一定完成",
       text: "Pub/Sub 不为离线订阅者保留可重播的历史。Streams 的消费组可记录尚未确认的交付。Redis 7.2 的 XACK 移除指定组的待确认项，不能证明外部业务正确完成，也不会因此删除流里的原条目。",
       check:
-        "delivery.py 确认后待处理数是 0，流长度仍为 1。提前确认或处理完没确认都要有相应故障方案。",
+        "本例确认后待处理数是 0，流长度仍为 1。提前确认或处理完没确认都要有相应故障方案。",
       sources: [
         {
           title: "Redis · pubsub",
@@ -3582,7 +3582,7 @@ export const revisions = bySection([
       kind: "租约失效后，旧持有者可能仍在执行",
       text: "取得带期限的键，只说明在对应条件和有效期内取得租约。暂停超过期限后，另一方可能已经取得新租约。释放时要原子核对持有值。防止过期写入还需要资源端配合。",
       check:
-        "owner.py 分开验证两件事。A 不能删掉 B 的租约，较旧的写入也不能覆盖已被资源接受的更新。",
+        "分开验证两件事。A 不能删掉 B 的租约，较旧的写入也不能覆盖已被资源接受的更新。",
       sources: [
         {
           title: "Redis · distributed-locks",
@@ -3914,7 +3914,7 @@ export const revisions = bySection([
       kind: "配置名与拒绝范围",
       text: "配置项写作 maxmemory-policy。Redis 7.2 中 noeviction 在内存不足时会拒绝一部分可能增加内存占用的命令，不能概括成所有写命令都被拒。",
       check:
-        "capacity.py 中出现写入拒绝后，读取原值长度和删除它仍能成功。volatile 系列还需要存在带到期时间的候选键。",
+        "若出现写入拒绝后，读取原值长度和删除它仍能成功。volatile 系列还需要存在带到期时间的候选键。",
       sources: [
         {
           title: "Redis · eviction",
@@ -4047,7 +4047,7 @@ export const revisions = bySection([
       kind: "提前引用解决不了每一种环",
       text: "普通 Spring 单例在容器允许、实例已经构造、依赖通过后续属性填充等条件下，才可能借助早期引用完成依赖。这个引用也可能是包装后的对象。两个构造器彼此要求对方先构造时没有这样的起点。",
       check:
-        "Boot 3.5 默认不允许循环引用。运行 Wiring.java，依次比较禁止提前引用、允许提前引用、构造器互相依赖。优先调整职责或抽出协调者。",
+        "Boot 3.5 默认不允许循环引用。以两个对象相互依赖为例，依次比较禁止提前引用、允许提前引用、构造器互相依赖。优先调整职责或抽出协调者。",
       sources: [
         {
           title: "Spring Boot 3.5 配置属性",
@@ -4131,7 +4131,7 @@ export const revisions = bySection([
       kind: "普通开始事务不等于已经建立一致性读快照",
       text: "InnoDB 可重复读下，普通事务通常在第一次一致性读时取得快照。显式 WITH CONSISTENT SNAPSHOT 可在开始时建立。读已提交下每次一致性读使用新快照。旧版本会被清理，无法保证回到任意历史时间。",
       check:
-        "下载 notes-db，对照 snapshots.md 的两个窗口，在 A 开始事务后、第一次普通查询前让 B 提交。三轮的第一次读数分别是 20、10、20。",
+        "假设有两个会话，在 A 开始事务后、第一次普通查询前让 B 提交。三轮的第一次读数分别是 20、10、20。",
       sources: [
         {
           title: "MySQL 8.4 · 一致性读",
@@ -4173,7 +4173,7 @@ export const revisions = bySection([
       kind: "二级索引不一定要回表",
       text: "InnoDB 二级索引条目包含相应的主键列。若查询所需列都在该索引中，可以形成覆盖查询。还需考虑可见性判断等因素，不能只凭索引类别判断耗时。",
       check:
-        "在基础课 innodb.sql 里先按用户取编号，再按用户取正文。比较相同筛选条件下的实际索引与 Extra。",
+        "假设先按用户取编号，再按用户取正文。比较相同筛选条件下的实际索引与 Extra。",
       sources: [
         {
           title: "MySQL 8.4 · 聚簇索引与二级索引",
@@ -4692,7 +4692,7 @@ export const revisions = bySection([
       kind: "先完成可能先失败，降级结果也要真正写回",
       text: "Python 3.11 起不能直接把协程对象传给 asyncio.wait。先创建 Task，逐个辨认已完成项。FIRST_COMPLETED 不保证成功。遍历列表时只重新绑定循环变量也不会替换原列表中的异常。",
       check:
-        "运行基础课中的 race.py。第一个任务报错时仍可继续接收第二个成功结果。取得结果、超时或异常退出都要安排剩余任务的清理。需要替换列表元素时用下标或生成新列表。",
+        "假设同时等待多个答复。第一个任务报错时仍可继续接收第二个成功结果。取得结果、超时或异常退出都要安排剩余任务的清理。需要替换列表元素时用下标或生成新列表。",
       sources: [
         {
           title: "Python 3.14 · 任务与取消",
@@ -4909,7 +4909,7 @@ export const revisions = bySection([
       kind: "示例中的方法名与结束条件要一起核对",
       text: "若类只声明了 subtract，就不能调用 sub。统一名称只能修好这一处编译错误，持续运行的循环还缺少停止条件和验证点。",
       check:
-        "使用基础课的 Four.java。限定每条任务的更新次数，统一等待完成，再同时核对更新总数和净值。",
+        "设有两加两减四项任务。限定每条任务的更新次数，统一等待完成，再同时核对更新总数和净值。",
       sources: [
         {
           title: "Java 21 语言规范 · 第 15 章",
@@ -4932,7 +4932,7 @@ export const revisions = bySection([
       kind: "按题设逐轮校验次数与先后",
       text: "若主线程每轮只执行 5 次或 10 次，就没有满足每轮 100 次的条件。单次 if 也挡不住虚假唤醒。使用同一把锁和轮次条件，每次唤醒后都用 while 复查。",
       check:
-        "运行基础课 Handoff.java。五十轮应记录 5500 个动作。只检查总数仍可能放过两边顺序颠倒的错误，还要逐段比对。",
+        "一轮先写 10 个 W、接着写 100 个 M。五十轮应记录 5500 个动作。只检查总数仍可能放过两边顺序颠倒的错误，还要逐段比对。",
       sources: [
         {
           title: "Java 21 · Object",
@@ -5446,7 +5446,7 @@ export const revisions = bySection([
       kind: "断言失败会抛出 AssertionError",
       text: "启用应用断言且条件为假时会抛出 AssertionError。未启用时条件表达式可能根本不执行，不能用 assert 代替输入验证，或把必要操作写进断言。",
       check:
-        "执行本课 notes-java 的 Exit 示例，对比 java Exit 和 java -ea Exit。前者能抵达 end，后者在断言处中断。",
+        "以含有必定失败的断言的 Exit 类为例，对比 java Exit 和 java -ea Exit。前者能抵达 end，后者在断言处中断。",
       sources: [
         {
           title: "Java 21 语言规范 · 第 14 章",
@@ -5485,7 +5485,7 @@ export const revisions = bySection([
       kind: "对象写出方法和运行时检查",
       text: "Java 原生对象流的 writeObject 来自 ObjectOutputStream。Serializable 是标记接口。对象图中的普通成员不支持序列化时，编译可能成功，写出时才出现 NotSerializableException。其他网络传输格式不必采用这套机制。",
       check:
-        "在基础课练习包的 Archive.java 中检查对象流与恢复结果。对比 javap java.io.OutputStream 和 javap java.io.ObjectOutputStream 的公开方法，后者才列出 writeObject。",
+        "考虑对象流与恢复结果。对比 javap java.io.OutputStream 和 javap java.io.ObjectOutputStream 的公开方法，后者才列出 writeObject。",
       sources: [
         {
           title: "Java 21 · ObjectOutputStream",
@@ -5735,7 +5735,7 @@ export const revisions = bySection([
       kind: "显式比较器与自然顺序要分开",
       text: "有显式 Comparator 时，TreeSet 用比较器。按自然顺序时，compareTo 是实例方法，调用由具体接收者分派。所有混放的元素必须能按同一规则比较，不能依赖任意实现固定先调谁。",
       check:
-        "原示例含多个 public 顶层类，普通 javac 下分别保存到同名文件。也可运行基础课 notes-java 的 Order.java，互换父类和子类对象的比较方向，核对结果符号。",
+        "原示例含多个 public 顶层类，普通 javac 下分别保存到同名文件。再想想，互换父类和子类对象的比较方向，核对结果符号。",
       sources: [
         {
           title: "Java 21 · TreeSet",
@@ -6211,7 +6211,7 @@ export const revisions = bySection([
       kind: "采样概率不保证每秒固定条数",
       text: "独立概率采样千分之一，一千次请求的期望保留数是 1，每次实际可为 0、1 或更多。不同的头部、尾部、配额采样策略还要分别看筛选规则。",
       check:
-        "运行 trace_model.py。十个各一千次的窗口里有空窗口，也有保留两条的窗口。查不到一条跟踪无法证明没有请求。",
+        "十个各一千次的窗口里有空窗口，也有保留两条的窗口。查不到一条跟踪无法证明没有请求。",
       sources: [
         {
           title: "采样",
@@ -6306,7 +6306,7 @@ export const revisions = bySection([
       kind: "镜像中要有实际可用的依赖",
       text: "镜像可以通过层复用文件，但运行所需的程序和库仍需由镜像或运行环境实际提供。仅有一张依赖名清单无法执行程序。跨处理器架构还要选择相应镜像或兼容方案。",
       check:
-        "查看示例 Dockerfile，指出 Python 来自哪一层，练习脚本由哪一步放入。",
+        "假设构建从 Python 基础镜像开始，COPY 只放入业务代码。解释器与业务代码分别来自哪一步？",
       sources: [
         {
           title: "镜像与层",
@@ -6474,7 +6474,7 @@ export const revisions = bySection([
       kind: "默认恢复跳过，不等于物理删除",
       text: "位点是消费组在该分区保存的恢复位置。提前提交可能导致正常重启略过一项未完成工作。只要记录还在保留期内且仍存在，就可能重新定位读取，需防止重复业务。",
       check:
-        "在 Replay.java 中把首次读完就提交，再重建消费者，预期第二次拿到 e8。换一个没有进度的组还可读到 e7。",
+        "假如首次读完就提交，再重建消费者，预期第二次拿到 e8。换一个没有进度的组还可读到 e7。",
       sources: [
         {
           title: "消费位置",
@@ -6608,7 +6608,7 @@ export const revisions = bySection([
       kind: "先区分值、内部编码和命令",
       text: "常见的五种类型并非完整清单，还有带消息编号的 Stream 等。512 MB 在这里是字符串值的常见默认上限。集合也可用紧凑编码，不能据类型名称断定内部永远用哈希表。",
       check:
-        "运行 structures.py，观察同为 set 的三种编码。再给有序集合里已有的 A 更新分数，人数不增加。",
+        "比较同为 set 的三种编码。再给有序集合里已有的 A 更新分数，人数不增加。",
       sources: [
         {
           title: "字符串",
@@ -6670,7 +6670,7 @@ export const revisions = bySection([
       kind: "恢复不能依赖自动回退",
       text: "Redis 7 起的 AOF 可以由多份文件及清单组成。7.2.17 启动时开了 AOF，日志不存在也不能断定会自动改读独立 RDB。持久化方式、文件完整性和配置要一起核对。",
       check:
-        "运行 snapshot.py。给两个临时目录放入同一份快照但不放日志，关闭 AOF 得 1，启用得 0，两数表示键是否存在。",
+        "给两个临时目录放入同一份快照但不放日志，关闭 AOF 得 1，启用得 0，两数表示键是否存在。",
       sources: [
         {
           title: "持久化",
@@ -6742,7 +6742,7 @@ export const revisions = bySection([
       kind: "先改用隔离练习，分开验收复制与切换",
       text: "旧配置不适合原样复制到联网机器。保留保护与认证，限制监听范围，不公开数据库或哨兵端口。要验证自动切换，还要确认多数授权、新主可服务、客户端能发现新地址与数据状态。",
       check:
-        "先用 copies.py 在回环地址验证两份复制。它只验证主从与确认数，没有启动哨兵，不能拿这次结果证明选主成功。",
+        "假设观察到两份复制。这只验证主从与确认数，没有启动哨兵，不能拿这次结果证明选主成功。",
       sources: [
         {
           title: "Redis 访问范围",
@@ -6783,7 +6783,7 @@ export const revisions = bySection([
       kind: "集合有多种内部表示",
       text: "在 Redis 7.2 的常见配置下，小整数集合可以是 intset，短文本小集合可以是 listpack，长成员会让编码发生变化。一次提交 N 个成员，也不能把总成本记成单个成员的成本。",
       check:
-        "对照 structures.py 的三次 OBJECT ENCODING 输出，再核对 TYPE 仍为 set。",
+        "比较三次 OBJECT ENCODING 输出，再核对 TYPE 仍为 set。",
       sources: [
         {
           title: "编码",
@@ -6803,7 +6803,7 @@ export const revisions = bySection([
       kind: "重启后丢多少取决于已保存状态",
       text: "进程内存随退出而丢失。重新启动能否找回某次写入，还要看保存到了哪一笔、选择了哪些文件以及是否有其他权威存储。",
       check:
-        "运行 lab.py --restart。三轮关停前都是 3，重启后分别为缺失、1 和 3。",
+        "比较没有持久化、只在写入 1 后保存快照、逐次同步追加日志三种情况。三轮关停前都是 3，重启后分别为缺失、1 和 3。",
       sources: [
         {
           title: "持久化",
@@ -6837,7 +6837,7 @@ export const revisions = bySection([
       kind: "Redis 7 的 AOF 清单与加载条件",
       text: "Redis 7 起，AOF 可包含清单、基础文件和增量文件。7.2.17 启动时开启 AOF 走日志加载分支。缺少日志时，不应假设会自动加载单独放置的 dump.rdb。末尾截断和内部损坏也可能得到不同处置。",
       check:
-        "先在无业务数据的 notes-redis 中运行 snapshot.py。只复制独立快照的 AOF 组中，EXISTS page 返回 0。",
+        "设 AOF 已开启，目录中只有一份独立的 RDB。只复制独立快照的 AOF 组中，EXISTS page 返回 0。",
       sources: [
         {
           title: "持久化",
@@ -6901,7 +6901,7 @@ export const revisions = bySection([
       kind: "过期时间不能保证刚写完就读到新值",
       text: "旧读可能在新提交和失效之后才回填。有效期能限制这份旧副本的留存时间，无法消除当下的读取窗口，也不能仅凭速度差断言发生概率。",
       check:
-        "运行 cache.py。数据源已是 new 而缓存仍为 old。再看带版本检查的旧回填是否被接受。",
+        "数据源已是 new 而缓存仍为 old。再看带版本检查的旧回填是否被接受。",
       sources: [
         {
           title: "旁路缓存",
@@ -7003,7 +7003,7 @@ export const revisions = bySection([
       kind: "给每个键一把锁的局限",
       text: "合并同一键的加载减少重复工作，不能直接减少不同键各自的首次查询。错开失效也要结合实际访问时间和后端容量。",
       check:
-        "看 cache.py 的分组结果。假设所有访问推迟到最后一组也已失效，重新算峰值，仍可能是 12。",
+        "假设所有访问推迟到最后一组也已失效，重新算峰值，仍可能是 12。",
       sources: [
         {
           title: "旁路缓存",
@@ -7016,7 +7016,7 @@ export const revisions = bySection([
     "read-j-redis-replication-0033",
     {
       kind: "固定实验版本",
-      text: "没有指定具体版本的镜像标签会变化。复现实验时记录 Redis 版本和镜像来源，需要严格可复现时另固定摘要。当前 notes-redis 例子验证的是 Redis 7.2.17。",
+      text: "没有指定具体版本的镜像标签会变化。复现实验时记录 Redis 版本和镜像来源，需要严格可复现时另固定摘要。基础课的样例验证的是 Redis 7.2.17。",
       check:
         "先在终端核对 redis-server 与 redis-cli 的版本。输出差异先记录，再查命令和配置是否一致。",
       sources: [
@@ -7033,7 +7033,7 @@ export const revisions = bySection([
       kind: "保留保护模式和访问限制",
       text: "不要直接照搬放宽监听和关闭保护的配置。练习只需要本机可达，保持认证，给每个进程单独的临时目录。复制也需要匹配的认证设置。",
       check:
-        "改用 copies.py。只有主库在本机回环地址监听复制端口，两个副本不对外监听 TCP。",
+        "以本机模拟复制为例。只有主库在本机回环地址监听复制端口，两个副本不对外监听 TCP。",
       sources: [
         {
           title: "Redis 访问范围",
@@ -7052,7 +7052,7 @@ export const revisions = bySection([
       kind: "端口发布范围需要单独核对",
       text: "容器端口映射若未限制宿主机监听地址，可能对其他机器开放。容器间复制通常不需要把每个数据库端口都发布到宿主网络。",
       check:
-        "先核对哪些进程需要相互访问。初学练习用 copies.py 的回环复制和独立本地套接字。",
+        "先核对哪些进程需要相互访问。同一台机器可以用回环地址复制，各自的客户端走独立的本地套接字。",
       sources: [
         {
           title: "Docker 端口发布",
@@ -7123,7 +7123,7 @@ export const revisions = bySection([
     {
       kind: "可见性用同一标记的写读解释",
       text: "volatile 的保证来自内存模型。对同一字段的写和后续的读之间存在先行发生关系，不要求每次都直接访问物理主存。复合更新也不会因此合成一步。",
-      check: "运行 Lost.java，看两个人都读到 0，分步写只得 1，原子自增得 2。",
+      check: "假设两个人都读到 0，分步写只得 1，原子自增得 2。",
       sources: [
         {
           title: "JLS 17.4",
@@ -7206,7 +7206,7 @@ export const revisions = bySection([
       kind: "Lock 接口不等于独占",
       text: "读写锁管理一对锁。读锁本身也实现 Lock，可让多名读者共享。写锁通常独占。持有读锁时不应修改受保护数据，这靠访问约定保证，并不会冻结 Java 对象。",
       check:
-        "运行 Locks.java。主线程持读锁时，另一条线程可以取得读锁，试写失败。",
+        "主线程持读锁时，另一条线程可以取得读锁，试写失败。",
       sources: [
         {
           title: "Lock 接口",
@@ -7258,7 +7258,7 @@ export const revisions = bySection([
     {
       kind: "重入仍要对应释放",
       text: "同一线程再取得自己持有的锁时无需等自己，但仍增加一层持有。对显式重入锁，每次成功获取都要对应一次释放。多把锁之间仍可能形成等待环。",
-      check: "运行 Locks.java，观察同一写锁持有层数从 2 到 1 再到 0。",
+      check: "假设同一写锁持有层数从 2 到 1 再到 0。",
       sources: [
         {
           title: "重入锁",
@@ -7292,7 +7292,7 @@ export const revisions = bySection([
       kind: "类名与分段版本",
       text: "正确名称是 ConcurrentHashMap。固定 Segment 是早期实现思路。OpenJDK 21u 的更新会按具体位置和状态处理，源码里还有为兼容旧序列化形式保留的结构。",
       check:
-        "在当前源码里分别查看 putVal 与兼容序列化的段定义。再用 Totals.java 对比单键 merge 和两次分开的读写。",
+        "在当前源码里分别查看 putVal 与兼容序列化的段定义。再对比单键 merge 和两次分开的读写。",
       sources: [
         {
           title: "并发映射",
@@ -7421,7 +7421,7 @@ export const revisions = bySection([
       kind: "同一把锁已经提供可见性",
       text: "如果所有读取和更新都遵循同一监视器约定，释放和后续加锁已经有可见性保证。不要为了可见性机械叠加 volatile。若有人不按约定读，要重新审查整个协议。",
       check:
-        "只给计数加 volatile 后运行拆分更新实验，仍可能丢一次。对比用同一把锁覆盖读改写。",
+        "只给计数只加 volatile，更新仍分成读取、计算和写入三步，仍可能丢一次。对比用同一把锁覆盖读改写。",
       sources: [
         {
           title: "JLS 17.4",
@@ -7436,7 +7436,7 @@ export const revisions = bySection([
       kind: "值相同不代表从未变过",
       text: "强 CAS 只比较当下值和期望值。中间若先变再恢复，比较仍可能成功。再区分单次比较失败和外层算法循环重试。",
       check:
-        "运行 Version.java。原引用更新成功，旧版本更新失败，按新版本重新决定后成功。",
+        "原引用更新成功，旧版本更新失败，按新版本重新决定后成功。",
       sources: [
         {
           title: "原子整数",
@@ -7520,7 +7520,7 @@ export const revisions = bySection([
     {
       kind: "完成报到和业务成功要分别收集",
       text: "在 finally 中倒计数能覆盖发生异常的路径，归零仍不能证明每项业务成功。要收集 Future 结果或单独记录每项的成功和失败。",
-      check: "看 Signals.java 的第二张票。计数归零时仍有一个失败，两项成功。",
+      check: "例如第二项任务失败但仍然报告结束。计数归零时仍有一个失败，两项成功。",
       sources: [
         {
           title: "倒计数",
@@ -7553,7 +7553,7 @@ export const revisions = bySection([
       kind: "小实验即可区分缺失和显式空值",
       text: "不要直接运行原文的大量分配示例。普通 ThreadLocal 在当前线程已有绑定且其值为 null 时，get 仍返回 null。没有绑定才会走初始化。两种情形可以用递增编号区分。",
       check:
-        "只运行 LocalValues.java，依次观察 new1、null、new2，比较 set(null) 和 remove() 后的下一次 get。",
+        "假设依次得到 new1、null、new2，比较 set(null) 和 remove() 后的下一次 get。",
       sources: [
         {
           title: "线程局部值",
@@ -7682,7 +7682,7 @@ export const revisions = bySection([
       kind: "表格末行要用双冒号",
       text: '引用已有对象的实例方法时写 obj::method，使用点号和圆括号是立即调用。String::length 还需要有人传入字符串，"cat"::length 已经选定了接收者。',
       check:
-        '运行 Actions.java，给前者传 "AB" 得 2，后者不传参数得 3。再换一组不等长字符串核对。',
+        '在这个例子里，给前者传 "AB" 得 2，后者不传参数得 3。再换一组不等长字符串核对。',
       sources: [
         {
           title: "方法引用",
@@ -7727,7 +7727,7 @@ export const revisions = bySection([
       kind: "流不会自动深拷贝",
       text: "filter 淘汰一个元素并没有从来源列表删除它。后续若拿到同一个可变对象，修改字段仍能通过原列表看见。也不要在处理普通集合的过程中增删来源中的元素。",
       check:
-        "在 Values.java 中观察 [x!, y]。把追加动作移到新建的 StringBuilder 上，原列表会恢复为 [x, y]。",
+        "假设当前列表为 [x!, y]。把追加动作移到新建的 StringBuilder 上，原列表会恢复为 [x, y]。",
       sources: [
         {
           title: "流和副作用",
@@ -7772,7 +7772,7 @@ export const revisions = bySection([
       kind: "可能为空时要先用 ofNullable",
       text: "当参数为 null 时，Optional.of 会在构造这一步直接抛 NullPointerException。后面的 orElse、orElseGet 或 orElseThrow 都没有机会处理它。输入可能缺失时用 ofNullable，再决定缺失该怎么处理。",
       check:
-        "运行 Values.java。第三行备用函数执行过两次。第四次构造改为 of(null)，计数仍为 2。若要区分异常位置，可在 orElseThrow 中指定不同的异常类型。",
+        "设两次 orElse 的参数都调用了备用函数，它就会执行两次。若下一次先在 of(null) 处抛错，计数仍为 2。若要区分异常位置，可在 orElseThrow 中指定不同的异常类型。",
       sources: [
         {
           title: "Optional 构造与取值",
@@ -7787,7 +7787,7 @@ export const revisions = bySection([
       kind: "影响行数不等于提交成功",
       text: "普通 MyBatis 的无参 openSession() 默认不自动提交。insert 返回大于零只说明语句影响了行。使用本地 JDBC 事务时，成功要提交，失败要回滚，最后释放会话。",
       check:
-        "运行 notes-mapper，分别记下写完即查、回滚另查、提交另查的结果。同样影响一行，只有提交后另开的会话还能读到这次写入。",
+        "比较写完即查、回滚另查、提交另查的结果。同样影响一行，只有提交后另开的会话还能读到这次写入。",
       sources: [
         {
           title: "MyBatis 会话",
@@ -7802,7 +7802,7 @@ export const revisions = bySection([
       kind: "写操作误用了单条查询接口",
       text: "插入映射应走 insert 或对应映射器的写方法，按影响行数处理。把插入交给 selectOne 可能执行了 SQL 却返回 null，还可能干扰会话对写入状态的判断。抽取模板时要把提交、回滚和关闭的责任一同说清。",
       check:
-        "先运行 notes-mapper，再按说明只在其临时 H2 库运行反例。用新会话对账。换成 Spring 管理的模板后交给 Spring 完成事务，别手工提交模板。",
+        "这里的反例以 H2 临时库为前提。用新会话对账。换成 Spring 管理的模板后交给 Spring 完成事务，别手工提交模板。",
       sources: [
         {
           title: "MyBatis 会话",
@@ -7851,7 +7851,7 @@ export const revisions = bySection([
       kind: "HEAD 也能直接指向提交",
       text: "普通状态下 HEAD 通过当前分支指向提交。检出历史版本时可进入分离状态，此时没有当前分支名。首次提交前则还没有可供打开的提交。",
       check:
-        "运行 history.py。切到 v1 时能读到 A，但 git branch --show-current 没有输出。要保留接下来的新工作，应从这个位置建立分支。",
+        "切到 v1 时能读到 A，但 git branch --show-current 没有输出。要保留接下来的新工作，应从这个位置建立分支。",
       sources: [
         { title: "切换和分离", url: "https://git-scm.com/docs/git-switch" },
         { title: "引用解析", url: "https://git-scm.com/docs/gitrevisions" },
@@ -7864,7 +7864,7 @@ export const revisions = bySection([
       kind: "-u 与交互菜单是两种操作",
       text: "git add -u 直接更新已跟踪的修改与删除，不会先等待你在交互菜单中输入序号。按块选择可用 -p。在块选择里，a 和 d 影响当前文件中剩下的块，跳过暂存不会删除磁盘改动。",
       check:
-        "运行 workspace.py。对比一个已跟踪文件和一个新文件，-u 过后用 git diff --cached --name-only 看实际选中了谁。",
+        "对比一个已跟踪文件和一个新文件，-u 过后用 git diff --cached --name-only 看实际选中了谁。",
       sources: [
         { title: "暂存与交互选项", url: "https://git-scm.com/docs/git-add" },
       ],
@@ -7876,7 +7876,7 @@ export const revisions = bySection([
       kind: "复用提交说明与修改上次提交要分清",
       text: "git commit -C HEAD 会复用指定提交的说明和作者信息，再以本次选中的内容创建提交。--amend 才是准备替代最新提交，也可能包含内容变化。",
       check:
-        "运行 workspace.py。两条提交说明同为 start，但文件值已从 A 变为 C。用 git log -2 --oneline 检查是否确有两条记录。",
+        "两条提交说明同为 start，但文件值已从 A 变为 C。用 git log -2 --oneline 检查是否确有两条记录。",
       sources: [
         { title: "提交时复用信息", url: "https://git-scm.com/docs/git-commit" },
       ],
@@ -7888,7 +7888,7 @@ export const revisions = bySection([
       kind: "本地跟踪记录和远端分支分开管理",
       text: "git branch -r 读取本地远程跟踪引用。配合 -d 删除的是这台机器上的跟踪记录。-D 是强制删除本地分支的选项，可能让尚未整合的工作失去分支引用。",
       check:
-        "只观察 join.py 的临时仓库。移除本地记录后，交换仓库里的 main 仍然存在。再次 fetch 后记录重新出现。",
+        "假设有一个本地仓库。移除本地记录后，交换仓库里的 main 仍然存在。再次 fetch 后记录重新出现。",
       sources: [
         { title: "分支选项", url: "https://git-scm.com/docs/git-branch" },
         {
@@ -7917,7 +7917,7 @@ export const revisions = bySection([
       kind: "先核对当前分支和整合策略",
       text: "pull 先获取，再按选项与配置整合到当前分支。分叉时若只允许快进，合并前就会停止。冲突的判断还受具体改法、重命名和删除影响。",
       check:
-        "join.py 中甲在 A 上提交 C，乙在 A 上提交 B。快进被拒与普通合并的内容冲突出现在不同步骤。",
+        "假设甲在 A 上提交 C，乙在 A 上提交 B。快进被拒与普通合并的内容冲突出现在不同步骤。",
       sources: [
         { title: "拉取策略", url: "https://git-scm.com/docs/git-pull" },
         { title: "合并", url: "https://git-scm.com/docs/git-merge" },
@@ -7930,7 +7930,7 @@ export const revisions = bySection([
       kind: "推送标签与部署分别验收",
       text: "生成并推送标签后，目标仓库可以多出一个标签引用。是否触发构建、是否发布以及用户实际拿到哪一版，要另查流水线和运行环境。",
       check:
-        "history.py 中主分支后来有 B，按 v1 导出的仍是 A。标签指向、构建产物与实际部署版本要逐项对齐。",
+        "假设主分支后来有 B，按 v1 导出的仍是 A。标签指向、构建产物与实际部署版本要逐项对齐。",
       sources: [
         { title: "标签", url: "https://git-scm.com/docs/git-tag" },
         { title: "推送引用", url: "https://git-scm.com/docs/git-push" },
@@ -7943,7 +7943,7 @@ export const revisions = bySection([
       kind: "忽略规则只影响特定未跟踪路径",
       text: "已跟踪的文件不会因新增忽略规则自动退出索引。过去提交中已有的内容仍会保留，敏感信息不能依赖忽略规则保护。",
       check:
-        "运行 workspace.py。新增 *.txt 后，普通 check-ignore 只列出 new.txt。ls-files 仍能找到先前已经跟踪的 note.txt。",
+        "新增 *.txt 后，普通 check-ignore 只列出 new.txt。ls-files 仍能找到先前已经跟踪的 note.txt。",
       sources: [
         {
           title: "规则与已跟踪文件",
@@ -7959,7 +7959,7 @@ export const revisions = bySection([
       kind: "压缩合并仍需单独提交",
       text: "git merge --squash 在工作区和暂存区准备整合结果，本身不创建提交也不移动 HEAD。之后普通提交通常只有当前父提交。快进还要求历史允许。",
       check:
-        "运行 history.py，比较 squash 前后 HEAD 和暂存区，再对照 join.py 解完冲突的两个父提交。",
+        "比较 squash 前后 HEAD 和暂存区，再比较普通合并解决冲突后的两个父提交。",
       sources: [
         { title: "压缩合并与快进", url: "https://git-scm.com/docs/git-merge" },
       ],
@@ -7971,7 +7971,7 @@ export const revisions = bySection([
       kind: "临时保存要点清文件范围",
       text: "普通 stash push 默认不会把未跟踪文件一并收走。apply 保留该记录，pop 尝试应用并在成功后移除，遇到冲突时记录可能仍在。",
       check:
-        "运行 replay.py。草稿暂存后 loose.txt 仍在工作区，apply 后已有记录数仍为 1。先看状态和列表，再决定下一步。",
+        "草稿暂存后 loose.txt 仍在工作区，apply 后已有记录数仍为 1。先看状态和列表，再决定下一步。",
       sources: [
         { title: "临时存放与恢复", url: "https://git-scm.com/docs/git-stash" },
       ],
@@ -7996,7 +7996,7 @@ export const revisions = bySection([
       kind: "获取范围取决于配置",
       text: "不显式指定分支时，fetch 根据远端配置的映射选择要更新的引用。单分支克隆或自定义映射可能只关注部分分支。一般获取不会直接整合到当前分支。",
       check:
-        "对照 join.py 的 after fetch 一行。origin/main 已读到 B，工作文件仍是 A。要看本机约定，可查 git config --get-all remote.origin.fetch。",
+        "假如只获取远端更新，origin/main 已读到 B，工作文件仍是 A。要看本机约定，可查 git config --get-all remote.origin.fetch。",
       sources: [
         { title: "远端引用映射", url: "https://git-scm.com/docs/git-fetch" },
         { title: "克隆方式", url: "https://git-scm.com/docs/git-clone" },
@@ -8022,7 +8022,7 @@ export const revisions = bySection([
       kind: "-v 控制详细输出",
       text: "git archive 的版本由独立的树或提交参数选择，能用标签、分支或提交号。-v 请求列出归档过程中的文件名，不负责指定标签。",
       check:
-        "运行 history.py，检查 ZIP 内的 note.txt 为 A。即便移除 -v，仍选同一个 v1，不会因此切到当前分支。",
+        "假设标签 v1 指向内容为 A 的提交，归档中的 note.txt 就是 A。即便移除 -v，仍选同一个 v1，不会因此切到当前分支。",
       sources: [
         { title: "归档参数", url: "https://git-scm.com/docs/git-archive" },
       ],
@@ -8077,7 +8077,7 @@ export const revisions = bySection([
       kind: "编译通过不等于有启动入口",
       text: "按 JDK 21 默认设置，非公开顶层类可与文件名不同，但 private main 不能作为常规 java 类名 启动入口。另要区别字段创建时的默认初始化和编译器的确定赋值检查，空白 final 实例字段在每条正常完成构造的路径上都要明确赋值。",
       check:
-        "用配套 Hidden.java 先编译，再按生成的类名运行。第一次编译成功、启动失败。只把方法改为 public 后重新编译，启动才会打印 opened。",
+        "假设 Hidden.java 里有个普通顶层类，入口 main 少了 public，按 JDK 21 的常规类启动方式分析。第一次编译成功、启动失败。只把方法改为 public 后重新编译，启动才会打印 opened。",
       sources: [
         {
           title: "JDK 21 启动器",
@@ -8286,7 +8286,7 @@ export const revisions = bySection([
       kind: "全遮挡需要单独的输出规则",
       text: "本段约定 0 为不可见。若整行都是负无穷，直接 softmax 容易得到非数值。应明确约定跳过、拒绝或输出零。用于因果解码时还要提供禁止读取未来的掩码。",
       check:
-        "把一行所有键都设为不可见。配套手写实现将其权重和输出置零，其余有可见键的行权重和仍为 1。",
+        "把一行所有键都设为不可见。示例算法将其权重和输出置零，其余有可见键的行权重和仍为 1。",
       sources: [
         {
           title: "PyTorch 注意力",
@@ -8678,7 +8678,7 @@ export const revisions = bySection([
       kind: "辨认项目名和版本边界",
       text: "曾将 Runnable 暴露为接口的项目叫 LangServe，其仓库已归档。LangChain Core 提供核心抽象。LangChain 提供模型与工具等集成及智能体入口，LangGraph 用于有状态编排，LangSmith 可用于观测和评测。不要照着误写的名称安装。",
       check:
-        "尝试模板、固定回复和文本解析时只需安装练习指定的 langchain-core，无需部署服务器或接入托管追踪。",
+        "模板、固定回复和文本解析三步可以在同一个进程中完成。仅凭这三步看不出是否部署了独立服务器。",
       sources: [
         {
           title: "LangServe 项目状态",
@@ -8695,9 +8695,9 @@ export const revisions = bySection([
       ],
       matrix: [
         ["要解决的问题", "先查什么", "练习或证据"],
-        ["把模板和解析连起来", "LangChain Core", "chains.py 的输入与输出"],
+        ["把模板和解析连起来", "LangChain Core", "提示模板与解析器的输入输出"],
         ["组织模型与工具", "LangChain", "确认所用版本的智能体入口"],
-        ["中断后从状态恢复", "LangGraph", "restart.py 的两个本地进程"],
+        ["中断后从状态恢复", "LangGraph", "两个进程间保存和读取检查点的过程"],
         ["查耗时与评估", "LangSmith", "确认追踪配置、隐私与评测数据"],
         ["读旧部署示例", "LangServe", "先看归档状态，不照旧文直接选型"],
       ],
@@ -8754,7 +8754,7 @@ export const revisions = bySection([
       kind: "没有模型也能调用 MCP 工具",
       text: "模型的函数调用接口可以提出结构化请求。宿主也能用按钮或固定流程决定调用哪个工具，由 MCP 客户端向服务发送请求。MCP 本身没有规定底层一定要经过模型的函数调用。",
       check:
-        "在配套项目运行 mcp_lab.py。脚本直接列出工具，传入星期并收到结果。没有配置模型，也没有发送模型请求。",
+        "例如客户端直接列出工具，传入星期并收到结果。没有配置模型，也没有发送模型请求。",
       sources: [
         {
           title: "MCP 工具",
@@ -8824,7 +8824,7 @@ export const revisions = bySection([
       kind: "区分 MCP 的两种标准传输和历史方案",
       text: "按 2025-11-25 规范，标准传输是 stdio（进程间标准输入输出）和 Streamable HTTP。早期的 HTTP+SSE 作为历史传输单列。新传输也可以使用 SSE 在连接中传送事件。本地子进程可能继承宿主的部分访问能力，stdio 无法替代沙箱、最少授权和来源检查。延迟要实测。",
       check:
-        "观察到服务端在发送事件流，仅凭这一点不能判定采用旧方案。还应核对协议版本和请求使用的端点。运行练习前先核对启动的子进程文件。进程分开后，仍需限制能读取的目录和可访问的服务。",
+        "观察到服务端在发送事件流，仅凭这一点不能判定采用旧方案。还应核对协议版本和请求使用的端点。使用本地传输时还要核对子进程的来源。进程分开后，仍需限制能读取的目录和可访问的服务。",
       sources: [
         {
           title: "MCP 2025-11-25",

@@ -5,7 +5,6 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { readingImage } from "../api.js";
 import { navigate, useWorkspace } from "../context.jsx";
-import { JavaFile } from "./LessonPractice.jsx";
 import {
   imageUrl,
   readingMarkdown,
@@ -78,7 +77,6 @@ const MarkdownBody = memo(function MarkdownBody({
   prefix = "reading",
   catalog,
   notify,
-  programs,
   stops,
 }) {
   const text = useMemo(
@@ -144,36 +142,30 @@ const MarkdownBody = memo(function MarkdownBody({
         </div>
       ),
       pre: ({ node, children }) => {
-        const program = programs?.find(
-          (p) => p.source === nodeText(node).trimEnd(),
-        );
         return (
-          <>
-            <div className="reading-code">
-              <button
-                className="reading-copy-code"
-                onClick={() =>
-                  navigator.clipboard
-                    .writeText(
-                      node.children
-                        .map(
-                          (child) =>
-                            child.children
-                              ?.map((text) => text.value || "")
-                              .join("") || "",
-                        )
-                        .join(""),
-                    )
-                    .then(() => notify("原代码已复制"))
-                    .catch(() => notify("复制失败，请手动选择代码"))
-                }
-              >
-                复制代码
-              </button>
-              <pre>{children}</pre>
-            </div>
-            {program && <JavaFile program={program} notify={notify} />}
-          </>
+          <div className="reading-code">
+            <button
+              className="reading-copy-code"
+              onClick={() =>
+                navigator.clipboard
+                  .writeText(
+                    node.children
+                      .map(
+                        (child) =>
+                          child.children
+                            ?.map((text) => text.value || "")
+                            .join("") || "",
+                      )
+                      .join(""),
+                  )
+                  .then(() => notify("原代码已复制"))
+                  .catch(() => notify("复制失败，请手动选择代码"))
+              }
+            >
+              复制代码
+            </button>
+            <pre>{children}</pre>
+          </div>
         );
       },
       a: ({ href, children }) => {
@@ -235,7 +227,7 @@ const MarkdownBody = memo(function MarkdownBody({
         );
       },
     }),
-    [prefix, source, catalog?.sources, notify, programs, stops],
+    [prefix, source, catalog?.sources, notify, stops],
   );
   return (
     <div className="reading-markdown">

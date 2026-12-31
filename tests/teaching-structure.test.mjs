@@ -111,17 +111,22 @@ test("the reader keeps terminology accessible, exercises optional, and topic hel
     lesson.concepts.length,
   );
   assert.equal(
-    body.querySelector("details.lesson-example").hasAttribute("open"),
+    body
+      .querySelector(".lesson-apply > details.oral-answer")
+      .hasAttribute("open"),
     false,
   );
   assert.equal(
-    body.querySelector(".lesson-example details").hasAttribute("open"),
+    body.querySelector(".lesson-step details.oral-answer").hasAttribute("open"),
     false,
   );
   assert.ok(!find(".reading-source-meta").textContent.includes("例题"));
   assert.ok(
-    body.textContent.indexOf("基本原理") < body.textContent.indexOf("随课自检"),
+    body.textContent.indexOf("基本原理") < body.textContent.indexOf("八股问答"),
   );
+  assert.ok(body.textContent.includes(lesson.example[0]));
+  assert.equal(find(".lesson-path-nav").children.length, 3);
+  assert.equal(find("[download]"), null);
   const single = (await open(article)).textContent;
   assert.ok(single.includes(article.introduction.definition));
   assert.ok(

@@ -16,7 +16,7 @@
 
 ## 让两份计划回答同一个问题
 
-运行 notes-db 中的 lab.py，最后两行来自同一张一万行的表。查询条件和参数都不变。只在中间建 `idx_name_id` 并收集统计信息。本机 SQLite 输出如下，括号中的 9000 是记录编号。
+两份执行计划来自同一张一万行的表。查询条件和参数都不变。只在中间建 `idx_name_id` 并收集统计信息。本机 SQLite 输出如下，括号中的 9000 是记录编号。
 
 ```text
 before SCAN item [(9000,)]
@@ -42,7 +42,7 @@ after SEARCH item USING COVERING INDEX idx_name_id (name=?) [(9000,)]
 
 MySQL 的 InnoDB 以聚簇索引组织行，二级索引通常还保留主键。PostgreSQL 常规表的行放在堆表，索引按位置指向行版本，常见默认索引是 B-tree。PostgreSQL 还可按使用场景选择哈希、GIN、GiST 或 BRIN 等索引。不能把一个数据库说成只实现了一种树。
 
-选做。仅在专用 PostgreSQL 16 练习库，用 psql 打开后在命令行执行 `\i compare.sql`，工作目录为 notes-db 解压目录。脚本使用临时表，最后回滚。条件相同，五万行中 owner_id 为 7 的共有 50 行，最小编号 7，最大 49007。
+再看 PostgreSQL 16。条件相同，五万行中 owner_id 为 7 的共有 50 行，最小编号 7，最大 49007。
 
 一次实测中，加索引前为 Seq Scan，加索引后出现 Bitmap Index Scan 和 Bitmap Heap Scan。即使所有所需列都在索引里，优化器未必选择只读索引的计划，PostgreSQL 还要考虑行版本的可见性。用实际输出核对，勿把一次计划或耗时当成固定承诺。带 ANALYZE 的 EXPLAIN 会执行语句，这里只分析练习查询。
 
@@ -50,7 +50,7 @@ MySQL 的 InnoDB 以聚簇索引组织行，二级索引通常还保留主键。
 
 ## 真正走一次 InnoDB 的二级索引
 
-选做。按 notes-db 的 README，在新的 MySQL 8.4 练习会话运行 `SOURCE innodb.sql`。脚本把 id 设为非空 INT 主键，owner_id 也是非空 INT。对照一次 MySQL 8.4.13 的实测，先核对 COUNT(*) 的结果 50，再追踪是否改变了取数方式。
+换成 MySQL 8.4。脚本把 id 设为非空 INT 主键，owner_id 也是非空 INT。对照一次 MySQL 8.4.13 的实测，先核对 COUNT(*) 的结果 50，再追踪是否改变了取数方式。
 
 | 查什么 | 观察到的访问方式 | 实际计划里的线索 |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ MySQL 的 InnoDB 以聚簇索引组织行，二级索引通常还保留主键。
 
 ## 索引条件下推仍可能要读正文
 
-继续看 notes-db 的 innodb.sql 末尾。lab_owner_body 包含 owner_id 和 body，还保留主键 id。查找用户 7 且正文以 aft 结尾的行。比较 SELECT id 和 SELECT score，两次筛选条件相同。score 是后来加的列，不在这个索引里。
+lab_owner_body 包含 owner_id 和 body，还保留主键 id。查找用户 7 且正文以 aft 结尾的行。比较 SELECT id 和 SELECT score，两次筛选条件相同。score 是后来加的列，不在这个索引里。
 
 在 MySQL 8.4.13 的一次记录里，第一条显示 Using where 和 Using index。先按用户找到一组候选，在索引里就能检查后缀并得到编号。换成 score 后，优化器选了另一个较窄的索引。为看清差别，实验专门用 FORCE INDEX 指定复合索引，出现 Using index condition。这次可以先用索引里的 body 检查后缀，但匹配后还要从记录取 score。
 

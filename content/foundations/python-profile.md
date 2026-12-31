@@ -12,7 +12,7 @@
 
 ## 先得到可重复的输入
 
-把下面独立程序存为 `app.py`，在空目录中执行。range(1000) 产生从 0 到 999 的整数，内层计算它们的和。下划线变量表示这里不用每一轮的序号。
+range(1000) 产生从 0 到 999 的整数，内层计算它们的和。下划线变量表示这里不用每一轮的序号。
 
 ```python
 def one():
@@ -24,7 +24,7 @@ def batch():
 print(batch())
 ```
 
-先用 `python3 app.py` 检查输出 `499500000`，再用 `python3 -m cProfile -s cumulative app.py`。Windows 把 python3 换成 py -3。报告里找 batch 和 one，前者调用一次，后者调用一千次。用秒表示的结果因机器而异。
+直接调用的输出是 `499500000`。按累计时间排序的性能报告可以用 cProfile 得到。报告里找 batch 和 one，前者调用一次，后者调用一千次。用秒表示的结果因机器而异。
 
 | 函数 | ncalls | tottime | cumtime |
 | --- | --- | --- | --- |

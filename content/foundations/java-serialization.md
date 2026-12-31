@@ -38,11 +38,11 @@ System.out.println(in.readInt() + " " + in.readUTF());
 
 ## 让对象在内存里往返一次
 
-下载 notes-java，编译 Archive.java 并运行 `java Archive`。Note 实现 Serializable，标题为 A，预览为 draft。先创建对象输出流写入本程序的字节数组，再用对象输入流读回这一份数据。预期得到 A null 和 false。
+Note 实现 Serializable，标题为 A，预览为 draft。先创建对象输出流写入本程序的字节数组，再用对象输入流读回这一份数据。预期得到 A null 和 false。
 
 标题随默认机制保存。预览带 transient 标记，未写入，读回时是 null。此例不会靠 Note 中的字段初始化语句再次填上 draft。最后的 false 说明还原出的普通对象与原对象身份不同。移除 transient，重新编译后只应改变预览字段。
 
-练习始终只读取自己刚生成的字节。不要替换成下载文件或外部请求中的对象数据。
+本例始终只读取自己刚生成的字节。不要替换成下载文件或外部请求中的对象数据。
 
 [Serializable](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Serializable.html) · [对象输入](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/input.html)
 

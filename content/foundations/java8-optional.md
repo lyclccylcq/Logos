@@ -33,7 +33,7 @@ System.out.println(length);
 
 ## 用次数定位真正出错的那一步
 
-运行 notes-java 中的 Values.java。backup 每次被调用就把计数加 1。按执行顺序记录。
+backup 每次被调用就把计数加 1。按执行顺序记录。
 
 | 输入与操作 | 可见结果 | 备用函数累计执行 |
 | --- | --- | --- |

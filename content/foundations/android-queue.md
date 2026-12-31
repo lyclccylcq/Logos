@@ -61,7 +61,7 @@ HandlerThread 启动后提供带消息循环的线程。先停止接收新任务
 
 ## 一条回调和两条消息进入同一队列
 
-在专用练习模拟器上按 README 运行 QueueTest。先找到 `runnableCallbackAndFallback`。它先向同一个 Handler 投递一段代码，再发编号 1 和 2 的普通消息。记下四条输出，再看实际断言。
+设有一个名为 runnableCallbackAndFallback 的测试。它先向同一个 Handler 投递一段代码，再发编号 1 和 2 的普通消息。记下四条输出，再看实际断言。
 
 | 记录 | 表示什么 |
 | --- | --- |
@@ -80,7 +80,7 @@ HandlerThread 启动后提供带消息循环的线程。先停止接收新任务
 
 先画三列。Thread 提供执行代码的线程。Handler 绑定一个已有 Looper，负责投递和分发。HandlerThread 是准备好消息循环的专用线程。创建多个 Handler 并指向同一个 Looper，不会增加同时执行任务的线程数。
 
-以 Android 15 的源码为对照。请先打开 HandlerThread.java，按下列方法名查找，再回到练习包里的 QueueTest。
+以 Android 15 的源码为对照。从 HandlerThread 的几个方法理解这里的消息顺序。
 
 1. 调用 `start()` 后，工作线程执行 `run()`。它先调用 `Looper.prepare()` 给当前线程准备循环。
 2. 发布循环引用并通知可能还在等它的调用者。`getLooper()` 可以在已启动但尚未准备好时等待。拿到引用不代表第一条业务消息做完了。

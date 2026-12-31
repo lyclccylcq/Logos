@@ -332,6 +332,11 @@ function verifyLinks(store, c) {
   }
   for (const id of active) {
     const doc = byId.get(id);
+    if (doc.guide || doc.preparation) {
+      const basis = doc.guide?.foundationId || doc.preparation.id;
+      assert.equal(doc.interviewLesson, basis, id);
+      assert.deepEqual(doc.oral, byId.get(basis).oral, id);
+    }
     for (const ref of doc.relatedQuestions || []) assert.ok(bank.has(ref), ref);
     for (const ref of doc.relatedPractice || [])
       assert.ok(bank.has(ref.id), ref.id);
@@ -381,6 +386,9 @@ test("public readers cannot discover unavailable exercises via a reverse link, c
       "checkpoint",
       "project",
       "programs",
+      "oral",
+      "interview",
+      "interviewLesson",
       "relatedPractice",
       "relatedQuestions",
       "relatedHandbooks",
@@ -474,6 +482,8 @@ test(
       );
       if (doc.pending) {
         assert.equal(id, "read-j-redis-core-1022");
+        assert.equal(doc.oral, undefined);
+        assert.equal(doc.interviewLesson, undefined);
         assert.equal(doc.transfer, undefined);
         assert.equal(doc.introduction, undefined);
       } else {

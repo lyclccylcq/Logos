@@ -4,11 +4,11 @@
 
 Activity 表示一个界面入口。默认启动方式下，新页面通常压到当前任务的返回栈顶，返回时上一个页面重新出现。返回栈记录页面顺序，生命周期回调反映一个实例的可见性和交互状态。
 
-## 先观察工程里的两个页面
+## 比较两个页面的状态
 
-启动 notes-android，在 Logcat 里按 NotesLab 过滤。这个例子由 Lifecycle 观察者记录事件，数字是用来区分本次实例的标记。点“预览并返回”打开另一个全屏页面，再按系统返回。记录原页面从 RESUME 到 PAUSE、STOP，再到 START、RESUME。对照实例号，返回时通常不必重新 CREATE。
+这个例子由 Lifecycle 观察者记录事件，数字是用来区分本次实例的标记。点“预览并返回”打开另一个全屏页面，再按系统返回。记录原页面从 RESUME 到 PAUSE、STOP，再到 START、RESUME。对照实例号，返回时通常不必重新 CREATE。
 
-下方 DetailActivity 是另一种用法示意，工程里真正能点击的目标是 PreviewActivity，参数 text，入口在 NotesActivity.kt。不要直接运行缺少目标类的片段。
+下方的 DetailActivity 表示接收参数的详情页。先分清启动请求和接收它的页面。
 
 ## 能看见不一定能交互
 

@@ -6,7 +6,7 @@
 
 ## 先给三份仓库起名
 
-下载 notes-git，查看 `git --version` 和 `python3 --version`，使用 Git 2.28 与 Python 3.11 或更新版本。运行 `python3 join.py --show`。Windows 可用 py -3。脚本会建两个本地副本 first、second 和一份用来交换提交的裸仓库 desk.git，三者都在本次练习的临时目录里。结束自动清理。没有 Python 时，先拿三张纸照下表移动字母。
+甲、乙各有一个本地仓库，另有一份裸仓库 desk.git 用来交换提交。三边都从同一个 A 出发。乙提交 B 后，甲的文件会立即变化吗？
 
 `git remote -v` 列本地登记的仓库简称以及地址。origin 是习惯用名，可以改变。`git branch -r` 列出本地的远程跟踪分支。指定的仓库也可以在另一台电脑上，届时还需连接和访问权限。配置提交时显示的名字并不能授予远端写权限。
 
@@ -26,7 +26,7 @@
 
 先看 `git branch --show-current` 和 `git status --short`，确认本地工作已妥善保留。`git fetch origin` 之后可用 `git log --oneline HEAD..origin/main` 查看目标有而当前历史里没有的提交。`git merge --ff-only origin/main` 尝试把目标整合到当前分支，分叉时会拒绝。
 
-`git pull --ff-only origin main` 将获取和只允许快进的整合连在一起。向目标推送时，通常发送指定引用所需的提交与对象，未暂存的文字不会随之发送。在这个脚本里，最后只移走甲本地的跟踪记录，交换仓库仍在。重新获取后，甲再次看到 B+C。
+`git pull --ff-only origin main` 将获取和只允许快进的整合连在一起。向目标推送时，通常发送指定引用所需的提交与对象，未暂存的文字不会随之发送。如果只移走甲本地的跟踪记录，交换仓库仍在。重新获取后，甲再次看到 B+C。
 
 ## 延伸核对
 

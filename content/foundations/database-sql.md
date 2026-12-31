@@ -4,11 +4,11 @@
 
 关系数据库把数据组织成表。每行表示一条记录，每列表示一个有类型的字段。主键唯一标识一行。SQL 是创建表、查询和修改记录的语言。
 
-## 从空目录准备练习库
+## 先约定表结构和初始数据
 
-下载本课的 notes-db，解压后找到 lab.py。在该目录用 `python3 lab.py` 或 Windows 的 `py -3 lab.py` 运行。Python 3.11 的标准库自带 SQLite 接口，实验每次在新的临时目录建库，结束后清理。先找输出的 join 行。每节课会把脚本里相应的 SQL 单独拿出来读。
+这一组例子从空表开始。SQLite 用于说明行、列和查询结果，后面的 MySQL 例子会另行说明引擎与隔离条件。
 
-只想练下面三句，可在终端运行 `python3` 或 `py -3` 进入 Python，逐行执行下段。Python 中的 :memory: 表示只在这次连接里保留的空库。
+以下片段展示怎样得到初始表。:memory: 表示这里使用内存数据库，连接关闭后不保留。阅读时关注 CREATE TABLE 里有哪些列和约束。
 
 ```python
 import sqlite3
@@ -19,11 +19,11 @@ print(db.execute("SELECT name FROM item WHERE id = 1").fetchone()[0])
 db.close()
 ```
 
-输出 A。出现 table already exists 时检查是否在同一个连接重复建表。运行 `exit()` 可退出解释器。
+输出 A。若同一连接重复建表，可能出现 table already exists。
 
 ## 建表和查询
 
-在空白练习库里按顺序执行。
+下面三句作用于同一个初始状态，按先后顺序理解。
 
 ```sql
 CREATE TABLE item (id INTEGER PRIMARY KEY, name VARCHAR(40));

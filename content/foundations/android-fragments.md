@@ -12,7 +12,7 @@ add 是向容器添加实例，原有视图未必自动隐藏。replace 相当�
 
 ## 返回时重建了谁
 
-打开 notes-android 中 app/src/debug/java/learn/notes 下的 PagesActivity.kt。PageFragment 每创建一次视图就把 created 加一，每销毁一次视图就把 released 加一。按 README 在练习模拟器运行 PageTest。先盖住最后一行，预测返回后两项分别是多少。
+假设页面中有一个 PageFragment。PageFragment 每创建一次视图就把 created 加一，每销毁一次视图就把 released 加一。先盖住最后一行，预测返回后两项分别是多少。
 
 | 时刻 | A 的状态 | created、released |
 | --- | --- | --- |

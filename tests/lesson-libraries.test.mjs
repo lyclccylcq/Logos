@@ -1,3 +1,4 @@
+import { foundationDocument } from "./helpers/lesson-examples.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -5,7 +6,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { projects } from "../content/foundations/projects/index.mjs";
-import { foundationDocument } from "../server/foundations.mjs";
 
 // Opt into an installed local interpreter. Never install packages, contact
 // inference providers or read an existing learner's project in this suite.

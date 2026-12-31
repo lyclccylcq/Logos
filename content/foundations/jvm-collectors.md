@@ -24,11 +24,11 @@ Partial 一般指本次只涉及部分堆区域，Full 一般指涉及全堆的�
 
 ## 在同一份短程序上更换收集器
 
-按 notes-jvm 说明编译 Heap.java。用 `java -XX:+UseSerialGC -Xms32m -Xmx32m -Xlog:gc Heap` 观察第一行。再把 UseSerialGC 换成 UseParallelGC。一次 HotSpot 21 实验里分别出现 Using Serial 和 Using Parallel，最后的数组长度都是 131072。前者倾向用单个回收线程，后者利用并行工作关注吞吐。选择当前收集器时也要核对它对各代实际采取的方案，不要照抄历史组合。
+同一个程序分别带上 -XX:+UseSerialGC 与 -XX:+UseParallelGC，使用相同大小的堆。一次 HotSpot 21 实验里分别出现 Using Serial 和 Using Parallel，最后的数组长度都是 131072。前者倾向用单个回收线程，后者利用并行工作关注吞吐。选择当前收集器时也要核对它对各代实际采取的方案，不要照抄历史组合。
 
 ZGC 让大量标记和移动工作与应用并发。可把带额外状态信息的引用想成附有处理标记的位置记录。读取时，屏障代码可检查引用是否需要修正，让应用在对象移动期间仍能取得正确位置。分代方案还通过写入屏障等机制跟踪跨代引用。减少暂停需要付出处理器、记录与预留空间等成本。
 
-选择支持相应选项的平台，在 JDK 21 运行 `java -XX:+UseZGC -XX:+ZGenerational -Xms64m -Xmx64m -Xlog:gc Heap`。本地一次输出包含 Minor Collection 和 Major Collection。这里堆上限不同，只验证选项和程序结果。并发周期耗时也不能直接当成一次应用暂停来比较。
+在支持相应选项的 JDK 21 上，-XX:+UseZGC 与 -XX:+ZGenerational 可以一起开启分代 ZGC。本地一次输出包含 Minor Collection 和 Major Collection。这里堆上限不同，只验证选项和程序结果。并发周期耗时也不能直接当成一次应用暂停来比较。
 
 [G1 的区域与回收阶段](https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-g1-garbage-collector1.html) · [JDK 21 可用收集器](https://docs.oracle.com/en/java/javase/21/gctuning/available-collectors.html) · [分代 ZGC](https://openjdk.org/jeps/439)
 

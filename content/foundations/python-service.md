@@ -19,7 +19,7 @@ print(endpoint(user()))
 print("after")
 ```
 
-下载 notes-python 并解压，在目录里运行 `python3 order.py`，应依次看到 before、dependency、hello Lin、after。先算 user() 才有 name 可以交给 endpoint。替换 user 的返回值后，问候也会变化。
+调用顺序是 before、dependency、hello Lin、after。先算 user() 才有 name 可以交给 endpoint。替换 user 的返回值后，问候也会变化。
 
 ## 对照 FastAPI 的名称
 
@@ -29,7 +29,7 @@ print("after")
 
 ## 在进程内真的请求四次
 
-选做 notes-python 的 api_lab.py，按 README 在独立虚拟环境安装 requirements.txt。程序把请求送给本进程里的 FastAPI 应用，不使用外部网络接口。每次只处理几字练习文字，预期按下表返回。
+程序把请求送给本进程里的 FastAPI 应用，不使用外部网络接口。每次只处理几字练习文字，预期按下表返回。
 
 | 请求变化 | 状态 | 能验证什么 |
 | --- | --- | --- |

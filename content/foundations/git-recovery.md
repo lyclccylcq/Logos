@@ -23,17 +23,17 @@ Git 中的恢复可以是还原文件、调整暂存内容或撤销提交。操�
 
 ## 撤出暂存，保留编辑
 
-在通用起步路线里，接着分支课中已经完成快进的练习目录做。先用 `git branch --show-current` 和 `git status --short` 确认当前为 main，状态为空。`git show HEAD:note.txt` 应显示 C。若状态不同，先只在纸上推演，不要拿自己的工作目录代替。
+假设在 main 分支上，历史、暂存区和工作区中的 note.txt 都是 C。沿着以下顺序判断哪两处又变得相同。
 
-1. 把练习 note.txt 的 C 改成 D 并保存。执行 `git add note.txt`。此时最后提交、暂存区、磁盘应分别是 C、D、D。
+1. 把文件 note.txt 的 C 改成 D 并保存。执行 `git add note.txt`。此时最后提交、暂存区、磁盘应分别是 C、D、D。
 2. 执行 `git diff --cached -- note.txt`，看到 C 到 D。再执行 `git diff -- note.txt`，应没有差异。先预测只撤掉暂存会动哪一格。
 3. 执行 `git restore --staged -- note.txt`。再看这两份差异。这次前者为空，后者才显示 C 到 D。执行 `git show :note.txt` 得到 C，用编辑器读文件仍为 D。三格变成 C、C、D。
 
-要保留已编辑的 D，就在这里停手。不要继续照抄表格中会覆盖文件的其他选项。选做的 `python3 workspace.py --show` 会独立复现四课的交接。下面的 replay.py 使用另一份新建仓库。
+要保留已编辑的 D，就在这里停手。不要继续照抄表格中会覆盖文件的其他选项。
 
 ## 临时切走前，什么还留在原处
 
-运行 notes-git 的 `python3 replay.py`。第一段把已提交的 A 改成 draft，再新建 loose.txt。普通 `git stash push` 后，note.txt 回到 A，但未跟踪的 loose.txt 还在，显示两个问号。确实要把未跟踪文件也收进去时可了解 -u 的范围。先用 status 清点，尤其不要把需要妥善保存的文件误当临时产物。
+第一段把已提交的 A 改成 draft，再新建 loose.txt。普通 `git stash push` 后，note.txt 回到 A，但未跟踪的 loose.txt 还在，显示两个问号。确实要把未跟踪文件也收进去时可了解 -u 的范围。先用 status 清点，尤其不要把需要妥善保存的文件误当临时产物。
 
 apply 尝试恢复改动并保留记录，pop 在成功应用后通常移除那项，发生冲突时可能保留。脚本用 apply 后显示 draft，记录仍有 1 条。无论哪种，都先核对实际工作区和列表，别用清空列表解决冲突。
 
@@ -46,7 +46,7 @@ apply 尝试恢复改动并保留记录，pop 在成功应用后通常移除那�
 | 从别处只取一个修复 | cherry-pick 通常把该提交引入的改动应用到当前分支形成新提交，确认是否还依赖其他修改 |
 | 把一串本地工作移到更新的起点 | rebase 通常在新起点上逐个重放，父提交与提交号可能变化，不随意改写他人正在使用的历史 |
 
-脚本第二段先把原位置保存到 before，随后 main 换成 B。把 feature 上新增的 todo.txt 重放到新起点之后，原提交号和重放后的提交号不同。另建 pick 从相同起点只取那一次改动。比较两份工作树，内容差异为空。before 仍能打开老的 A。
+设想另一段历史，先把原位置保存到 before，随后 main 换成 B。把 feature 上新增的 todo.txt 重放到新起点之后，原提交号和重放后的提交号不同。另建 pick 从相同起点只取那一次改动。比较两份工作树，内容差异为空。before 仍能打开老的 A。
 
 ## 把撤回动作写成三个位置
 
