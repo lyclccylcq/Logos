@@ -1,7 +1,7 @@
 import { readingUrl } from "./format.js";
 
 // Keep at most four nested reading destinations in the URL. Only catalog IDs,
-// chapter exercise positions and flags can travel. Never include an attempt,
+// chapter/heading positions and flags can travel. Never include an attempt,
 // note, external URL or an arbitrary route supplied by the query string.
 const validId = (value) =>
   typeof value === "string" && /^read-[A-Za-z0-9_-]{1,140}$/.test(value);
@@ -11,8 +11,9 @@ function fields(params) {
   for (const key of ["from", "via"])
     if (validId(params.get(key))) clean.set(key, params.get(key));
   for (const key of flags) if (params.get(key) === "1") clean.set(key, "1");
-  if (/^[1-9]\d{0,2}$/.test(params.get("part")))
-    clean.set("part", params.get("part"));
+  for (const key of ["part", "at"])
+    if (/^[1-9]\d{0,2}$/.test(params.get(key)))
+      clean.set(key, params.get(key));
   return clean;
 }
 
@@ -42,7 +43,7 @@ function link(path, params, steps) {
 
 export function linkedUrl(
   item,
-  { origin, practice, heading, part, study, via, exercise = false } = {},
+  { origin, practice, heading, part, study, via, exercise, prerequisiteAt } = {},
   hash = globalThis.location?.hash || "",
 ) {
   const query = new URLSearchParams();
@@ -61,7 +62,7 @@ export function linkedUrl(
     validId(id) &&
     id === origin &&
     id !== item.id &&
-    (current.has("from") || exercise)
+    (current.has("from") || exercise || prerequisiteAt !== undefined)
   ) {
     const state = fields(current);
     // Opening or closing the original is local UI state. The query string
@@ -73,6 +74,10 @@ export function linkedUrl(
       else state.delete("part");
     }
     if (exercise) state.set("exercise", "1");
+    // Save the lesson's own heading number, never text copied from the URL.
+    // Subsequent prerequisites reuse this same origin and return frame.
+    if (/^[1-9]\d{0,2}$/.test(prerequisiteAt))
+      state.set("at", prerequisiteAt);
     steps.unshift([id, state.toString()]);
   }
   return link(readingUrl(item), query, steps.slice(0, 4));

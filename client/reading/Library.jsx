@@ -114,6 +114,7 @@ export default function Library({ pointId, query, bank = false }) {
         archive={query.get("archive") === "1"}
         practice={query.get("try") === "1"}
         focusHeading={query.get("focus")}
+        returnHeading={Number(query.get("at"))}
         resumeTransfer={query.get("exercise") === "1"}
         fromId={query.get("from")}
         practicePart={Number(query.get("part"))}
