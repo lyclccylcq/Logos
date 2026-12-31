@@ -12,12 +12,13 @@ export default function ReadingProgress({
   completed,
   busy,
   saveProgress,
+  chooseDirection = false,
 }) {
   const { notify, confirmNoteLeave } = useWorkspace();
   const [dirty, setDirty] = useState(false);
   const inPlan = Boolean(daily?.unread.length);
   const ahead = inPlan && !daily.queue.length;
-  const canContinue = inPlan || Boolean(next);
+  const canContinue = inPlan || chooseDirection || Boolean(next);
   const plannedNext =
     inPlan && (ahead || completed || daily.queue.length > 1)
       ? daily.unread.find((item) => item.id !== id)
@@ -32,7 +33,8 @@ export default function ReadingProgress({
       nextId = saved.nextId;
     }
     if (!inPlan) {
-      if (next) go(next);
+      if (chooseDirection) navigate("plan");
+      else if (next) go(next);
     } else if (nextId) {
       navigate("library/" + nextId + "?study=1");
     } else {
@@ -46,6 +48,8 @@ export default function ReadingProgress({
       if (completed) return "继续学习";
       return plannedNext ? "完成并继续计划" : "完成并返回首页";
     }
+    if (chooseDirection)
+      return completed ? "选择学习方向" : "读完并选择学习方向";
     if (!next) return interview ? "标记本题已读" : "标记本节已读";
     return (
       (completed ? "进入" : "读完并进入") + (interview ? "下一题" : "下一节")

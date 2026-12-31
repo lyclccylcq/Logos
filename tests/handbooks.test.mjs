@@ -117,6 +117,8 @@ test("questions stop before an excluded project and keep their original heading 
 
 test("only pinned catalogs and image inventories pass, even with rewritten checksums", (t) => {
   const db = setup(t);
+  const before = readingStore(db).catalog();
+  assert.equal(before.sections.length, readingCatalog.sections.length + 40);
   const asset = { id: "image", sha256: "bytes", mime: "image/png" };
   const catalog = { id: handbookId, images: [asset] };
   const pin = hash(JSON.stringify(catalog));
@@ -144,10 +146,7 @@ test("only pinned catalogs and image inventories pass, even with rewritten check
     db.prepare("SELECT count(*) AS n FROM reading_handbooks").get().n,
     0,
   );
-  assert.equal(
-    readingStore(db).catalog().sections.length,
-    readingCatalog.sections.length,
-  );
+  assert.deepEqual(readingStore(db).catalog(), before);
 });
 
 test("a private catalog adds existing subject categories once without changing the public course", (t) => {

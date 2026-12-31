@@ -1,0 +1,34 @@
+rule_files:
+  - backlog.rules.yaml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'notes_waiting{queue="mail"}'
+        values: '100 120 140 150 100 110 90'
+      - series: 'notes_waiting{queue="sms"}'
+        values: '999 999 999 999 999 999 999'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: BacklogHigh
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: BacklogHigh
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: BacklogHigh
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BacklogHigh
+        exp_alerts:
+          - exp_labels:
+              queue: mail
+              severity: warning
+            exp_annotations:
+              summary: Check mail delivery
+      - eval_time: 4m
+        alertname: BacklogHigh
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: BacklogHigh
+        exp_alerts: []

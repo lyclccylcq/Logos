@@ -114,12 +114,7 @@ export function annotations(sourceId, heading) {
     if (corrected) {
       const p = repositoryKnowledgePack.points.find((p) => p.id === corrected);
       output.push({
-        ...note(
-          p.explanation +
-            (corrected === "ig-bpe-code"
-              ? " 原示例编码的最长前缀匹配不能替代训练得到的合并排名。"
-              : ""),
-        ),
+        ...note(p.explanation),
         code: p.code,
         language: p.language,
       });

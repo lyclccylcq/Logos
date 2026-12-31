@@ -31,6 +31,12 @@ class Counter {
 
 普通类没有声明任何构造方法时，编译器才会提供默认构造方法。这里已经声明了带参构造方法，要使用 `new Counter()` 还得自己声明无参构造方法。
 
+## 判断有没有当前实例
+
+把 `a.increment();` 改为 `increment();`，在静态 main 中编译会失败。因为实例方法需要一个对象，main 没有隐含的 this。恢复到指定接收者 a 的写法就能运行。把值作为 static 字段会让同一个类的不同实例共用一份值，不能靠这个修改来修复实例调用。
+
+构造器不被子类继承，因而不能被子类重写。子类构造器可用 `super(2);` 调用父类的带参构造器。在 Java 21 普通写法中，这条显式调用放在构造器开头。
+
 ## 延伸核对
 
 参考菜鸟教程的[对象和类](https://www.runoob.com/java/java-object-classes.html)、[构造方法](https://www.runoob.com/java/java-constructor.html)与[封装](https://www.runoob.com/java/java-encapsulation.html)。核对 [Java 构造方法规范](https://docs.oracle.com/javase/specs/jls/se8/html/jls-8.html#jls-8.8)。

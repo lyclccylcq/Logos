@@ -31,6 +31,21 @@ System.out.println(length);
 
 默认值需要执行计算时，`name.orElseGet(() -> loadName())` 只在没有名字时才调用 `loadName()`。写成 `name.orElse(loadName())` 时即使已有名字也会调用。
 
+## 用次数定位真正出错的那一步
+
+运行 notes-java 中的 Values.java。backup 每次被调用就把计数加 1。按执行顺序记录。
+
+| 输入与操作 | 可见结果 | 备用函数累计执行 |
+| --- | --- | --- |
+| 已有 A，传给 orElse 的是 backup() | A | 1 |
+| 已有 A，改用 orElseGet 传入方法引用 | A | 1 |
+| ofNullable 收到 null，再用 orElseGet | backup | 2 |
+| of 收到 null，后面还写着 orElseGet | 在 of 处就报错 | 2 |
+
+若某本笔记可能不存在，先用 ofNullable 包住最外层。依次 map 到每一层的属性，遇到缺失便跳过后续转换。某一步已经返回 Optional 时用 flatMap。查不到值可以约定备用结果或在缺失时用 orElseThrow 给出明确异常。查询过程中真正抛出的错误不会因为套上容器自动变为“没找到”。
+
+[Optional 的构造、转换与取值](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html)
+
 ## 延伸核对
 
 参考菜鸟教程的 [Optional](https://www.runoob.com/java/java8-optional-class.html)。

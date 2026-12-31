@@ -133,7 +133,10 @@ test("licensed originals are unchanged, all source paragraphs and complete code 
   const cache = database();
   try {
     const store = readingStore(cache);
-    assert.equal(store.catalog().sources.filter((s) => s.available).length, 36);
+    assert.equal(
+      store.catalog().sources.filter((s) => s.available).length,
+      36 + 13,
+    );
     const attention = catalog.sections.find(
       (s) => s.sourceId === "a-transformer" && /Self-Attention/.test(s.title),
     );

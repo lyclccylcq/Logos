@@ -31,6 +31,10 @@ System.out.println(ok);
 
 输出 `false`。`&&` 左边为假时跳过右边，所以不会执行除以零的运算。`||` 左边为真时也会跳过右边。这叫短路求值。
 
+## 把双与改成单与
+
+在同一个文件里只把 `&&` 换成 `&`。两侧都是布尔表达式时，单个 & 仍会计算右边。d 为 0 时就会发生 ArithmeticException。两侧都是整数时，& 做按位与，比如 6 和 3 的二进制分别为 110 和 011，`6 & 3` 得 010，即 2。
+
 ## 延伸核对
 
 [菜鸟教程 · Java 运算符](https://www.runoob.com/java/java-operators.html) · [Java 运算符优先级](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/operators.html)

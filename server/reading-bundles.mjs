@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { handbookId, verifyHandbooks } from "./handbooks.mjs";
+import { practicalBundle, practicalCatalog } from "./practical-interviews.mjs";
 import {
   androidReadingBundle,
   androidReadingCatalog,
@@ -274,6 +275,10 @@ function initializeBatch(
   const android = androidReadingBundle(images);
   writeBundle(database, android, {
     sourceCatalog: androidReadingCatalog,
+    updateMetadata: false,
+  });
+  writeBundle(database, practicalBundle, {
+    sourceCatalog: practicalCatalog,
     updateMetadata: false,
   });
   if (linkedPath && existsSync(linkedPath)) {

@@ -20,6 +20,32 @@
 
 正确片段不在 20 条中时先查解析、索引和召回条件。在 20 条里却没进前 4 条时，检查排序和筛选。已经进入上下文仍答错，再查看证据拼接和生成过程。
 
+## 把两份榜单合成一份
+
+运行 `python3 ask.py`。查询已用空格分词。关键词法 BM25 给少见词更高权重。同一个词重复出现会加分，但增加量越来越小，还会考虑文档长度。向量法在这里用四个开关表示周日、工作日、闭馆、票价。“星期日 关门”和“周日 闭馆”都变为 `[1,0,1,0]`，所以夹角余弦为 1。未识别任何特征时跳过，避免除以零。真实编码器要先在本领域问法上验证。
+
+第一种问法“周日 闭馆”会得到 A、C、B 和 A、B、C 两个次序。用倒数排名融合（RRF），每一路对出现在第 r 名的文档加 `1/(10+r)`，缺席加 0。A 约得 0.182，B 和 C 都约得 0.160，按编号打破平局。改成“星期日 关门”，第一路为空，第二路仍能取到 A。这里的 10 是可调的平滑常数。
+
+## 改写问题时保留什么
+
+“周日西馆几点关门，门票多少”可以分成两个带有相同日期和馆名的子问题。多个近义问法能覆盖用词差异。退一步先问“西馆有哪些开放规则”有助于找到上位条款。也可以先写一段假想答案来找相似段落（HyDE）。假想的数字没有证明力，必须回到原文。记录每次改写是否漏掉日期、否定词或权限范围，对同一批题比较命中率和耗时。
+
+[BM25 计算](https://lucene.apache.org/core/10_2_2/core/org/apache/lucene/search/similarities/BM25Similarity.html) · [RRF](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion) · [HyDE 论文](https://arxiv.org/abs/2212.10496)
+
+## 先选数据源，再把话变成条件
+
+“只查公开票务表，找西馆周日不超过 10 元的票。”先按访问范围限定可用表。问题已经指定票务表，可以直接按规则选。若只说“怎么收费”，可以试用语义匹配选取价格资料。两个库都像、后果又不同时，先请对方说清馆、日期和项目。这一步叫检索路由。
+
+| 原话 | 需要检查的条件 |
+| --- | --- |
+| 西馆 | 场馆编号与西馆相符 |
+| 周日 | 当日适用，还要核对节假日的例外 |
+| 不超过 10 元 | 若 price_fen 的单位是分，用 price_fen ≤ 1000 |
+
+刚好 1000 分的记录要入选，1001 分不入选。如果改问“低于 10 元”，比较应改为严格小于。实际应用应由服务端提供允许的字段、比较方式和参数模板并复核授权。问题中的文字不能扩大授权范围。
+
+[过滤条件](https://qdrant.tech/documentation/concepts/filtering/) · [路由示例](https://www.anthropic.com/engineering/building-effective-agents)
+
 ## 延伸核对
 
 [Sentence Transformers：检索与重排](https://www.sbert.net/examples/applications/retrieve_rerank/README.html) · [NDCG 指标定义](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.ndcg_score.html)

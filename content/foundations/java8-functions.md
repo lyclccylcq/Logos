@@ -29,6 +29,14 @@ System.out.println(add.andThen(twice).apply(3));
 
 两个判断可以用 `p.and(q)` 或 `p.or(q)` 组合。前者在 `p` 为假时跳过 `q`，后者在 `p` 为真时跳过 `q`。`p.negate()` 对判断结果取反。
 
+## 从输入和输出来选
+
+一个输入，返回同一类型，可用 UnaryOperator。两个同类型的输入，仍返回这种类型，可用 BinaryOperator。`UnaryOperator<Integer> twice = n -> n * 2` 接收 3 得 6，`BinaryOperator<Integer> join = Integer::sum` 接收 3、4 得 7。两者都用 apply 调用。
+
+对照 Actions.java。Supplier 的 get 不需要实参，Consumer 的 accept 需要一个实参却没有返回值。Predicate 的 test 交回真假。最后一行用第一个条件拦住 null，所以 length 没执行。反过来先访问长度再判空就会失败。只看“有两个判断”无法知道能否保护空值。
+
+[常见函数接口](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/package-summary.html)
+
 ## 延伸核对
 
 参考菜鸟教程的 [函数式接口](https://www.runoob.com/java/java8-functional-interfaces.html)。

@@ -1,4 +1,5 @@
 import { isQuestion, readingArea, readingAreas } from "./reading-tracks.mjs";
+import { planPreview } from "./plan-preview.mjs";
 const DAY = 86400000;
 // Plans and activity use a single calendar, even when a device is travelling.
 export const studyTimeZone = "Asia/Shanghai";
@@ -17,8 +18,13 @@ export function subjectGroups(subject, foundations, sections, bank = false) {
     subject.stages.map((stage, i) => [stage.id, { ...stage, order: i }]),
   );
   const byStage = (a, b) =>
+    // New practice chapters follow established questions without renumbering
+    // the original sections. Their own order follows the authored course.
+    Number(!!a.practicalChapter) - Number(!!b.practicalChapter) ||
+    (a.practicalChapter ? a.sequence - b.sequence : 0) ||
     (stages.get(a.stage)?.order ?? Infinity) -
-      (stages.get(b.stage)?.order ?? Infinity) || a.sequence - b.sequence;
+      (stages.get(b.stage)?.order ?? Infinity) ||
+    a.sequence - b.sequence;
   const local = (row) => row.subjectId === subject.id;
   const rows = [
     ...(bank ? [] : foundations.filter(local)),
@@ -84,13 +90,17 @@ export function studyCatalog(catalog) {
           readingMinutes,
           summary,
           characters,
+          pending,
+          prerequisites,
         }) => ({
           id,
           title,
           subjectId,
           foundation: kind === "foundation",
+          ...(pending && { pending }),
           ...(!bank && {
             chapter,
+            ...(prerequisites?.length && { prerequisites }),
             minutes:
               readingMinutes ||
               (characters
@@ -102,6 +112,7 @@ export function studyCatalog(catalog) {
         }),
       );
   return {
+    planningVersion: 2,
     subjects: catalog.subjects.map(({ id, title }) => ({ id, title })),
     lessons: ordered(false),
     questions: ordered(true),
@@ -112,6 +123,7 @@ export function candidates(lessons, subjectIds, tutorialsOnly = false) {
   const selected = new Set(subjectIds);
   return lessons.filter(
     (l) =>
+      !l.pending &&
       !l.completedOn &&
       selected.has(l.subjectId) &&
       (!tutorialsOnly || l.foundation),
@@ -119,7 +131,11 @@ export function candidates(lessons, subjectIds, tutorialsOnly = false) {
 }
 
 export function createPlan(catalog, input, today = studyDay()) {
-  const { subjectIds, count, days } = input || {};
+  const { count, days, program } = input || {};
+  const draft =
+    program === undefined ? null : planPreview(catalog.lessons, input);
+  if (program !== undefined && (!draft || draft.incomplete)) return null;
+  const subjectIds = draft?.ids || input?.subjectIds;
   if (
     !Array.isArray(subjectIds) ||
     !subjectIds.length ||
@@ -128,8 +144,10 @@ export function createPlan(catalog, input, today = studyDay()) {
     subjectIds.some((id) => !catalog.subjects.some((s) => s.id === id))
   )
     return null;
-  const tutorialsOnly = input.tutorialsOnly === true;
-  const eligible = candidates(catalog.lessons, subjectIds, tutorialsOnly);
+  const tutorialsOnly =
+    (draft && program !== "custom") || input.tutorialsOnly === true;
+  const eligible =
+    draft?.pool || candidates(catalog.lessons, subjectIds, tutorialsOnly);
   if (
     !Number.isSafeInteger(count) ||
     count < 1 ||
@@ -141,6 +159,9 @@ export function createPlan(catalog, input, today = studyDay()) {
     return null;
   return {
     subjectIds,
+    ...(draft && { program }),
+    ...(program === "custom" && { order: input.order || "rotate" }),
+    ...(draft?.skipped.length && { knownIds: draft.skipped.map((l) => l.id) }),
     ...(tutorialsOnly && { tutorialsOnly }),
     start: today,
     days,

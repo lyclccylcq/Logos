@@ -34,6 +34,12 @@ switch (key) {
 
 输出 `B`。这里用 Java 8 的写法。`case` 指定候选值，`break` 退出 `switch`，`default` 在没有匹配项时执行。去掉第二个 `break`，程序会接着打印“未知”。
 
+## 版本不同要先说清楚
+
+Java 8 的普通 switch 可用 byte、short、char、int、对应包装类、字符串和枚举。long、浮点数和 boolean 不能直接用作这里的选择值。Java 21 引入正式的模式匹配 switch，引用类型的适用范围扩大。面试先约定版本，再判断示例能否编译。
+
+[JLS 21 · switch](https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11)
+
 ## 延伸核对
 
 [Java 教程 · if 与 else](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/if.html) · [switch 语句](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/switch.html)

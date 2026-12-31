@@ -29,6 +29,22 @@ wrapped.run();
 
 `method.invoke(target, params)` 把调用交给真实对象，返回值再交给调用方。把接收者写成 `proxy` 会再次进入处理器。直接调用 `target.run()` 则只打印 B。若目标方法抛出异常，可捕获 `InvocationTargetException` 后用 `getCause()` 获取原异常。
 
+## 对照三条实际调用路径
+
+编译 notes-java 中的 Relay.java，运行 `java Relay`。在 main 底部按接收者分别追踪三次调用。
+
+| 接收者 | 经过哪里 | 输出 |
+| --- | --- | --- |
+| target | 直接执行目标操作 | note 2 |
+| new Fixed(target) | 手写的实现类先加前缀，再转交 | fixed note 2 |
+| dynamic | 运行时生成的接口实现交给处理器 | dynamic note 2 |
+
+静态代理类的转发代码提前写好，接口方法增加时可能需要补上实现。JDK 动态代理可以让多个方法共用一份处理器，但要核对参数、返回类型和异常。这里单独处理 equals、hashCode、toString。反射调用把目标异常装进 InvocationTargetException 时，示例取出原始原因。若在处理器里又调用同一代理的同一个业务方法，就有反复进入处理器的风险。
+
+换成耗时记录时，要先说清哪些调用经过代理、失败是否也有结束记录。这个本地实验可以作为学习经历，不应假装成生产案例。
+
+[JDK 代理的调用分派](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Proxy.html)
+
 ## 延伸核对
 
 [Proxy 的创建与调用](https://docs.oracle.com/javase/8/docs/api/java/lang/reflect/Proxy.html) · [InvocationHandler 的方法参数](https://docs.oracle.com/javase/8/docs/api/java/lang/reflect/InvocationHandler.html)

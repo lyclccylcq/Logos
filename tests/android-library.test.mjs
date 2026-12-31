@@ -139,19 +139,19 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
   const subject = catalog.subjects.find((s) => s.id === "android");
   const path = subjectPath(subject, catalog.foundations, catalog.sections);
   const foundations = catalog.foundations.filter(forAndroid);
-  assert.equal(foundations.length, 18);
-  assert.equal(foundations.flatMap((f) => f.concepts).length, 72);
+  assert.equal(foundations.length, 28);
+  assert.equal(foundations.flatMap((f) => f.concepts).length, 110);
   assert.equal(subject.stages.length, 12);
-  assert.equal(catalog.topics.filter(forAndroid).length, 35);
+  assert.equal(catalog.topics.filter(forAndroid).length, 35 + 3);
   const bank = subjectPath(
     subject,
     catalog.foundations,
     catalog.sections,
     true,
   );
-  assert.equal(path.length, 31);
-  assert.equal(bank.length, 127);
-  assert.equal(new Set([...path, ...bank].map((s) => s.id)).size, 158);
+  assert.equal(path.length, 41);
+  assert.equal(bank.length, 127 + 3);
+  assert.equal(new Set([...path, ...bank].map((s) => s.id)).size, 171);
   for (const [index, item] of bank.entries()) {
     const answer = store.section(item.id);
     assert.ok(answer.markdown.length, item.id);
@@ -177,7 +177,12 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
     assert.ok(lessons.every((s) => s.track === "lesson"));
     assert.ok(bank.some((s) => s.stage === stage.id && s.kind === "interview"));
   }
-  assert.equal(path[0].id, "read-foundation-android-app");
+  assert.deepEqual(
+    path.slice(0, 5).map((s) => s.id),
+    ["start", "kotlin", "project", "app", "build"].map(
+      (name) => "read-foundation-android-" + name,
+    ),
+  );
   assert.equal(
     path.at(foundations.length - 1).id,
     "read-foundation-android-interview",
@@ -185,7 +190,11 @@ test("Android's 12 stages introduce each prerequisite once, with the same order 
   assert.ok(
     path.slice(foundations.length).every((s) => s.kind !== "foundation"),
   );
-  assert.equal(bank.at(-1).id, "read-android-cases-6");
+  assert.equal(bank[126].id, "read-android-cases-6");
+  assert.deepEqual(
+    bank.slice(127).map((s) => s.id),
+    ["start", "project", "modules"].map((s) => "read-practical-android-" + s),
+  );
   const study = studyCatalog(catalog);
   const plan = createPlan(study, {
     subjectIds: ["android"],
@@ -422,6 +431,10 @@ test("self-contained Kotlin/JVM examples compile and print their documented resu
   const dir = mkdtempSync(join(tmpdir(), "logos-android-kotlin-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const examples = [
+    [
+      foundationDocument("read-foundation-android-start").markdown,
+      ["note 7", "note 9"],
+    ],
     [
       foundationDocument("read-foundation-android-kotlin").markdown,
       ["0", "[ADA]"],

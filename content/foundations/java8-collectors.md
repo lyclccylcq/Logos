@@ -23,6 +23,20 @@ System.out.println(counts.get(1) + " " + counts.get(2));
 
 并行归约会先分组再合并。操作要满足结合律，初始值要是单位元。减法换一种分组可能改变结果，因此不适合直接这样并行归约。
 
+## 让重复键和分组方式分别出错
+
+再建一条流，先拿长度做键，看看两个长度相同的词会留下哪个。
+
+```java snippet
+Map<Integer, String> first = Stream.of("A", "BB", "C")
+    .collect(Collectors.toMap(String::length, s -> s, (oldValue, newValue) -> oldValue));
+System.out.println(first.get(1) + " " + first.get(2));
+```
+
+输出 `A BB`。长度 1 先遇到 A，后遇到 C，第三个参数接到旧值 A 和新值 C，返回 A。把箭头右边改成 newValue 再运行，应看到 C BB。若删去整个第三个参数和它前面的逗号，流里仍有两个相同的键，收集时会抛出 IllegalStateException。（需导入 `java.util.*`、`java.util.stream.*`）
+
+再单独检查归约。在纸上写 8、3、2。加法两种分组都是 13。减法先算 (8 − 3) − 2 得 3，换成 8 − (3 − 2) 得 7。并行时局部结果需要合并，不能随意将后一种计算拆组。即使使用加法，初始值若写 1，两组各加一次就会多算。先检查结合律，再检查单位元。
+
 ## 延伸核对
 
 参考菜鸟教程的 [Stream 收集示例](https://www.runoob.com/java/java8-streams.html)。

@@ -6,7 +6,7 @@ import { STAGES, DIFFICULTIES } from "../../shared/learning.mjs";
 import NoteEditor from "../NoteEditor.jsx";
 import { CreationForm, PointEditor } from "./CardForms.jsx";
 
-export default function PointDetail({ id }) {
+export default function PointDetail({ id, cardList }) {
   const { state, stats, action, notify } = useWorkspace();
   const context = stats.index.context(id);
   const point = context.point;
@@ -36,12 +36,28 @@ export default function PointDetail({ id }) {
       <div className="detail-main">
         <button
           className="back-link"
-          onClick={() => navigate("library?domain=" + context.domain.id)}
+          onClick={() =>
+            navigate(
+              cardList ||
+                "library?" +
+                  new URLSearchParams({
+                    view: "cards",
+                    domain: context.domain.id,
+                    topic: context.topic.id,
+                  }),
+            )
+          }
         >
           <Icon name="chevron" size={13} />
-          {context.domain.name}
-          <span>/</span>
-          {context.topic.name}
+          {cardList ? (
+            "返回练习卡片列表"
+          ) : (
+            <>
+              {context.domain.name}
+              <span>/</span>
+              {context.topic.name}
+            </>
+          )}
         </button>
         <div className="detail-heading">
           <div>

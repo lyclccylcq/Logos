@@ -28,6 +28,10 @@ class Frames {
 
 每个线程还有独立的程序计数器。类元数据属于方法区的范畴，HotSpot 使用元空间存储许多这类信息。实际运行时，JIT 还可能通过逃逸分析消除对象分配。
 
+## 名字里有 final 会怎样
+
+在本例的 mainExample 方法里，给数组引用加上 final 不会要求 JVM 把局部变量搬到堆里。引用保存在方法帧的局部变量表等逻辑位置，被它指向的数组和局部引用要分开画。JIT 指运行时把热点字节码编译成本机指令的机制，实际机器上可能连中间变量都省掉。先按规范推理，再讨论具体优化。
+
 ## 延伸核对
 
 [JVMS：运行时数据区与栈帧](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-2.html) · [Java 语言规范：值与变量](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html)

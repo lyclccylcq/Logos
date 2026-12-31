@@ -19,6 +19,25 @@
 - `NoSuchMethodError` 核对编译和运行时依赖是否提供相同的方法签名。
 - 同名类无法相互转换时，比较两个 `Class` 对象的 `getClassLoader()`。
 
+## 让初始化打印一次
+
+```java program
+class BootTrace {
+    static class Entry {
+        static { System.out.print("I"); }
+        Entry() { System.out.print("N"); }
+    }
+    public static void main(String[] args) {
+        Class<?> type = Entry.class;
+        System.out.print("A");
+        new Entry();
+        new Entry();
+    }
+}
+```
+
+输出 `AINN`。取类型字面量时还没有 I，第一次创建实例前完成一次静态初始化，两次构造各记录 N。把第一个 new 移到 A 之前，结果变为 INAN。
+
 ## 延伸核对
 
 [JVMS：加载、链接与初始化](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-5.html) · [ClassLoader API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ClassLoader.html)

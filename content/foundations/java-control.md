@@ -35,6 +35,10 @@ System.out.println(n);
 - `break` 退出当前循环。`return` 结束整个方法。
 - 从 1 遍历到 4，打印前遇到 3 就 `continue`，输出 `124`。换成 `break`，输出 `12`。
 
+## 从两层循环退出
+
+Java 保留了 goto 这个单词，不能用它跳转。普通 `break` 退出最内层对应语句。若要一次离开两层循环，可以把外层写成 `outer: for (int i = 0; i < 2; i++)`，在循环体内的第二个循环遇到目标时写 `break outer;`。如果两层循环都只负责找一个结果，也可以让整个查找方法直接 return。
+
 ## 延伸核对
 
 参考菜鸟教程的[条件语句](https://www.runoob.com/java/java-if-else-switch.html)和[循环结构](https://www.runoob.com/java/java-loop.html)。分支、跳转和变量范围可对照 [Java 语言规范中的语句](https://docs.oracle.com/javase/specs/jls/se8/html/jls-14.html)。

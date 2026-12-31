@@ -16,6 +16,24 @@
 
 重复提交仍应只产生一次业务效果时，调用方重用请求号，服务端对该请求号去重并保存结果。持续失败时可用熔断暂时停止请求，再用少量试探调用判断能否恢复。
 
+## 注册表也可能滞后
+
+把服务名 notes 写在纸上，下面写 A、B 两行地址。实例定时续约或由平台探测健康，客户端定期更新本地列表。假定 12 秒未续约才移除，B 刚错过第一次续约。客户端若还持有旧表，本次轮询仍可能命中 B。
+
+在一张时间线上写出查表 20 毫秒、尝试 B 超时 300 毫秒、等待 50 毫秒。总预算 500 毫秒，留给 A 和返回的只有 130 毫秒。如果已不足以完成，停止重试。若操作会写入，保留同一请求号，优先核对原结果。
+
+运行 notes-ops 的 `python3 service.py`，浏览器访问打印的地址并把路径改成 `/health`，正常返回 ok。按 Control+C 停掉实例，在原地址强制刷新可观察到连接失败。这次没有 HTTP 状态码。注册表和第二个节点是纸面推演。
+
+## 注册、发现与名单刷新
+
+同一个服务名有 A、B 两个地址。把服务及健康检查交给 Consul 可以使用配置文件或注册接口。之后可通过 DNS 或 HTTP 查询等途径找到候选地址。服务方先登记、调用方再查询，是两次不同的动作。
+
+假设 B 在第 2 秒停止，系统在第 12 秒才判断它异常。客户端上次在第 8 秒更新名单，每十秒刷新一次。按这个例子，下一次第 18 秒才有机会移走 B。第 15 秒仍可能尝试失败。若采用等待更新的阻塞查询，服务端可在数据变化或到达等待时限时返回。还要看网络、客户端如何接受结果和本地缓存策略。
+
+成员探测与数据一致性也要分开。Consul 可通过 Gossip 传播成员信息，服务器间用 Raft 协调一部分需要一致决定的状态。能跨数据中心部署不等于已经能应对任意故障。先写出一次网络分区后哪些地址可查、哪些更新仍有多数支持。
+
+[Consul 登记与查询](https://developer.hashicorp.com/consul/docs/register) · [等待变更](https://developer.hashicorp.com/consul/api-docs/features/blocking) · [组件分工](https://developer.hashicorp.com/consul/docs/architecture) · [多数与共识](https://developer.hashicorp.com/consul/docs/architecture/consensus)
+
 ## 延伸核对
 
 [OpenTelemetry：信号与链路](https://opentelemetry.io/docs/concepts/signals/) · [AWS：幂等 API 与安全重试](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)

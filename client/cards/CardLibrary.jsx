@@ -9,15 +9,34 @@ import PointDetail from "./PointDetail.jsx";
 export default function CardLibrary({ pointId, query }) {
   const { state, stats } = useWorkspace();
   const [domainId, setDomainId] = useState(query.get("domain") || "all");
-  const [topicId, setTopicId] = useState("all");
+  const [topicId, setTopicId] = useState(query.get("topic") || "all");
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState("all");
   const [creating, setCreating] = useState(false);
   useEffect(() => {
     setDomainId(query.get("domain") || "all");
-    setTopicId("all");
+    setTopicId(query.get("topic") || "all");
   }, [query.toString()]);
-  if (pointId) return <PointDetail key={pointId} id={pointId} />;
+  const filters = (domain, topic) => {
+    const params = new URLSearchParams({ view: "cards", domain });
+    if (topic && topic !== "all") params.set("topic", topic);
+    return params.toString();
+  };
+  if (pointId) {
+    const domain = query.get("domain");
+    const topic = query.get("topic");
+    const context = stats.index.context(pointId);
+    const exactList =
+      (domain === "all" || domain === context.domain?.id) &&
+      (!topic || topic === context.topic?.id);
+    return (
+      <PointDetail
+        key={pointId}
+        id={pointId}
+        cardList={exactList ? "library?" + filters(domain, topic) : undefined}
+      />
+    );
+  }
   const matches = new Set(
     searchWorkspace(state, search).points.map((item) => item.id),
   );
@@ -120,7 +139,9 @@ export default function CardLibrary({ pointId, query }) {
           </div>
           <div className="library-count">
             <strong>
-              {stats.index.domains.get(domainId)?.name || "全部知识点"}
+              {state.topics.find((t) => t.id === topicId)?.name ||
+                stats.index.domains.get(domainId)?.name ||
+                "全部知识点"}
             </strong>
             <span>{filtered.length} 个知识点</span>
           </div>
@@ -139,7 +160,12 @@ export default function CardLibrary({ pointId, query }) {
                     className="library-table-row"
                     key={point.id}
                     onClick={() =>
-                      navigate("library/" + point.id + "?view=cards")
+                      navigate(
+                        "library/" +
+                          point.id +
+                          "?" +
+                          filters(domainId, topicId),
+                      )
                     }
                   >
                     <div>

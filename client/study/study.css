@@ -734,3 +734,217 @@ button.study-square:focus-visible {
   margin: 0;
   accent-color: var(--accent);
 }
+/* Direction, scope and placement are separate choices in a new plan. */
+.direction-picker,
+.study-form,
+.route-now {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.path-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 10px 26px;
+}
+.direction-picker .path-choices {
+  margin-bottom: 0;
+}
+.path-choices button {
+  display: flex;
+  gap: 6px;
+  flex-direction: column;
+  text-align: left;
+  font: inherit;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.path-choices button strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.path-choices button span {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.path-choices button:hover,
+.path-choices button:focus-visible,
+.path-choices button[aria-pressed="true"],
+.plan-gaps button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.path-choices button[aria-pressed="true"] strong {
+  color: var(--accent);
+}
+.study-form h3 {
+  color: var(--text);
+  font-size: 16px;
+  margin: 0;
+}
+.study-form summary,
+.route-now summary,
+.prereq-row button {
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+  padding-block: 5px;
+  text-align: left;
+}
+.study-form :is(ul, ol),
+.route-now ol {
+  padding-inline-start: 1.6em;
+}
+.study-form .path-stages {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+.path-stages > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 22px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+}
+.path-stages > li[data-active="true"] {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-bg) 40%, var(--surface));
+}
+.path-stages > li > button {
+  flex: none;
+  text-align: left;
+  padding: 5px 0;
+}
+.path-stages > li > button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.path-stages p {
+  margin: 3px 0 0;
+}
+.plan-gaps {
+  border-block: 1px solid var(--border);
+  padding: 18px 0;
+}
+.plan-gaps .study-actions {
+  margin: 12px 0;
+}
+.prereq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.prereq-row label {
+  color: var(--secondary);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.prereq-row input {
+  appearance: auto;
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.plan-quiz {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--subtle);
+  margin-bottom: 12px;
+}
+.plan-preview .study-row {
+  flex-wrap: wrap;
+}
+.plan-preview strong {
+  color: var(--text);
+}
+.plan-absent {
+  padding-inline-start: 12px;
+  border-left: 3px solid var(--amber);
+  margin: 12px 0;
+}
+.plan-preview .text-button {
+  text-align: left;
+  white-space: normal;
+}
+.plan-preview small {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.plan-preview ol {
+  line-height: 2;
+}
+.study-form .field,
+.study-form select {
+  min-width: 0;
+  max-width: 100%;
+}
+.subject-intro {
+  margin: 6px 0;
+  font-size: 14px;
+  color: var(--secondary);
+  line-height: 1.65;
+}
+.plan-from-domain {
+  margin: 0 0 10px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.7;
+}
+@media (max-width: 1020px) {
+  .path-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .path-stages > li {
+    display: block;
+    padding: 12px;
+  }
+  .path-choices {
+    gap: 7px;
+  }
+  .path-choices button {
+    padding: 10px 11px;
+    gap: 2px;
+  }
+  .path-choices button strong {
+    font-size: 14px;
+  }
+  .path-choices button span {
+    font-size: 12px;
+  }
+  .study-form .study-row {
+    flex-wrap: wrap;
+  }
+  .study-form .path-choices button span {
+    display: none;
+  }
+  .study-form .path-choices button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .study-form .plan-preview {
+    padding: 14px;
+  }
+}
+@media (max-width: 410px) {
+  .study-form .study-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .study-form .study-actions .button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

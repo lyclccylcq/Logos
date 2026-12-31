@@ -27,6 +27,10 @@ System.out.println(names.size());
 
 这些容器都可以用 `size()` 计数、`isEmpty()` 判空。存整数时把元素类型写成 `Integer`，例如 `List<Integer>`。
 
+## 名字差一个字母时查什么
+
+Collection 是 List、Set 和 Queue 等接口的公共上层，规定添加、删除和遍历等操作。Collections 则是一组工具方法所在的类。例如 `Collections.reverse(names);` 会改变一个支持相应修改的列表的顺序。若想保留输入，先新建副本再操作它。
+
 ## 延伸核对
 
 [菜鸟教程 · Java 集合框架](https://www.runoob.com/java/java-collections.html) · [Java 集合框架中的接口](https://docs.oracle.com/javase/tutorial/collections/interfaces/index.html)

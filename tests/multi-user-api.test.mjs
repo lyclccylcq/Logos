@@ -702,6 +702,23 @@ test("invited accounts isolate all personal data and AI calls while submitted or
       "First lesson",
     );
     const ids = copy.sections.map((s) => s.id);
+    // Finish the built-in OS lessons first. Alice must have exactly the two
+    // submitted sections left, even as the tutorial series grows.
+    const intro = (await asAlice("study")).value.lessons.filter(
+      (l) => l.subjectId === "os" && l.foundation,
+    );
+    assert.ok(intro.length);
+    for (const { id } of intro) {
+      assert.equal(
+        (await asAlice("library/progress", { id, completed: true })).status,
+        200,
+      );
+    }
+    assert.equal(
+      (await asBob("study")).value.lessons.find((l) => l.id === intro[0].id)
+        .completedOn,
+      null,
+    );
     const planRequest = {
       type: "study-plan",
       value: { subjectIds: ["os"], days: 1, count: 2, ids: ["forged"] },

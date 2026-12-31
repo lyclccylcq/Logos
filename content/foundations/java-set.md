@@ -32,6 +32,8 @@ Set<String> set = new HashSet<>();
 
 ## 去重时怎样判等
 
+向空的 HashSet 依次加入 `new String("A")` 和 `new String("A")`。两个对象的引用不同，第二次 add 仍会返回 false。HashSet 先用哈希码缩小查找范围，再判断是否为同一个对象或按 equals 相等。内容相等的字符串有相同的哈希码，反过来只靠哈希码相同还不够。
+
 `"A"`、`"a"`、`" A "` 是三个不同的字符串。若业务要求忽略两端空格和英文大小写，插入和查询时都用同样的规则处理，例如 `s.trim().toLowerCase(java.util.Locale.ROOT)`。
 
 ## 延伸核对

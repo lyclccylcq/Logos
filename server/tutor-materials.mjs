@@ -47,13 +47,14 @@ export function offlineTeaching({
     available
       .map(
         (item) =>
-          `### ${item.title}\n\n${item.guide || item.introduction ? sectionMarkdown(item) : item.markdown}\n\n[在阅读器中打开完整本节](#/library/${item.id})\n\n` +
+          `### ${item.title}\n\n` +
           (item.notes || [])
             .map(
               (note) =>
-                `**${note.kind}**：${note.text}${note.code ? "\n\n```\n" + note.code + "\n```" : ""}`,
+                `**${note.kind}**　${note.text}${note.check ? "\n\n" + note.check : ""}${note.code ? "\n\n```\n" + note.code + "\n```" : ""}\n\n`,
             )
-            .join("\n\n"),
+            .join("") +
+          `${item.guide || item.introduction ? sectionMarkdown(item) : item.markdown}\n\n[在阅读器中打开完整本节](#/${item.track === "bank" ? "bank" : "library"}/${item.id})`,
       )
       .join("\n\n---\n\n")
   );
