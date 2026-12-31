@@ -8,6 +8,7 @@ import { communityLibrary } from "./community-library.mjs";
 import { studyLinks } from "./question-bridges.mjs";
 import { withPracticalInterviews } from "./practical-interviews.mjs";
 import { storedHandbooks, withHandbooks } from "./handbooks.mjs";
+import { withJavaUp, withLicense } from "./javaup.mjs";
 import { combinedReadingCatalog as readingCatalog } from "./reading-catalog.mjs";
 import { transaction } from "./storage/transaction.mjs";
 import { readingNotes } from "./storage/versioned-text.mjs";
@@ -55,8 +56,11 @@ function canonicalImage(value) {
 }
 
 export function readingStore(database, { personal = () => database } = {}) {
-  const base = withPracticalInterviews(
-    withHandbooks(readingCatalog, storedHandbooks(database)),
+  const base = withJavaUp(
+    withPracticalInterviews(
+      withHandbooks(readingCatalog, storedHandbooks(database)),
+    ),
+    database,
   );
   const community = communityLibrary(database, base);
   // Rebuild all indexes together when an article is published or reclassified.
@@ -158,22 +162,26 @@ export function readingStore(database, { personal = () => database } = {}) {
           relatedPractice: links.relatedPractice.get(id),
           relatedHandbooks: links.handbooks.get(id),
           relatedArticles: links.articles.get(id),
+          javaUp: links.javaUp.get(id),
         };
       const row = database
         .prepare("SELECT markdown FROM reading_sections WHERE id=?")
         .get(id);
       const meta = sections.get(id);
       const guide = meta && handbookGuide(meta);
-      const preparation = links.byArticle.get(id)?.preparation;
+      const preparation =
+        meta?.preparation || links.byArticle.get(id)?.preparation;
       const basis = guide?.foundationId || preparation?.id;
       const lesson = basis && !meta.pending ? foundationDocument(basis) : null;
       return row && meta
         ? {
             ...meta,
             markdown: row.markdown,
-            source: sources.get(meta.sourceId),
+            source: withLicense(sources.get(meta.sourceId)),
             bridge: links.forward.get(id),
-            relatedQuestions: links.related.get(id),
+            relatedQuestions: links.related.get(
+              meta.kind === "javaup" ? basis : id,
+            ),
             example: handbookExample(meta, sources.get(meta.sourceId)),
             guide,
             preparation,
@@ -198,7 +206,7 @@ export function readingStore(database, { personal = () => database } = {}) {
       const { sources, sections } = snapshot();
       const document = JSON.parse(row.content);
       return {
-        ...sources.get(id),
+        ...withLicense(sources.get(id)),
         sections: document.sections.map((section) => ({
           ...sections.get(section.id),
           markdown: section.markdown,
@@ -233,7 +241,10 @@ export function readingStore(database, { personal = () => database } = {}) {
       const results = catalog.sections
         .filter(
           (section) =>
-            (!track || section.track === track) &&
+            (!track ||
+              (track === "javaup"
+                ? section.kind === "javaup"
+                : section.track === track)) &&
             (!subject || section.subjectId === subject) &&
             (matches.has(section.id) ||
               matchesBridge(links.forward.get(section.id)) ||
@@ -274,6 +285,7 @@ export function readingStore(database, { personal = () => database } = {}) {
         .filter(
           (item) =>
             track !== "bank" &&
+            track !== "javaup" &&
             (!subject || item.subjectId === subject) &&
             (item.chapter?.toLowerCase().includes(normalized) ||
               item.concepts.some(
@@ -325,8 +337,12 @@ export function readingStore(database, { personal = () => database } = {}) {
                 ? 2
                 : 3;
       return [...foundations, ...results]
-        .sort((a, b) => rank(a) - rank(b))
-        .slice(0, 100);
+        .sort(
+          (a, b) =>
+            rank(a) - rank(b) ||
+            Number(b.kind === "javaup") - Number(a.kind === "javaup"),
+        )
+        .slice(0, track === "javaup" ? 495 : 100);
     },
     asset(id) {
       return /^[a-f0-9]{64}$/.test(id)

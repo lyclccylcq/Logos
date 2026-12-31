@@ -4,6 +4,8 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { readingImage } from "../api.js";
+import { readingUrl } from "./format.js";
+import Diagram from "./Diagram.jsx";
 import { navigate, useWorkspace } from "../context.jsx";
 import {
   imageUrl,
@@ -52,7 +54,7 @@ function SourceImage({ src, alt, source }) {
           {alt && <small>{alt}</small>}
         </span>
       )}
-      {url && (
+      {url && !(source?.kind === "javaup" && url.includes("#plantuml-")) && (
         <a
           href={url}
           target="_blank"
@@ -142,6 +144,12 @@ const MarkdownBody = memo(function MarkdownBody({
         </div>
       ),
       pre: ({ node, children }) => {
+        const code = node.children[0];
+        if (
+          source?.kind === "javaup" &&
+          code?.properties?.className?.includes("language-mermaid")
+        )
+          return <Diagram code={nodeText(code)} />;
         return (
           <div className="reading-code">
             <button
@@ -201,12 +209,22 @@ const MarkdownBody = memo(function MarkdownBody({
           );
         let url;
         try {
-          url = new URL(href, source?.url);
+          url = new URL(
+            href,
+            source?.kind === "javaup" ? "https://javaup.chat/" : source?.url,
+          );
         } catch {
           return <span>{children}</span>;
         }
         if (!["https:", "http:"].includes(url.protocol))
           return <span>{children}</span>;
+        if (source?.kind === "javaup" && url.origin === "https://javaup.chat") {
+          const entry = catalog.sections.find(
+            (s) =>
+              s.kind === "javaup" && s.slug === url.pathname.replace(/\/$/, ""),
+          );
+          if (entry) return <a href={"#/" + readingUrl(entry)}>{children}</a>;
+        }
         const internal = catalog?.sources.find(
           (s) => s.url === url.href.split("#")[0],
         );

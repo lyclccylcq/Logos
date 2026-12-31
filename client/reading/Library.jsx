@@ -23,7 +23,13 @@ export default function Library({ pointId, query, bank = false }) {
   const { state, setReading } = useWorkspace();
   const [search, setSearch] = useState("");
   const { catalog, legacyBackend, error, load, onProgress } = useCatalog();
-  const view = query.get("view") || "path";
+  const view =
+    query.get("view") ||
+    (!bank &&
+    !query.has("subject") &&
+    catalog?.sources.some((s) => s.kind === "javaup" && s.available)
+      ? "javaup"
+      : "path");
   const subjectId = query.get("subject") || "java";
   useEffect(() => setSearch(""), [subjectId, view, bank]);
   const cardId =

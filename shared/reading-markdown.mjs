@@ -4,6 +4,15 @@ import remarkMath from "remark-math";
 
 export function imageUrl(src, source = {}) {
   if (typeof src !== "string") return "";
+  if (source.kind === "javaup" && src.startsWith("/img/"))
+    return new URL(
+      "https://raw.githubusercontent.com/" +
+        source.repository +
+        "/" +
+        source.commit +
+        "/static" +
+        src,
+    ).href;
   const base =
     source.commit && source.path
       ? "https://raw.githubusercontent.com/" +
@@ -110,8 +119,44 @@ function displayMath(markdown) {
 }
 
 export function readingMarkdown(markdown, source) {
+  if (source?.kind === "javaup") {
+    let figure = 0;
+    // Hide only Docusaurus front matter. The original is available in the reader.
+    markdown = markdown
+      .replace(/^---\nslug: [^\n]+\n[\s\S]*?\n---\n/, "")
+      .replace(
+        /^import PaidCTA from '@site\/src\/components\/PaidCTA';\s*/m,
+        "",
+      )
+      .replace(/^<PaidCTA \/>\s*$/m, "")
+      .replace(/^\s*# ([^\n]+)\n/, (line, title) =>
+        title.trim() === source.title ? "" : line,
+      )
+      .replace(
+        /^`{3}plantuml([^\n]*)\n[\s\S]+?^`{3}[ \t]*$/gm,
+        (_, attributes) => {
+          const label = attributes.match(/title="([^"]+)"/)?.[1] || "流程图";
+          return (
+            "![" +
+            label.replace(/[\[\]]/g, "") +
+            "](<" +
+            source.url +
+            "#plantuml-" +
+            ++figure +
+            ">)"
+          );
+        },
+      );
+  }
   markdown = displayMath(markdown);
   const normalized = outsideLiterals(markdown, (text) => {
+    if (source?.kind === "javaup")
+      text = text
+        .replace(
+          /^:::(tip|note|info|warning|danger|caution|important|success)(?:[ \t]+([^\n]+))?[ \t]*$/gm,
+          (_, type, title) => "\n**" + (title || type) + "**\n",
+        )
+        .replace(/^:::[ \t]*$/gm, "\n");
     if (source?.repository === "android/nowinandroid")
       text = journeyMarkdown(text);
     if (source?.repository === "hloong/Android_Interview_Guide")

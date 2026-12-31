@@ -2164,3 +2164,172 @@ details.reading-foundation-context:not([open]) {
     margin-left: 2px;
   }
 }
+
+.javaup-chapters,
+.javaup-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.javaup-chapters {
+  margin-block: 14px 20px;
+}
+.javaup-chapters button {
+  padding: 7px 12px;
+  font-size: 14px;
+  border-radius: 8px;
+  color: var(--secondary);
+}
+.javaup-chapters button:hover {
+  background: var(--hover);
+}
+.javaup-chapters button[aria-pressed="true"] {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 650;
+}
+.javaup-source {
+  margin-block: 12px 18px;
+  gap: 8px 20px;
+}
+.javaup-source details {
+  min-width: 0;
+  max-width: 100%;
+}
+.javaup-source details[open] {
+  width: 100%;
+}
+.javaup-source summary,
+.javaup-diagram summary {
+  cursor: pointer;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.javaup-source pre,
+.javaup-diagram details pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 56vh;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.7;
+  background: var(--hover);
+  padding: 16px;
+  border-radius: 10px;
+}
+.javaup-diagram {
+  margin: 1.25em 0;
+  max-width: 100%;
+  min-width: 0;
+}
+.javaup-diagram > div {
+  overflow: auto;
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 6px;
+}
+.javaup-diagram button {
+  display: block;
+  background: #fff;
+  width: 100%;
+  cursor: zoom-in;
+}
+.javaup-diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: auto;
+  max-height: 70vh;
+  object-fit: contain;
+}
+.javaup-diagram button[aria-pressed="true"] {
+  width: max(145%, 950px);
+  cursor: zoom-out;
+}
+.javaup-diagram button[aria-pressed="true"] img {
+  max-height: none;
+}
+.javaup-diagram > span {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.javaup-jump {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  margin-block: 16px;
+  min-width: 0;
+}
+.javaup-jump select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  text-overflow: ellipsis;
+  padding: 10px;
+}
+.javaup-next {
+  margin-block: 20px;
+}
+.javaup-layout .reading-stage > header {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.javaup-boundary {
+  color: var(--secondary);
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.javaup-sample {
+  display: inline-block;
+  margin-left: 8px;
+  border: 1px solid var(--border);
+  color: var(--secondary);
+  padding: 1px 6px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+@media (max-width: 760px) {
+  .javaup-layout .reading-subjects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .javaup-layout .reading-subjects select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .javaup-layout .reading-subjects > label {
+    min-width: 0;
+  }
+  .javaup-layout .javaup-chapters,
+  .javaup-layout .subject-intro span {
+    display: none;
+  }
+  .javaup-catalog .reading-view-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    margin-block: 12px 18px;
+  }
+  .javaup-catalog .reading-view-tabs button {
+    white-space: nowrap;
+    flex: none;
+  }
+  .javaup-layout .reading-subject-heading h2 {
+    font-size: 19px;
+  }
+  .javaup-layout .catalog-tools {
+    margin-top: 8px;
+  }
+  .javaup-layout .reading-lesson {
+    padding: 10px 2px;
+  }
+}

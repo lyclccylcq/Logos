@@ -17,9 +17,15 @@ export function studyLinks(catalog, available, sectionText) {
   const handbooks = new Map();
   const byArticle = new Map();
   const articles = new Map();
+  const javaUp = new Map();
   const reading = new Map();
   for (const row of catalog.sections) {
     if (!available.has(row.sourceId)) continue;
+    if (row.kind === "javaup" && tutorials.has(row.preparation.id)) {
+      const course = row.preparation.id;
+      if (!javaUp.has(course)) javaUp.set(course, []);
+      javaUp.get(course).push(row.id);
+    }
     if (!isQuestion(row)) reading.set(row.id, row);
     if (row.pending) continue;
     if (isQuestion(row)) questions.set(row.id, row);
@@ -113,5 +119,13 @@ export function studyLinks(catalog, available, sectionText) {
       entries.map(({ question }) => question.id),
     );
   }
-  return { forward, related, relatedPractice, handbooks, byArticle, articles };
+  return {
+    forward,
+    related,
+    relatedPractice,
+    handbooks,
+    byArticle,
+    articles,
+    javaUp,
+  };
 }

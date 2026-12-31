@@ -32,6 +32,7 @@ import { orientationId } from "../../shared/learning-paths.mjs";
 import { characters, subjectUrl, readingUrl } from "./format.js";
 import { useTypography } from "../app/ReaderOptions.jsx";
 import ReadingProgress from "./ReadingProgress.jsx";
+import { JavaUpQuestions, javaUpUrl } from "./JavaUp.jsx";
 
 function originalLink(source, section) {
   if (!section) return source.url;
@@ -109,7 +110,8 @@ export function Reader({
         archive,
         preview,
         practicePart,
-        planIds: daily && plan?.program ? plan.ids : null,
+        planIds:
+          daily && (plan?.program || data?.kind === "javaup") ? plan.ids : null,
       }),
     [
       catalog,
@@ -140,6 +142,7 @@ export function Reader({
   const source = data && (fullSource ? data : data.source);
 
   const handbook = source?.kind === "handbook";
+  const javaUp = source?.kind === "javaup";
 
   const toc = useMemo(
     () =>
@@ -186,7 +189,8 @@ export function Reader({
     !preview &&
     !fullSource &&
     fromId &&
-    (meta?.relatedHandbooks?.includes(fromId) ||
+    (meta?.javaUp?.includes(fromId) ||
+      meta?.relatedHandbooks?.includes(fromId) ||
       meta?.relatedArticles?.includes(fromId) ||
       meta?.preparation?.id === fromId ||
       meta?.guide?.foundationId === fromId) &&
@@ -240,18 +244,16 @@ export function Reader({
   }
   const origin = !fromId
     ? null
-    : interview
-      ? bridge &&
-        (bridge.primary.some((link) => link.id === fromId) ||
-          bridge.parts?.some((part) =>
-            part.primary.some((link) => link.id === fromId),
-          ) ||
-          bridge.extra.includes(fromId)) &&
-        byId(fromId)
-      : target ||
-        backToPart ||
-        guidedOrigin ||
-        related.find((item) => item.id === fromId);
+    : guidedOrigin ||
+      (interview
+        ? bridge &&
+          (bridge.primary.some((link) => link.id === fromId) ||
+            bridge.parts?.some((part) =>
+              part.primary.some((link) => link.id === fromId),
+            ) ||
+            bridge.extra.includes(fromId)) &&
+          byId(fromId)
+        : target || backToPart || related.find((item) => item.id === fromId));
   useEffect(() => {
     if (!data || preview || fullSource) return;
     if (
@@ -345,20 +347,34 @@ export function Reader({
         <button
           onClick={() =>
             navigate(
-              subject && !preview ? subjectUrl(subject.id, interview) : path,
+              javaUp && !preview
+                ? javaUpUrl(false, meta?.module, chapter)
+                : subject && !preview
+                  ? subjectUrl(subject.id, interview)
+                  : path,
             )
           }
         >
-          {preview ? "资料管理" : interview ? "面试题库" : "八股资料库"}
+          {preview
+            ? "资料管理"
+            : javaUp
+              ? "JavaUp 原文"
+              : interview
+                ? "面试题库"
+                : "八股资料库"}
         </button>
         <span>/</span>
         {subject ? (
           <button
             onClick={() =>
-              navigate(subjectUrl(subject.id, interview && !preview, area))
+              navigate(
+                javaUp && !preview
+                  ? javaUpUrl(false, meta.module)
+                  : subjectUrl(subject.id, interview && !preview, area),
+              )
             }
           >
-            {subject.title}
+            {javaUp ? meta.moduleTitle : subject.title}
           </button>
         ) : (
           <button onClick={() => navigate(path + "?view=sources")}>
@@ -373,7 +389,11 @@ export function Reader({
             ) : (
               <button
                 onClick={() =>
-                  navigate(subjectUrl(subject.id, interview, area, chapter))
+                  navigate(
+                    javaUp
+                      ? javaUpUrl(false, meta.module, chapter)
+                      : subjectUrl(subject.id, interview, area, chapter),
+                  )
                 }
               >
                 {chapter}
@@ -384,31 +404,38 @@ export function Reader({
       </div>
       <header className="reading-title">
         <div className="reading-eyebrow">
-          {interview
-            ? fullSource
-              ? "面试题库"
-              : `面试题库 · 第 ${meta.position || meta.sequence} 节`
-            : fullSource
-              ? handbook
-                ? "手册选读"
-                : "按原文章阅读"
-              : foundation
-                ? `正文约 ${meta.readingMinutes} 分钟`
-                : `${readingAreas[area]} · 第 ${meta.position || meta.sequence} 节`}
+          {javaUp
+            ? "码力全开 · " +
+              (parts[0].module === "56" ? "AI 大模型面试详解" : "超级八股文")
+            : interview
+              ? fullSource
+                ? "面试题库"
+                : `面试题库 · 第 ${meta.position || meta.sequence} 节`
+              : fullSource
+                ? handbook
+                  ? "手册选读"
+                  : "按原文章阅读"
+                : foundation
+                  ? `正文约 ${meta.readingMinutes} 分钟`
+                  : `${readingAreas[area]} · 第 ${meta.position || meta.sequence} 节`}
         </div>
         <h1>{fullSource ? source.title : meta.title}</h1>
         <p>
-          {interview
-            ? "先试着自己回答，再对照原文核对。"
-            : handbook
-              ? fullSource
-                ? `共 ${parts.length} 节，按手册原有顺序阅读。`
-                : "选自私有学习资料，核对原文可能需要分享密码。"
-              : fullSource
-                ? `${parts.length} 个原文章节 · 技术正文完整保留`
-                : foundation
-                  ? meta.summary
-                  : ""}
+          {javaUp
+            ? source.sample
+              ? "作者试读 · 本篇只公开了部分内容，不纳入新学习计划。"
+              : null
+            : interview
+              ? "先试着自己回答，再对照原文核对。"
+              : handbook
+                ? fullSource
+                  ? `共 ${parts.length} 节，按手册原有顺序阅读。`
+                  : "选自私有学习资料，核对原文可能需要分享密码。"
+                : fullSource
+                  ? `${parts.length} 个原文章节 · 技术正文完整保留`
+                  : foundation
+                    ? meta.summary
+                    : ""}
         </p>
         <div className="reading-source-meta">
           {fullSource && parts.length !== data.sections.length && (
@@ -417,7 +444,9 @@ export function Reader({
             </button>
           )}
           <span>
-            {source.kind === "interview" ? source.rights : source.repository}
+            {javaUp || source.kind === "interview"
+              ? source.rights
+              : source.repository}
           </span>
           {handbook && meta?.startPage && (
             <span>
@@ -463,7 +492,20 @@ export function Reader({
           )}
         </div>
       </header>
+      {javaUp && (
+        <div className="javaup-source">
+          <details>
+            <summary>查看 Markdown 原文</summary>
+            <pre>{parts.map((p) => p.markdown).join("")}</pre>
+          </details>
+          <details>
+            <summary>作者许可 · Apache 2.0</summary>
+            <pre>{source.license}</pre>
+          </details>
+        </div>
+      )}
       {!fullSource &&
+        !javaUp &&
         !interview &&
         ((foundation && meta.prerequisites?.length > 0) ||
           (!foundation && subject.prerequisites.length > 0)) && (
@@ -525,6 +567,9 @@ export function Reader({
           setClosed={setClosed}
         />
       )}
+      {javaUp && !fullSource && meta.questionCount > 0 && (
+        <JavaUpQuestions toc={toc} />
+      )}
       {preparation && (
         <button
           className="article-preparation"
@@ -532,7 +577,8 @@ export function Reader({
           onClick={() => prepare()}
         >
           <span>
-            {meta.pending ? "先学替代课" : "先补这一步"} · {preparation.title}
+            {javaUp ? "关联概念" : meta.pending ? "先学替代课" : "先补这一步"} ·{" "}
+            {preparation.title}
           </span>
           <strong>{preparation.heading} ↗</strong>
         </button>
@@ -643,6 +689,11 @@ export function Reader({
                     catalog={catalog}
                   />
                 </div>
+                {javaUp && source.sample && (
+                  <p className="javaup-boundary">
+                    作者公开的试读内容到此结束。后续内容未在仓库中公开。
+                  </p>
+                )}
                 {hasPath && (
                   <LessonPath
                     lesson={part}
@@ -656,9 +707,34 @@ export function Reader({
                     current={fromId}
                     study={study}
                     preview={preview}
+                    originals={
+                      preview
+                        ? []
+                        : (meta.javaUp || []).map(byId).filter(Boolean)
+                    }
                     revisit={preparation ? () => prepare(true) : null}
                     relatedCourse={foundation ? null : introductions[0]}
                   />
+                )}
+                {javaUp && !fullSource && !preview && interviewLesson && (
+                  <div className="reading-foundation-links javaup-next">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          linkedUrl(interviewLesson, {
+                            origin: id,
+                            study,
+                            via: study ? id : null,
+                            destinationStep: 3,
+                          }),
+                        )
+                      }
+                    >
+                      <span>Logos · 关联面试真题与出处</span>
+                      {interviewLesson.title} ↗
+                    </button>
+                  </div>
                 )}
                 {!fullSource && foundation && part.checkpoint && (
                   <Checkpoint checkpoint={part.checkpoint} toc={toc} />

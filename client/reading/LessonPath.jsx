@@ -97,6 +97,7 @@ export function LessonPath({
   preview,
   revisit,
   relatedCourse,
+  originals = [],
 }) {
   const { id, oral, interview, transfer, example } = lesson;
   const sourced = Boolean(interview || accounts.length || interviewLesson);
@@ -121,6 +122,29 @@ export function LessonPath({
           <span>02</span>八股问答
         </h3>
         {relatedCourse && <small>关联概念 · {relatedCourse.title}</small>}
+        {originals.length > 0 && (
+          <div className="reading-foundation-links">
+            {originals.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  navigate(
+                    linkedUrl(item, {
+                      origin: id,
+                      study,
+                      via: study ? id : null,
+                      step: 2,
+                    }),
+                  )
+                }
+              >
+                <span>JavaUp 原文 · {item.chapter}</span>
+                {item.title} ↗
+              </button>
+            ))}
+          </div>
+        )}
         <OralAnswer question={oral[0]} answer={oral[1]} label="展开参考回答" />
         {questions.length > 0 && <h4>题库里还会怎么问</h4>}
         <Questions items={questions} step={2} {...options} />

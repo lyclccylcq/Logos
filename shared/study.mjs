@@ -74,7 +74,9 @@ export function studyCatalog(catalog) {
       .filter((p) => p.completed)
       .map((p) => [p.id, studyDay(p.updatedAt)]),
   );
-  const sections = catalog.sections.filter((s) => available.has(s.sourceId));
+  const sections = catalog.sections.filter(
+    (s) => !s.sample && available.has(s.sourceId),
+  );
   const ordered = (bank) =>
     catalog.subjects
       .flatMap((subject) =>

@@ -498,6 +498,7 @@ const bySource = {
 };
 
 export function readingChapter(item) {
+  if (item.kind === "javaup") return item.chapter;
   if (item.kind === "foundation") return courses.get(item.file);
   if (item.practicalChapter) return item.practicalChapter;
   const specific = bySource[item.sourceId]?.get(item.startLine);

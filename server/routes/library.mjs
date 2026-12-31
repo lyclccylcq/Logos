@@ -25,7 +25,10 @@ export function libraryRoutes(
   get("library/search", "shared", ({ query }) => {
     const track = query.get("track");
     requireValue(
-      track === null || track === "bank" || track === "lesson",
+      track === null ||
+        track === "bank" ||
+        track === "lesson" ||
+        track === "javaup",
       "资料分区无效。",
     );
     return library.search(
