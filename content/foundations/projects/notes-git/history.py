@@ -1,7 +1,14 @@
 """Follow HEAD, then locate the first change that crosses a test boundary."""
+from argparse import ArgumentParser
 from io import BytesIO
 from zipfile import ZipFile
 from lab import practice
+
+
+parser = ArgumentParser(description=__doc__)
+parser.add_argument("--show", action="store_true", help="print Git commands")
+parser.add_argument("--first-bad", type=int, choices=range(1, 9), default=5)
+threshold = parser.parse_args().first_bad
 
 
 with practice() as r:
@@ -35,21 +42,25 @@ with practice() as r:
 
 with practice() as r:
     git = r.git
-    good = r.save("note.txt", "0", "number 0")
-    for i in range(1, 9):
-        current = r.save("note.txt", str(i), f"number {i}")
-        if i == 5:
-            first_bad = current
-    git("bisect", "start", "HEAD", good)
-    for _ in range(10):
+    versions = [r.save("note.txt", str(i), f"number {i}") for i in range(9)]
+    good, bad = versions[0], versions[-1]
+    git("bisect", "start", bad, good)
+    # This lab has just one linear history. When the known bad commit's
+    # parent is the known good one, no untested commit is left between them.
+    # Do not parse translated or version-specific bisect messages.
+    while git("rev-parse", bad + "^") != good:
+        current = git("rev-parse", "HEAD")
+        assert current not in (good, bad), "Expected an intermediate version"
         value = int(r.body())
         print("checking", value)
-        result = git("bisect", "bad" if value >= 5 else "good")
-        if "is the first bad commit" in result:
-            assert first_bad in result
-            break
-    else:
-        raise AssertionError("No boundary found")
-    print("first failing value", git("show", first_bad + ":note.txt"))
+        if value >= threshold:
+            git("bisect", "bad")
+            bad = current
+        else:
+            git("bisect", "good")
+            good = current
+    assert bad == versions[threshold] and good == versions[threshold - 1]
+    print("last passing value", git("show", good + ":note.txt"))
+    print("first failing value", git("show", bad + ":note.txt"))
     git("bisect", "reset")
     assert git("branch", "--show-current") == "main" and r.body() == "8"

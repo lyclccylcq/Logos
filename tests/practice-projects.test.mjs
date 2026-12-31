@@ -378,11 +378,22 @@ test(
             out,
             /after fetch B A[\s\S]*conflict UU note.txt[\s\S]*second sees B\+C/,
           );
-        if (p.name === "notes-git" && file === "history.py")
+        if (p.name === "notes-git" && file === "history.py") {
           assert.match(
             out,
-            /after commit 1 parent[\s\S]*first failing value 5/,
+            /after commit 1 parent[\s\S]*last passing value 4\nfirst failing value 5$/,
           );
+          for (const threshold of [1, 7, 8]) {
+            const lines = run(
+              cmd,
+              ["-B", "-S", file, "--first-bad", String(threshold), "--show"],
+              cwd,
+            ).split("\n");
+            assert.ok(lines.includes("last passing value " + (threshold - 1)));
+            assert.ok(lines.includes("first failing value " + threshold));
+            assert.ok(lines.includes("[first] git bisect reset"));
+          }
+        }
         if (p.name === "notes-ops" && file === "patterns.py")
           assert.match(
             out,
