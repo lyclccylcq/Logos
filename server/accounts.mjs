@@ -55,9 +55,22 @@ export function accountStore(db, sessions, now = Date.now) {
     } else if (++existing.count > 30) fail("尝试次数较多，请稍后重试。", 429);
   }
 
+  // Member names select a shared profile, including on a first visit. Only
+  // the server's stored role can select the protected admin path.
+  function authenticate(input, action) {
+    const user = byName(input.username);
+    requireValue(
+      user && !user.disabled && (user.role === "user" || user.role === "admin"),
+      "该账号不存在或已停用，请检查用户名或联系管理员。",
+      action === "switch" ? 400 : 401,
+    );
+    if (user.role === "admin") devices.authenticate(user, input, action);
+    return user;
+  }
   function issue(user, publicKey, userAgent) {
     const session = sessions.create(user.username);
-    devices.bind(user, session.token, publicKey, userAgent);
+    if (user.role === "admin")
+      devices.bind(user, session.token, publicKey, userAgent);
     return { ...session, user: publicUser(user) };
   }
   function available(name, userId) {
@@ -98,22 +111,20 @@ export function accountStore(db, sessions, now = Date.now) {
       registration: "invite",
       login: "username",
     }),
-    login(proof, userAgent) {
+    login(input, userAgent) {
       return transaction(db, () => {
-        const user = byName(proof.username);
-        devices.authenticate(user, proof, "login");
-        return issue(user, proof.publicKey, userAgent);
+        const user = authenticate(input, "login");
+        return issue(user, input.publicKey, userAgent);
       });
     },
-    switchAccount(token, proof, userAgent) {
+    switchAccount(token, input, userAgent) {
       return transaction(db, () => {
         const current = sessions.read(token);
         requireValue(current, "登录已过期，请重新登录。", 401);
-        const user = byName(proof.username);
-        devices.authenticate(user, proof, "switch");
+        const user = authenticate(input, "switch");
         requireValue(current.username !== user.username, "请使用另一个账号。");
         sessions.revoke(token);
-        return issue(user, proof.publicKey, userAgent);
+        return issue(user, input.publicKey, userAgent);
       });
     },
     register({ username, inviteCode, publicKey }, userAgent) {
@@ -123,8 +134,11 @@ export function accountStore(db, sessions, now = Date.now) {
         if (invite.targetId) {
           const user = byId(invite.targetId);
           requireValue(
-            user && !user.disabled && user.username === name,
-            "请使用登录链接对应的用户名。",
+            user?.id === "owner" &&
+              user.role === "admin" &&
+              !user.disabled &&
+              user.username === name,
+            "管理员链接无效。普通成员请直接输入用户名。",
           );
           return issue(user, publicKey, userAgent);
         }
@@ -140,21 +154,7 @@ export function accountStore(db, sessions, now = Date.now) {
     // This operation is intentionally only exposed to the server-side CLI.
     ownerLink() {
       const owner = byId("owner");
-      return links.deviceLink(owner, owner);
-    },
-    myLink(actor) {
-      requireValue(
-        actor.role === "user",
-        "管理员请使用服务器上的管理入口。",
-        403,
-      );
-      return links.deviceLink(actor, actor);
-    },
-    pendingLink: links.pending,
-    revokeMyLink: links.revokePersonal,
-    recoveryLink(actor, id) {
-      requireAdmin(actor, true);
-      return links.deviceLink(actor, member(actor, id));
+      return links.ownerLink(owner);
     },
     invites: links.list,
     createInvite: links.createInvite,
@@ -165,7 +165,7 @@ export function accountStore(db, sessions, now = Date.now) {
         .prepare(
           `SELECT id,username,role,disabled,created_at AS createdAt,
         (SELECT count(*) FROM access_sessions s WHERE s.username=users.username AND s.expires_at>?) AS sessions,
-        (SELECT count(*) FROM login_devices d WHERE d.user_id=users.id) AS devices
+        CASE WHEN role='admin' THEN (SELECT count(*) FROM login_devices d WHERE d.user_id=users.id) ELSE 0 END AS devices
         FROM users ORDER BY role,created_at`,
         )
         .all(now())

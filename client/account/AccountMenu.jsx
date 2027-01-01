@@ -148,7 +148,7 @@ export function AccountDialog({ action, onClose, onSwitch }) {
           {switching ? (
             <>
               当前账号为 <strong>{config.user.username}</strong>
-              。可切换到已在此浏览器授权的账号，其他标签页也会同步切换。
+              。输入另一个成员的用户名即可切换，其他标签页也会同步切换。
             </>
           ) : (
             <>
@@ -171,7 +171,7 @@ export function AccountDialog({ action, onClose, onSwitch }) {
             </Field>
           </div>
         )}
-        {!switching && config.multiUser && (
+        {!switching && config.multiUser && config.user?.role === "admin" && (
           <label className="forget-device">
             <input type="checkbox" name="forget" value="yes" disabled={busy} />
             <span>

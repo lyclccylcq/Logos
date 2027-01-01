@@ -91,7 +91,28 @@ try {
   assert.equal(session.user.role, "admin");
   const issued = await post("admin/v1/invites", {}, session.token);
   assert.equal(issued.status, 200);
-  assert.equal(new URL((await issued.json()).url).origin, base);
+  const invitation = await issued.json();
+  assert.equal(new URL(invitation.url).origin, base);
+  const memberName = username === "learner" ? "member" : "learner";
+  const joined = await post("auth/register", {
+    username: memberName,
+    inviteCode: invitation.code,
+  });
+  assert.equal(joined.status, 200);
+  const member = await joined.json();
+  assert.equal(member.user.role, "user");
+  const again = await post("auth/login", { username: memberName });
+  assert.equal(again.status, 200);
+  const otherDevice = await again.json();
+  assert.equal(otherDevice.user.id, member.user.id);
+  assert.notEqual(otherDevice.token, member.token);
+  const deniedSwitch = await post(
+    "account/switch",
+    { username },
+    otherDevice.token,
+  );
+  assert.equal(deniedSwitch.status, 400);
+  await deniedSwitch.body.cancel();
   for (const path of ["/", "/app.js", "/app.css", "/mark.svg"]) {
     assert.equal((await get(path, "HEAD")).status, 200, path);
   }

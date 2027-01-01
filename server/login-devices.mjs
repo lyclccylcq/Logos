@@ -11,7 +11,7 @@ import { transaction } from "./storage/transaction.mjs";
 
 const digest = (token) => createHash("sha256").update(token).digest("hex");
 const invalidDevice =
-  "此浏览器还不能使用该用户名。请检查用户名，或在已登录的设备上生成登录链接。";
+  "管理员需要使用已授权的浏览器，首次进入请使用服务器签发的管理员链接。";
 
 // This label is for the account holder only. Do not retain the browser's
 // full User-Agent, and never use it to decide whether a device is trusted.
@@ -112,6 +112,11 @@ export function loginDevices(db, sessions, now) {
       .get(digest(token));
 
   function bind(user, token, publicKey, userAgent) {
+    requireValue(
+      user?.role === "admin" && !user.disabled,
+      "仅管理员需要浏览器授权。",
+      403,
+    );
     requireValue(parseKey(publicKey), "无法识别浏览器，请更新后重试。");
     const existing = binding(token);
     if (existing) {

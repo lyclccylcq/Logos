@@ -57,9 +57,8 @@ export function browserDevice(origin) {
     async publicKey() {
       return (await keys()).publicKey;
     },
-    async proof(username, action, getChallenge) {
+    async proof(username, action, challenge) {
       const { publicKey, privateKey } = await keys();
-      const { challenge } = await getChallenge();
       const signature = await crypto.subtle.sign(
         { name: "ECDSA", hash: "SHA-256" },
         privateKey,

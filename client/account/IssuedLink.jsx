@@ -6,7 +6,6 @@ export default function IssuedLink({ issued, close, revoke, busy }) {
   const { notify } = useWorkspace();
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
-  const login = Boolean(issued.username);
   useEffect(() => {
     let timer;
     function checkExpiry() {
@@ -29,17 +28,13 @@ export default function IssuedLink({ issued, close, revoke, busy }) {
   const ended = expired || issued.expiresAt <= Date.now();
   return (
     <section className="issued-invite" role="status">
-      <strong>
-        {login ? "@" + issued.username + " 的登录链接" : "新成员邀请链接"}
-      </strong>
+      <strong>新成员邀请链接</strong>
       {ended ? (
         <p>链接已过期，请重新生成。</p>
       ) : (
         <>
           <p>
-            {login
-              ? "仅限本人使用一次，持有者可以进入该账号。"
-              : "限 " + issued.maxUses + " 人使用，关闭后无法再次查看。"}
+            限 {issued.maxUses} 人使用，收起后无法再次查看。
             {"有效至 " +
               new Date(issued.expiresAt).toLocaleString("zh-CN") +
               "。"}
@@ -52,11 +47,9 @@ export default function IssuedLink({ issued, close, revoke, busy }) {
         {!ended && (
           <>
             <Button variant="primary" onClick={() => copy(issued.url)}>
-              {login ? "复制登录链接" : "复制邀请链接"}
+              复制邀请链接
             </Button>
-            {!login && (
-              <Button onClick={() => copy(issued.code)}>仅复制邀请码</Button>
-            )}
+            <Button onClick={() => copy(issued.code)}>仅复制邀请码</Button>
             {revoke && (
               <Button disabled={busy} onClick={revoke}>
                 撤销链接

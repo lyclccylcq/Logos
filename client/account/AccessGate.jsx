@@ -145,6 +145,7 @@ export default function AccessGate({ app: App }) {
         ? await registerAccount(
             target || username.trim(),
             invitation?.code || manualCode.trim(),
+            Boolean(target),
           )
         : await signIn(username.trim(), gatewayPassword);
       if (id !== requestId.current) return;
@@ -215,17 +216,22 @@ export default function AccessGate({ app: App }) {
           Logos
         </div>
         <h1 id="access-title">
-          {target ? "登录已有账号" : joining ? "受邀加入 Logos" : "欢迎回来"}
+          {target ? "登录管理台" : joining ? "受邀加入 Logos" : "欢迎回来"}
         </h1>
         <p>
           {target
-            ? "确认后，此浏览器就能用下方的用户名登录。请只在自己的设备上继续。"
+            ? "确认后，此浏览器将获得管理台访问权限。请只在自己的设备上继续。"
             : joining
-              ? "选一个小组里好认的名字。请在自己的设备上加入，以后只需输入用户名。"
+              ? "选择一个用户名，以后在任何设备上都能用它登录。"
               : options?.multiUser
-                ? "在已授权的浏览器上，输入用户名即可登录。"
+                ? "普通成员在任何设备上输入用户名即可登录。"
                 : "登录后继续学习。"}
         </p>
+        {options?.multiUser && !target && (
+          <p className="access-disclosure">
+            知道用户名的人都能查看和修改学习记录，也能使用该账号的 AI 额度。
+          </p>
+        )}
         {!options ? (
           <>
             <p role="alert" className="access-error">
@@ -310,9 +316,9 @@ export default function AccessGate({ app: App }) {
         )}
         {options?.multiUser && !joining && (
           <details className="access-help">
-            <summary>首次使用或更换设备？</summary>
+            <summary>首次使用？</summary>
             <p>
-              新成员请打开管理员发来的邀请链接。已有账号可在原设备的「账号设置」生成登录链接，或联系管理员补发。
+              新成员请打开管理员发来的邀请链接，或用邀请码加入。已有账号无需再次注册。管理员需使用已授权的浏览器。
             </p>
           </details>
         )}

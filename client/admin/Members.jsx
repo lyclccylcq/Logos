@@ -17,9 +17,9 @@ const actions = {
   "user.joined": "通过邀请加入",
   "user.disabled": "停用成员",
   "user.enabled": "重新启用成员",
-  "user.reset": "移除所有授权",
+  "user.reset": "退出全部会话",
   "user.renamed": "修改用户名",
-  "user.link": "补发登录链接",
+  "user.link": "补发登录链接（旧版）",
   "invite.created": "创建邀请",
   "invite.revoked": "撤销邀请",
   "client.created": "授权应用",
@@ -66,8 +66,9 @@ function MemberList({ users, open }) {
           <div>
             <strong>{u.username}</strong>
             <small>
-              {date(u.createdAt)} 加入 · {u.devices} 个浏览器 · {u.sessions}{" "}
-              个会话
+              {date(u.createdAt)} 加入 ·{" "}
+              {u.role === "admin" && u.devices + " 个浏览器 · "}
+              {u.sessions} 个会话
             </small>
           </div>
           <Badge
@@ -115,10 +116,7 @@ function InviteList({ invites, open }) {
       {rows.map((i) => (
         <div key={i.id} className="admin-row">
           <div>
-            <strong>
-              {i.username ? "@" + i.username + " 的登录链接" : "成员邀请"} ·{" "}
-              {i.id.slice(0, 6)}
-            </strong>
+            <strong>成员邀请 · {i.id.slice(0, 6)}</strong>
             <small>
               已使用 {i.uses}/{i.maxUses} 次 · {time(i.createdAt)} 创建 ·{" "}
               {time(i.expiresAt)} 到期
@@ -200,9 +198,6 @@ export default function Members({ users, invites, events, refresh }) {
           );
           setTab("invites");
           break;
-        case "link":
-          setIssued(await api("admin/users/login-link", { id }));
-          break;
         case "revoke":
           await api("admin/v1/invites/revoke", { id: dialog.invite.id });
           if (issued?.id === dialog.invite.id) setIssued(null);
@@ -217,7 +212,7 @@ export default function Members({ users, invites, events, refresh }) {
           break;
         case "reset":
           await api("admin/v1/users/reset", { id });
-          notify("已移除所有登录授权");
+          notify("所有会话已退出，可用用户名重新登录");
           break;
         case "enable":
         case "disable":
@@ -226,7 +221,9 @@ export default function Members({ users, invites, events, refresh }) {
             disabled: action === "disable",
           });
           notify(
-            action === "disable" ? "已停用成员" : "已启用成员，请补发登录链接",
+            action === "disable"
+              ? "已停用成员"
+              : "已启用成员，可直接用用户名登录",
           );
           break;
       }

@@ -56,22 +56,13 @@ test("passwordless invitations are atomic, limited, revocable and never assign a
   const another = accounts.createInvite(admin.user);
   assert.throws(() => browser.enroll(accounts, another, "LOGOS"), /用户名/);
   assert.throws(() => browser.enroll(accounts, another, " bad name"), /32/);
-  assert.throws(
-    () =>
-      accounts.register({
-        username: "小张",
-        publicKey: "invalid",
-        inviteCode: another.code,
-      }),
-    /浏览器/,
-  );
-  assert.equal(
-    browser.enroll(accounts, another, "  小张  ").user.username,
-    "小张",
-  );
-
-  const updated = browser.login(accounts, member.user.username);
-  const oldLink = accounts.myLink(member.user);
+  const joined = accounts.register({
+    username: "  小张  ",
+    inviteCode: another.code,
+  });
+  assert.equal(joined.user.username, "小张");
+  assert.equal(accounts.devices.list(joined.user, joined.token).length, 0);
+  const updated = accounts.login({ username: member.user.username });
   accounts.setDisabled(admin.user, member.user.id, true);
   assert.equal(sessions.read(updated.token), null);
   assert.ok(sessions.read(admin.token));
@@ -79,13 +70,11 @@ test("passwordless invitations are atomic, limited, revocable and never assign a
     status: 401,
   });
   accounts.setDisabled(admin.user, member.user.id, false);
-  assert.throws(() => browser.login(accounts, member.user.username), {
-    status: 401,
-  });
-  assert.throws(() => browser.enroll(accounts, oldLink));
+  assert.equal(
+    accounts.login({ username: member.user.username }).user.id,
+    member.user.id,
+  );
   assert.throws(() => accounts.setDisabled(admin.user, "owner", true));
-  const restore = accounts.recoveryLink(admin.user, member.user.id);
-  assert.equal(browser.enroll(accounts, restore).user.id, member.user.id);
 });
 
 test("an older usable invitation is still visible and revocable beyond 100 recent records", (t) => {
@@ -119,12 +108,12 @@ test("switch rolls back a failed issue and cannot undo logout", (t) => {
     accounts.createInvite(admin.user),
     "learner",
   );
-  const switchUser = (device = browser) =>
-    accounts.switchAccount(
-      admin.token,
-      device.proof("learner", accounts.devices.challenge(), "switch"),
-    );
-  assert.throws(() => switchUser(testDevice()), { status: 400 });
+  const switchUser = () =>
+    accounts.switchAccount(admin.token, { username: "learner" });
+  assert.throws(
+    () => accounts.switchAccount(admin.token, { username: "missing" }),
+    { status: 400 },
+  );
   db.exec(`CREATE TRIGGER fail_issue BEFORE INSERT ON access_sessions
     BEGIN SELECT RAISE(ABORT, 'fixture issue failed'); END;`);
   assert.throws(() => switchUser(), /fixture issue failed/);
@@ -135,26 +124,71 @@ test("switch rolls back a failed issue and cannot undo logout", (t) => {
   assert.equal(sessions.read(member.token).username, "learner");
 });
 
-test("login proofs are single-use and scoped to an enrolled account, browser and action", (t) => {
+test("ordinary names select the same profile from any device and cannot grant an administrator role", (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const sessions = accessSessionStore(db);
+  const accounts = accountStore(db, sessions);
+  const owner = accounts.byId("owner");
+  const { code: inviteCode } = accounts.createInvite(owner, { maxUses: 2 });
+  const first = accounts.register({ username: "ALICE", inviteCode });
+  const second = accounts.login({ username: "  Alice  " });
+  assert.equal(first.user.id, second.user.id);
+  assert.notEqual(first.token, second.token);
+  assert.equal(
+    accounts.login({ username: "alice", role: "admin", id: "owner" }).user.role,
+    "user",
+  );
+  assert.equal(accounts.users(owner)[1].devices, 0);
+  const bob = accounts.register({ username: "小明", inviteCode });
+  const switched = accounts.switchAccount(second.token, { username: "小明" });
+  assert.equal(switched.user.id, bob.user.id);
+  assert.equal(sessions.read(second.token), null);
+  assert.equal(sessions.read(first.token).username, "alice");
+  assert.throws(
+    () =>
+      accounts.switchAccount(switched.token, {
+        username: "logos",
+        role: "user",
+      }),
+    { status: 400 },
+  );
+  assert.equal(sessions.read(switched.token).username, "小明");
+  assert.throws(() => accounts.login({ username: "missing" }), { status: 401 });
+  assert.equal(accounts.byName("missing"), undefined);
+  assert.throws(
+    () =>
+      accounts.devices.migrate(first.user, first.token, testDevice().publicKey),
+    { status: 403 },
+  );
+  assert.equal(
+    db.prepare("SELECT COUNT(*) AS n FROM login_devices").get().n,
+    0,
+  );
+});
+
+test("only an enrolled admin browser can sign in with fresh proof scoped to the account and operation", (t) => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   let time = 50_000;
   const now = () => time;
-  const sessions = accessSessionStore(db, now),
-    accounts = accountStore(db, sessions, now);
+  const sessions = accessSessionStore(db, now);
+  const accounts = accountStore(db, sessions, now);
   const first = testDevice(),
     other = testDevice();
-  const admin = first.enroll(accounts, accounts.ownerLink());
-  const alice = first.enroll(
-    accounts,
-    accounts.createInvite(admin.user),
-    "ALICE",
+  const link = accounts.ownerLink();
+  assert.throws(
+    () => accounts.register({ username: "logos", inviteCode: link.code }),
+    /浏览器/,
   );
+  assert.throws(() => first.enroll(accounts, link, "another"), /管理员链接/);
+  const admin = first.enroll(accounts, link);
+  assert.throws(() => first.enroll(accounts, link), /邀请码/);
   const challenge = () => accounts.devices.challenge();
-  assert.throws(() => other.login(accounts, "alice"), { status: 401 });
+  assert.throws(() => accounts.login({ username: "logos" }), { status: 401 });
   assert.throws(() => other.login(accounts, "logos"), { status: 401 });
-  const proof = first.proof(" alice ", challenge());
-  assert.equal(accounts.login(proof).user.id, alice.user.id);
+  const proof = first.proof(" LOGOS ", challenge());
+  assert.equal(accounts.login(proof).user.id, "owner");
   assert.throws(() => accounts.login(proof), { status: 401 });
   assert.throws(
     () =>
@@ -165,27 +199,24 @@ test("login proofs are single-use and scoped to an enrolled account, browser and
     { status: 401 },
   );
   assert.throws(
-    () => accounts.login(first.proof("alice", challenge(), "switch")),
+    () => accounts.login(first.proof("logos", challenge(), "switch")),
     { status: 401 },
   );
-  const expired = first.proof("alice", challenge());
+  const expired = first.proof("logos", challenge());
   time += 120_000;
   assert.throws(() => accounts.login(expired), { status: 401 });
-  const link = accounts.myLink(alice.user);
-  assert.throws(() => other.enroll(accounts, link, "logos"), /对应的用户名/);
-  const second = other.enroll(accounts, link);
-  assert.throws(() => other.enroll(accounts, link), /邀请码/);
-  assert.equal(other.login(accounts, "alice").user.id, alice.user.id);
-  accounts.devices.logout(alice.user, second.token, true);
-  assert.throws(() => other.login(accounts, "alice"), { status: 401 });
-  assert.ok(first.login(accounts, "alice").token);
-  const tooLate = accounts.myLink(alice.user);
+  const second = other.enroll(accounts, accounts.ownerLink());
+  assert.equal(other.login(accounts, "logos").user.id, "owner");
+  accounts.devices.logout(admin.user, second.token, true);
+  assert.throws(() => other.login(accounts, "logos"), { status: 401 });
+  assert.ok(first.login(accounts, "logos").token);
+  const tooLate = accounts.ownerLink();
   time += 900_000;
   assert.throws(() => other.enroll(accounts, tooLate), /邀请码/);
-  assert.equal(accounts.invites(admin.user).length, 1);
+  assert.equal(accounts.invites(admin.user).length, 0);
 });
 
-test("an existing password-era session can authorize just its own browser once", (t) => {
+test("existing member sessions remain usable and a legacy admin can enroll just its own browser once", (t) => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,username TEXT UNIQUE,password_hash TEXT,role TEXT,disabled INTEGER DEFAULT 0,created_at INTEGER);
@@ -196,20 +227,29 @@ test("an existing password-era session can authorize just its own browser once",
     device = testDevice();
   const alice = accounts.byName("alice");
   assert.equal(accounts.byId("owner").username, "original");
-  assert.equal(accounts.devices.needsBinding(old.token), true);
+  assert.equal(accounts.login({ username: "alice" }).user.id, "stable");
+  assert.equal(sessions.read(old.token).username, "alice");
   assert.throws(
-    () => accounts.login({ username: "alice", password: "legacy" }),
+    () => accounts.login({ username: "original", password: "old-hash" }),
     { status: 401 },
   );
-  accounts.devices.migrate(alice, old.token, device.publicKey);
-  assert.equal(accounts.devices.needsBinding(old.token), false);
+  const ownerSession = sessions.create("original");
+  const admin = accounts.byId("owner");
+  assert.equal(accounts.devices.needsBinding(ownerSession.token), true);
+  accounts.devices.migrate(admin, ownerSession.token, device.publicKey);
+  assert.equal(accounts.devices.needsBinding(ownerSession.token), false);
   assert.throws(
-    () => accounts.devices.migrate(alice, old.token, testDevice().publicKey),
+    () =>
+      accounts.devices.migrate(
+        admin,
+        ownerSession.token,
+        testDevice().publicKey,
+      ),
     { status: 409 },
   );
   const restarted = accountStore(db, sessions);
-  assert.equal(device.login(restarted, "alice").user.id, "stable");
-  assert.equal(sessions.read(old.token).username, "alice");
+  assert.equal(device.login(restarted, "original").user.id, "owner");
+  assert.equal(restarted.login({ username: "alice" }).user.id, "stable");
   assert.deepEqual(Object.keys(restarted.publicUser(alice)).sort(), [
     "id",
     "role",

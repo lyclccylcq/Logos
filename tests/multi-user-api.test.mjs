@@ -209,14 +209,12 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     const a = (
       await api("auth/register", null, {
         username: "alice",
-        publicKey: browser.publicKey,
         inviteCode: invite.value.code,
       })
     ).value;
     const b = (
       await api("auth/register", null, {
         username: "bobby",
-        publicKey: browser.publicKey,
         inviteCode: invite.value.code,
       })
     ).value;
@@ -228,17 +226,11 @@ test("invited accounts isolate all personal data and AI calls while submitted or
         const current = (await api("auth/login", null, await proof("operator")))
           .value.token;
         assert.equal(
-          (await api(path, null, await proof("alice", "switch"))).status,
+          (await api(path, null, { username: "alice" })).status,
           401,
         );
         assert.equal(
-          (
-            await api(
-              path,
-              current,
-              await proof("alice", "switch", testDevice()),
-            )
-          ).status,
+          (await api(path, current, { username: "missing-user" })).status,
           400,
         );
         assert.equal(
@@ -246,7 +238,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
           400,
         );
         assert.equal((await api("account/users", current)).status, 200);
-        const member = await api(path, current, await proof("alice", "switch"));
+        const member = await api(path, current, { username: "alice" });
         assert.equal(member.status, 200);
         assert.equal(member.value.user.id, a.user.id);
         assert.notEqual(member.value.token, a.token);
@@ -256,6 +248,20 @@ test("invited accounts isolate all personal data and AI calls while submitted or
           403,
         );
         assert.equal((await api("study", member.value.token)).status, 200);
+        assert.equal(
+          (
+            await api(
+              path,
+              member.value.token,
+              await proof("operator", "switch", testDevice()),
+            )
+          ).status,
+          400,
+        );
+        assert.equal(
+          (await api("auth/session", member.value.token)).status,
+          200,
+        );
         const back = await api(
           path,
           member.value.token,
@@ -435,9 +441,43 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     ).id;
     await api("library/note", a.token, {
       id: section,
-      content: "alice-private-reading-note",
+      content: "first-device-note",
       version: 0,
     });
+    await t.test(
+      "a fresh device can read and update a member note using only the username",
+      async () => {
+        const remote = await api(
+          "auth/login",
+          null,
+          { username: "Alice" },
+          { Origin: "https://frontend.test" },
+        );
+        assert.equal(remote.status, 200);
+        assert.equal(remote.value.user.id, a.user.id);
+        assert.notEqual(remote.value.token, a.token);
+        const path = "library/note?id=" + section;
+        const note = (await api(path, remote.value.token)).value;
+        assert.equal(note.content, "first-device-note");
+        const write = await api("library/note", remote.value.token, {
+          id: section,
+          version: note.version,
+          content: "alice-private-reading-note",
+        });
+        assert.equal(write.status, 200);
+        assert.equal(
+          (await api(path, a.token)).value.content,
+          "alice-private-reading-note",
+        );
+        assert.equal((await api(path, b.token)).value.content, "");
+        assert.equal(
+          (await api("auth/logout", remote.value.token, {})).status,
+          200,
+        );
+        assert.equal((await api(path, remote.value.token)).status, 401);
+        assert.equal((await api(path, a.token)).status, 200);
+      },
+    );
     await api("library/progress", a.token, { id: section, completed: true });
     assert.equal(
       (await api("library/note?id=" + section, b.token)).value.content,
@@ -944,7 +984,8 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     );
     await server?.stop();
     await boot();
-    const resumed = (await api("auth/login", null, await proof("alice"))).value;
+    const resumed = (await api("auth/login", null, { username: "alice" }))
+      .value;
     assert.equal((await api("config", resumed.token)).value.configured, true);
     assert.equal(
       (await api("teacher/notes?view=summaries", resumed.token)).value.items

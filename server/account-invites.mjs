@@ -51,30 +51,6 @@ export function accountInvites(db, now, log) {
   }
   return {
     invalidate,
-    pending(user) {
-      return (
-        db
-          .prepare(
-            `SELECT id,expires_at AS expiresAt FROM registration_invites WHERE target_id=? AND created_by=?
-        AND revoked=0 AND uses<max_uses AND expires_at>?`,
-          )
-          .get(user.id, user.id, now()) ?? null
-      );
-    },
-    revokePersonal(user, id) {
-      requireValue(
-        typeof id === "string" &&
-          db
-            .prepare(
-              `UPDATE registration_invites SET revoked=1
-        WHERE id=? AND target_id=? AND created_by=? AND revoked=0 AND uses<max_uses AND expires_at>?`,
-            )
-            .run(id, user.id, user.id, now()).changes,
-        "登录链接已失效。",
-        404,
-      );
-      return { revoked: true };
-    },
     // Called within the same transaction as user creation, device and session issuance.
     consume(code) {
       requireValue(
@@ -97,9 +73,9 @@ export function accountInvites(db, now, log) {
         .prepare(
           `WITH visible AS (
         SELECT i.id,i.max_uses AS maxUses,i.uses,i.expires_at AS expiresAt,
-          i.revoked,i.created_at AS createdAt,u.username,i.rowid AS seq
-        FROM registration_invites i LEFT JOIN users u ON u.id=i.target_id
-        WHERE i.target_id IS NULL OR (i.created_by<>i.target_id AND u.role='user')
+          i.revoked,i.created_at AS createdAt,NULL AS username,i.rowid AS seq
+        FROM registration_invites i
+        WHERE i.target_id IS NULL
       )
       SELECT id,maxUses,uses,expiresAt,revoked,createdAt,username FROM visible
       WHERE (revoked=0 AND uses<maxUses AND expiresAt>?)
@@ -126,15 +102,13 @@ export function accountInvites(db, now, log) {
         return result;
       });
     },
-    // The caller chooses the target from a server-side identity. Never use
-    // a role or target specified by an unauthenticated client.
-    deviceLink(actor, user) {
+    // The server-side entry point is the only source of targeted links.
+    ownerLink(owner) {
+      requireAdmin(owner, true);
       return transaction(db, () => {
-        requireValue(user && !user.disabled, "此账号无法登录。");
-        invalidate(user);
-        const result = create(actor, 1, 15 * 60_000, user);
-        if (actor.id !== user.id) log(actor, "user.link", user.username);
-        return result;
+        requireValue(owner.id === "owner", "管理员账号无效。");
+        invalidate(owner);
+        return create(owner, 1, 15 * 60_000, owner);
       });
     },
     revokeInvite(actor, id) {
@@ -146,7 +120,7 @@ export function accountInvites(db, now, log) {
             .prepare(
               `UPDATE registration_invites SET revoked=1
           WHERE id=? AND revoked=0 AND uses<max_uses AND expires_at>?
-          AND (target_id IS NULL OR created_by<>target_id) RETURNING id`,
+          AND target_id IS NULL RETURNING id`,
             )
             .get(id, now());
         requireValue(row, "没有找到可撤销的邀请。", 404);

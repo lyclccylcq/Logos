@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Logos 成员管理
   version: 1.0.0
-  description: 供 Closure 等受信任的桌面应用使用。时间均为 Unix 毫秒。
+  description: 供 Closure 等受信任的桌面应用使用。普通成员凭用户名即可登录，请保护成员名单。时间均为 Unix 毫秒。
 servers:
   - url: https://35.252.204.250/api/admin/v1
 security:
@@ -68,7 +68,7 @@ paths:
   /users/reset:
     post:
       operationId: resetAccess
-      summary: 移除成员全部登录授权
+      summary: 撤销成员所有现有会话，允许用用户名再次登录
       requestBody: { $ref: '#/components/requestBodies/ById' }
       responses:
         '200': { $ref: '#/components/responses/Revoked' }
@@ -174,7 +174,7 @@ components:
             disabled: { type: boolean }
             createdAt: { type: integer, format: int64 }
             sessions: { type: integer }
-            devices: { type: integer }
+            devices: { type: integer, description: 管理员的授权浏览器数量，普通成员为 0 }
     InvitationDetails:
       type: object
       required: [id, maxUses, createdAt, expiresAt, username]
@@ -183,7 +183,7 @@ components:
         maxUses: { type: integer }
         createdAt: { type: integer, format: int64 }
         expiresAt: { type: integer, format: int64 }
-        username: { type: string, nullable: true, description: 新成员邀请为 null }
+        username: { type: string, nullable: true, description: 仅用于新成员邀请，保留为 null }
     Invite:
       allOf:
         - $ref: '#/components/schemas/InvitationDetails'

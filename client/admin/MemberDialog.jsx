@@ -5,32 +5,27 @@ import { usernameHint } from "../../shared/account.mjs";
 const options = {
   invite: [
     "创建邀请链接",
-    "链接可用于创建新的学习账号。已加入的成员请使用个人登录链接。",
+    "新成员用邀请链接注册。已有成员在任何设备上输入用户名就能登录。",
     "生成邀请链接",
-  ],
-  link: [
-    "补发登录链接",
-    "持有链接的人可以进入这个成员的账号。请核实身份后私下发送。15 分钟内限用一次，前一条未使用的登录链接将失效。",
-    "生成登录链接",
   ],
   rename: [
     "修改用户名",
-    "账号、登录设备和学习记录会保留。旧的署名保持原样，未使用的个人登录链接将失效。",
+    "保留已有会话、学习记录和历史署名。之后请用新用户名登录。",
     "保存用户名",
   ],
   reset: [
-    "移除所有授权",
-    "所有浏览器会立即退出，未使用的个人登录链接也会失效。成员需要新的登录链接才能回来。学习记录会保留。",
-    "移除授权",
+    "退出全部会话",
+    "当前所有会话将失效，学习记录会保留。知道用户名的人仍可重新登录。如需阻止登录，请停用成员。",
+    "确认退出",
   ],
   disable: [
     "停用成员",
-    "此成员将退出所有浏览器，已有授权和个人登录链接将失效。再次启用后可补发登录链接，继续使用原来的学习记录。",
+    "此账号的所有会话会失效，停用期间无法登录。账号和学习记录会保留。",
     "确认停用",
   ],
   enable: [
     "重新启用成员",
-    "重新启用后，请给成员补发登录链接，以便在原来的账号中继续学习。",
+    "重新启用后，在任何设备上输入该用户名即可继续使用原来的学习记录。",
     "确认启用",
   ],
   revoke: ["撤销邀请", "链接将立即失效，已加入的成员不受影响。", "撤销邀请"],
@@ -46,12 +41,10 @@ export default function MemberDialog({ dialog, close, submit, error, busy }) {
       {action === "manage" ? (
         <div className="modal-body member-choices">
           <strong>@{user.username}</strong>
-          <small>
-            {user.devices} 个授权浏览器 · {user.sessions} 个有效会话
-          </small>
+          <small>{user.sessions} 个有效会话</small>
           {[
             "rename",
-            ...(!user.disabled ? ["link", "reset", "disable"] : ["enable"]),
+            ...(!user.disabled ? ["reset", "disable"] : ["enable"]),
           ].map((key) => (
             <Button key={key} onClick={() => setAction(key)}>
               {options[key][0]}

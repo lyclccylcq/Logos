@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mountClient } from "./helpers/client.mjs";
 
-test("multi-user sign-in and switching ask only for a username, logout offers to forget this browser", async (t) => {
+test("multi-user sign-in and switching ask only for a username, only admins can forget this browser", async (t) => {
   const { ui, find, until, window } = await mountClient(
     t,
     `
       import AccessGate from "./client/account/AccessGate.jsx";
       import { AccountDialog } from "./client/account/AccountMenu.jsx";
-      export const show = (action) => flushSync(() => root.render(
-        action ? <WorkspaceContext.Provider value={{config: {multiUser: true, user: {username:"alice"}}}}>
+      export const show = (action, role = 'user') => flushSync(() => root.render(
+        action ? <WorkspaceContext.Provider value={{config: {multiUser: true, user: {role,username:"alice"}}}}>
           <AccountDialog key={action} action={action} />
         </WorkspaceContext.Provider> : <AccessGate />
       ));
@@ -29,17 +29,20 @@ test("multi-user sign-in and switching ask only for a username, logout offers to
   ui.show();
   await until(() => find("input"));
   assert.deepEqual(inputs(), ["username"]);
+  assert.match(find(".access-disclosure").textContent, /修改学习记录/);
   ui.click(find(".access-alternative"));
   assert.deepEqual(inputs(), ["username", "invite"]);
   ui.show("switch");
   assert.deepEqual(inputs(), ["username"]);
   ui.show("logout");
+  assert.deepEqual(inputs(), []);
+  ui.show("logout", "admin");
   assert.deepEqual(inputs(), ["forget"]);
   assert.equal(find("input").type, "checkbox");
   assert.match(find(".forget-device").textContent, /共用设备/);
 });
 
-test("a personal link hides the secret and preselects its intended user without consuming it", async (t) => {
+test("an admin link hides the secret and preselects its intended user without consuming it", async (t) => {
   const requested = [];
   const { ui, find, window, until } = await mountClient(
     t,

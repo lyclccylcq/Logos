@@ -89,7 +89,7 @@ export default function Settings({ ai = false }) {
       {!ai && config.multiUser && (
         <>
           <AccountPanel />
-          <Devices />
+          {admin && <Devices />}
         </>
       )}
       {!ai && (
@@ -295,7 +295,10 @@ export default function Settings({ ai = false }) {
               </h3>
               {config.multiUser ? (
                 <p>
-                  密钥加密保存在服务端，仅当前账号的模型调用和链接分析会使用。其他成员不能读取你的密钥或消耗你的配置额度。
+                  密钥加密保存在服务端，页面不会显示已保存的密钥。
+                  {admin
+                    ? "管理员的模型配置单独保存。"
+                    : "知道本账号用户名的人都能使用模型额度，也能修改或移除配置。"}
                 </p>
               ) : (
                 <p>

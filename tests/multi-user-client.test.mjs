@@ -50,7 +50,7 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
       };
       globalThis.window = new EventTarget();
       const keys = new Map();
-      window.indexedDB = deviceDatabase(keys);
+      // No IndexedDB exists on this new member device.
       window.localStorage = storage;
       window.sessionStorage = storage;
       const users = {
@@ -108,16 +108,11 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
           assert.deepEqual(body, {
             username: "alice",
             inviteCode: "fixture-invitation",
-            publicKey: keys.get(origin).publicKey,
           });
           return Response.json(session(users.member));
         }
-        if (url.endsWith("/auth/challenge")) {
-          challenge = randomBytes(32).toString("base64url");
-          return Response.json({ challenge });
-        }
         if (url.endsWith("/auth/login")) {
-          assert.equal(checkProof(options, "login").username, "alice");
+          assert.deepEqual(JSON.parse(options.body), { username: "alice" });
           return Response.json(session(users.member));
         }
         assert.equal(options.credentials, origin ? "omit" : "same-origin");
@@ -127,9 +122,21 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
             : users.member;
         assert.match(headers.get("Authorization"), /^Bearer [ab]{43}$/);
         if (url.endsWith("/account/switch")) {
-          const { username } = checkProof(options, "switch");
-          const next = username === "logos" ? users.owner : users.member;
+          const body = JSON.parse(options.body);
+          const next = body.username === "logos" ? users.owner : users.member;
           assert.notEqual(user.id, next.id);
+          if (next === users.member) {
+            assert.deepEqual(body, { username: "alice" });
+            return Response.json(session(next));
+          }
+          if (!body.challenge) {
+            challenge = randomBytes(32).toString("base64url");
+            return Response.json(
+              { adminChallenge: challenge },
+              { status: 400 },
+            );
+          }
+          assert.equal(checkProof(options, "switch").username, "logos");
           if (!allowSwitch)
             return Response.json(
               { message: "browser not authorized" },
@@ -166,6 +173,8 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
       await client.restoreSession();
       assert.equal(client.activeAccountId(), "member-id");
       assert.equal((await client.api("workspace")).user.id, "member-id");
+      assert.equal(keys.size, 0);
+      window.indexedDB = deviceDatabase(keys);
       const saved = values.get(client.sessionKey);
       await assert.rejects(client.switchAccount("logos"), {
         status: 400,

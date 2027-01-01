@@ -8,8 +8,6 @@ let authentication = "";
 export const sessionKey = "logos:access-session:v1:" + API_ORIGIN;
 const storage = browserSessions(sessionKey);
 const device = browserDevice(API_ORIGIN);
-const proof = (username, action) =>
-  device.proof(username, action, () => api("auth/challenge", {}));
 let accessSession = storage.read();
 let switchingToken;
 function forgetSession() {
@@ -51,12 +49,28 @@ function rememberSession(session, replacingToken) {
   storage.save(session);
   return session;
 }
+async function enterByName(username, token) {
+  const path = token ? "account/switch" : "auth/login";
+  try {
+    return await api(path, { username });
+  } catch (error) {
+    // Members never need IndexedDB or Web Crypto. Only a protected admin
+    // login asks the browser to prove it has been authorized.
+    const challenge = error.data?.adminChallenge;
+    if (!challenge) throw error;
+    const proof = await device.proof(
+      username,
+      token ? "switch" : "login",
+      challenge,
+    );
+    if (accessSession?.token !== token) throw new Error("登录状态已变化。");
+    return api(path, proof);
+  }
+}
 export async function signIn(username, gatewayPassword) {
   if (accountMode) {
     setAuthentication();
-    return rememberSession(
-      await api("auth/login", await proof(username, "login")),
-    );
+    return rememberSession(await enterByName(username));
   }
   try {
     setAuthentication(username, gatewayPassword);
@@ -66,12 +80,15 @@ export async function signIn(username, gatewayPassword) {
     throw error;
   }
 }
-export async function registerAccount(username, inviteCode) {
+export async function registerAccount(
+  username,
+  inviteCode,
+  adminEntry = false,
+) {
   setAuthentication();
-  const publicKey = await device.publicKey();
-  return rememberSession(
-    await api("auth/register", { username, inviteCode, publicKey }),
-  );
+  const body = { username, inviteCode };
+  if (adminEntry) body.publicKey = await device.publicKey();
+  return rememberSession(await api("auth/register", body));
 }
 export async function restoreSession() {
   if (!accessSession) return null;
@@ -82,7 +99,7 @@ export async function restoreSession() {
   const token = accessSession.token;
   const value = await api("auth/session");
   if (accessSession?.token !== token) return null;
-  if (value.needsDevice) {
+  if (value.user?.role === "admin" && value.needsDevice) {
     const publicKey = await device.publicKey();
     if (accessSession?.token !== token) return null;
     await api("account/device", { publicKey });
@@ -101,9 +118,7 @@ export async function switchAccount(username) {
   if (switchingToken === token) throw new Error("正在切换账号。");
   switchingToken = token;
   try {
-    const credentials = await proof(username, "switch");
-    if (accessSession?.token !== token) throw new Error("登录状态已变化。");
-    const next = await api("account/switch", credentials);
+    const next = await enterByName(username, token);
     return rememberSession(next, token);
   } finally {
     if (switchingToken === token) switchingToken = undefined;
