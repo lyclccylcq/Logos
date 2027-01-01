@@ -566,14 +566,14 @@ pre {
   border-radius: 16px;
   box-shadow: var(--shadow);
 }
-.access-card > img {
-  display: block;
-  margin-bottom: 24px;
-}
-.access-eyebrow {
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
+.access-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  margin-bottom: 30px;
 }
 .access-card h1 {
   font-size: 25px;
@@ -599,13 +599,33 @@ pre {
   margin: 0;
   font-size: 13px;
 }
-.access-footnote {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 12px;
+.access-alternative {
+  font-size: 14px;
+  color: var(--accent);
+  padding: 4px;
+  text-align: center;
+}
+.access-alternative:hover {
+  text-decoration: underline;
+}
+.access-help {
+  font-size: 13px;
   margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--secondary);
+}
+.access-help summary {
+  cursor: pointer;
+}
+.access-help p {
+  margin-top: 8px;
+  line-height: 1.8;
+}
+@media (max-width: 420px) {
+  .access-card {
+    padding: 25px 22px;
+  }
 }
 .boot-screen {
   min-height: 100vh;

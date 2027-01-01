@@ -1,8 +1,5 @@
 .account-panel form { max-width: 40rem; margin-top: 1.5rem; }
-.account-invites { margin-top: 2rem; }
 .account-list-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--border); }
-.issued-invite { padding: 1rem; margin: 1rem 0; border: 1px solid var(--border); border-radius: 10px; }
-.issued-invite code { display: block; overflow-wrap: anywhere; margin: .7rem 0; }
 .contributions-page { max-width: 1100px; }
 .contribution-consent { display: flex; gap: .65rem; align-items: flex-start; }
 .contribution-consent input { width: auto; flex: none; margin-top: .3rem; }
@@ -15,3 +12,15 @@
 .contribution-preview .reading-markdown { min-width: 0; }
 .contribution-warning { line-height: 1.7; }
 @media (max-width: 480px) { .account-list-row { align-items: flex-start; flex-wrap: wrap; } }
+
+.account-heading > div:first-child { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.forget-device { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 14px; }
+.forget-device input { height: 15px; width: 15px; flex-shrink: 0; margin: 5px 0; }
+.forget-device small { display: block; color: var(--secondary); margin-top: 4px; }
+.account-dialog .error-notice, .device-panel .error-notice { margin-top: 14px; }
+.device-panel .setting-row { flex-wrap: wrap; gap: 12px; }
+.issued-invite { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 18px 20px; margin: 18px 0; font-size: 14px; min-width: 0; }
+.issued-invite strong { overflow-wrap: anywhere; }
+.issued-invite p { color: var(--secondary); margin: 5px 0 12px; }
+.issued-invite code { display: block; overflow-wrap: anywhere; margin: .7rem 0; background: var(--subtle); padding: 12px; border-radius: 6px; font-size: 13px; user-select: all; }
+.issued-invite .account-actions { margin-top: 14px; }

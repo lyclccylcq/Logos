@@ -5,49 +5,54 @@ import {
   authOptions,
   hasSavedSession,
   restoreSession,
-  signIn as authenticate,
+  signIn,
   registerAccount,
   sessionKey,
   signOut,
   switchAccount,
   syncSavedSession,
 } from "../api.js";
-import { Button, Field } from "../ui.jsx";
-function invitedCode() {
+import { usernameHint } from "../../shared/account.mjs";
+import { Button, Field, Icon } from "../ui.jsx";
+
+function invited() {
   const [path, query] = window.location.hash.split("?");
-  return path === "#/join"
-    ? new URLSearchParams(query).get("invite")?.slice(0, 200) || ""
-    : "";
+  if (path !== "#/join") return null;
+  const params = new URLSearchParams(query);
+  const code = params.get("invite")?.slice(0, 200);
+  return code
+    ? { code, username: params.get("username")?.slice(0, 32) || "" }
+    : null;
 }
+
 export default function AccessGate({ app: App }) {
-  const [options, setOptions] = useState(null),
-    [accountId, setAccountId] = useState(null);
+  const [options, setOptions] = useState(null);
+  const [accountId, setAccountId] = useState(null);
   const requestId = useRef(0);
   const confirmNoteLeave = useRef(null);
-  const [checking, setChecking] = useState(true),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const [invitation, setInvitation] = useState(invitedCode);
-  const [username, setUsername] = useState(""),
-    [password, setPassword] = useState(""),
-    [invite, setInvite] = useState(invitation);
-  const [register, setRegister] = useState(Boolean(invitation));
+  const [checking, setChecking] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [invitation, setInvitation] = useState(invited);
+  const [username, setUsername] = useState("");
+  const [gatewayPassword, setGatewayPassword] = useState("");
+  const [manualCode, setManualCode] = useState(null);
+  const joining = options?.multiUser && (invitation || manualCode !== null);
+  const target = invitation?.username;
   useEffect(() => {
     const join = (event) => {
       if (event && confirmNoteLeave.current?.changed(event)) return;
-      const code = invitedCode();
-      if (!code) return;
+      const link = invited();
+      if (!link) return;
       window.history.replaceState(
         null,
         "",
         window.location.pathname + "#/home",
       );
-      setInvitation(code);
-      setInvite(code);
+      setInvitation(link);
+      setManualCode(null);
       setUsername("");
-      setPassword("");
       setError("");
-      setRegister(true);
     };
     join();
     window.addEventListener("hashchange", join);
@@ -59,25 +64,25 @@ export default function AccessGate({ app: App }) {
     setChecking(false);
     setBusy(false);
     setUsername("");
-    setPassword("");
-    setRegister(false);
+    setGatewayPassword("");
+    setManualCode(null);
     setError("");
   }
-  function logout(joining = false) {
+  function logout(forgetDevice = false, keepLink = false) {
     if (accountId !== activeAccountId()) return;
-    const revoke = signOut();
+    const revoke = signOut(forgetDevice);
     lock();
-    if (joining) setRegister(true);
-    else {
-      setInvitation("");
-      setInvite("");
-    }
+    if (!keepLink) setInvitation(null);
     if (!options?.multiUser) setUsername("logos");
     window.history.replaceState(null, "", "#/home");
     const id = requestId.current;
     revoke.catch((error) => {
       if (id === requestId.current && error.status !== 401)
-        setError("本机已退出，未能确认服务器会话是否已撤销。");
+        setError(
+          forgetDevice
+            ? "本机已退出，未能确认授权是否移除。请在其他设备的账号设置里检查。"
+            : "本机已退出，未能确认服务器会话是否已撤销。",
+        );
     });
   }
   function enterWorkspace(session) {
@@ -97,10 +102,7 @@ export default function AccessGate({ app: App }) {
       const value = await authOptions();
       if (id !== requestId.current) return;
       setOptions(value);
-      if (!value.multiUser) {
-        setRegister(false);
-        setUsername("logos");
-      }
+      if (!value.multiUser) setUsername("logos");
       if (!value.multiUser && !API_ORIGIN) setAccountId(activeAccountId());
       else if (hasSavedSession()) {
         const session = await restoreSession();
@@ -134,23 +136,31 @@ export default function AccessGate({ app: App }) {
   }, []);
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     const id = ++requestId.current;
     setBusy(true);
     setError("");
     try {
-      const session = register
-        ? await registerAccount(username.trim(), password, invite.trim())
-        : await authenticate(username.trim(), password);
+      const session = joining
+        ? await registerAccount(
+            target || username.trim(),
+            invitation?.code || manualCode.trim(),
+          )
+        : await signIn(username.trim(), gatewayPassword);
       if (id !== requestId.current) return;
       setUsername("");
-      setPassword("");
-      setInvite("");
-      setInvitation("");
-      setRegister(false);
-      if (session.user?.role === "admin") enterWorkspace(session);
+      setGatewayPassword("");
+      setManualCode(null);
+      setInvitation(null);
+      if (session.user?.role === "admin" || joining) enterWorkspace(session);
       else setAccountId(activeAccountId());
     } catch (e) {
-      if (id === requestId.current) setError(e.message);
+      if (id === requestId.current)
+        setError(
+          e.status || e.name === "Error"
+            ? e.message
+            : "暂时无法连接登录服务，请重试。",
+        );
     } finally {
       if (id === requestId.current) setBusy(false);
     }
@@ -167,22 +177,19 @@ export default function AccessGate({ app: App }) {
         <section className="access-card">
           <h1>已登录 Logos</h1>
           <p>
-            要使用邀请创建新账号，需要先退出当前账号。请先保存正在编辑的内容。
+            使用{target ? " @" + target + " 的登录链接" : "新邀请"}
+            前，请先保存正在编辑的内容并退出当前账号。
           </p>
           <div className="form-stack">
             <Button
               variant="primary"
               busy={busy}
-              onClick={() => {
-                setInvitation("");
-                setInvite("");
-                setRegister(false);
-              }}
+              onClick={() => setInvitation(null)}
             >
               继续使用当前账号
             </Button>
-            <Button busy={busy} onClick={() => logout(true)}>
-              退出并受邀注册
+            <Button busy={busy} onClick={() => logout(false, true)}>
+              退出并使用{target ? "登录链接" : "邀请"}
             </Button>
           </div>
         </section>
@@ -194,27 +201,30 @@ export default function AccessGate({ app: App }) {
         key={accountId}
         confirmNoteLeave={confirmNoteLeave}
         onLogout={logout}
-        onSwitch={async (name, secret) => {
+        onSwitch={async (name) => {
           if (accountId !== activeAccountId()) return;
-          const session = await switchAccount(name, secret);
-          enterWorkspace(session);
+          enterWorkspace(await switchAccount(name));
         }}
       />
     );
   return (
     <main className="access-screen">
       <section className="access-card" aria-labelledby="access-title">
-        <img src="./mark.svg" alt="" width="44" height="44" />
-        <span className="access-eyebrow">共享知识，独立学习</span>
+        <div className="access-brand">
+          <img src="./mark.svg" alt="" width="32" height="32" />
+          Logos
+        </div>
         <h1 id="access-title">
-          {register ? "受邀加入 Logos" : "欢迎回到 Logos"}
+          {target ? "登录已有账号" : joining ? "受邀加入 Logos" : "欢迎回来"}
         </h1>
         <p>
-          {register
-            ? invitation
-              ? "邀请已填好。请设置自己的用户名和密码，加入小组共享资料库。"
-              : "使用管理员提供的邀请码，创建自己的学习账号。"
-            : "登录后继续学习。登录状态保留 30 天，可随时退出。"}
+          {target
+            ? "确认后，此浏览器就能用下方的用户名登录。请只在自己的设备上继续。"
+            : joining
+              ? "选一个小组里好认的名字。请在自己的设备上加入，以后只需输入用户名。"
+              : options?.multiUser
+                ? "在已授权的浏览器上，输入用户名即可登录。"
+                : "登录后继续学习。"}
         </p>
         {!options ? (
           <>
@@ -227,43 +237,43 @@ export default function AccessGate({ app: App }) {
           <form className="form-stack" onSubmit={submit}>
             <Field
               label="用户名"
-              hint={
-                register
-                  ? "3–32 位字母、数字、下划线或短横线，以字母开头。"
-                  : undefined
-              }
+              hint={joining && !target ? usernameHint : undefined}
             >
               <input
                 name="username"
-                autoFocus={register || options.multiUser}
+                autoFocus={options.multiUser && !target}
                 autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                readOnly={busy || Boolean(target)}
                 required
                 maxLength={32}
-                value={username}
+                value={target || username}
                 onChange={(e) => setUsername(e.target.value)}
               />
             </Field>
-            <Field label="密码" hint={register ? "10–128 个字符。" : undefined}>
-              <input
-                name="password"
-                type="password"
-                autoComplete={register ? "new-password" : "current-password"}
-                autoFocus={!register && !options.multiUser}
-                required
-                minLength={register ? 10 : 1}
-                maxLength={128}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </Field>
-            {register && (
+            {!options.multiUser && (
+              <Field label="网关密码">
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  autoFocus
+                  required
+                  maxLength={128}
+                  value={gatewayPassword}
+                  onChange={(e) => setGatewayPassword(e.target.value)}
+                />
+              </Field>
+            )}
+            {joining && !invitation && (
               <Field label="邀请码">
                 <input
                   name="invite"
                   required
                   maxLength={200}
-                  value={invite}
-                  onChange={(e) => setInvite(e.target.value)}
+                  value={manualCode}
+                  onChange={(e) => setManualCode(e.target.value)}
                   autoComplete="off"
                 />
               </Field>
@@ -274,25 +284,38 @@ export default function AccessGate({ app: App }) {
               </p>
             )}
             <Button type="submit" variant="primary" busy={busy}>
-              {register ? "注册并进入" : "进入工作台"}
+              {target
+                ? "授权并登录"
+                : joining
+                  ? "加入并进入工作台"
+                  : "进入工作台"}
+              {!busy && <Icon name="chevron" size={16} />}
             </Button>
             {options.multiUser && (
-              <Button
+              <button
                 type="button"
+                className="access-alternative"
+                disabled={busy}
                 onClick={() => {
-                  setRegister(!register);
-                  setInvitation("");
+                  setManualCode(joining ? null : "");
+                  setInvitation(null);
                   setUsername("");
-                  setPassword("");
                   setError("");
                 }}
               >
-                {register ? "已有账号，返回登录" : "使用邀请码注册"}
-              </Button>
+                {joining ? "返回登录" : "使用邀请码加入"}
+              </button>
             )}
           </form>
         )}
-        <div className="access-footnote">学习记录和 AI 配置按账户独立保存</div>
+        {options?.multiUser && !joining && (
+          <details className="access-help">
+            <summary>首次使用或更换设备？</summary>
+            <p>
+              新成员请打开管理员发来的邀请链接。已有账号可在原设备的「账号设置」生成登录链接，或联系管理员补发。
+            </p>
+          </details>
+        )}
       </section>
     </main>
   );

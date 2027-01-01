@@ -13,6 +13,7 @@ scripts/*
 !scripts/build.mjs
 !scripts/backup.mjs
 !scripts/check-runtime.mjs
+!scripts/bootstrap-user.mjs
 **/.DS_Store
 **/.env*
 **/*.sqlite*

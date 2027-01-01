@@ -128,9 +128,8 @@ export function AccountDialog({ action, onClose, onSwitch }) {
           return;
         }
       }
-      if (switching)
-        await onSwitch(data.get("username").trim(), data.get("password"));
-      else onLogout();
+      if (switching) await onSwitch(data.get("username").trim());
+      else onLogout(data.get("forget") === "yes");
     } catch (problem) {
       setError(
         problem.status ? problem.message : "暂时无法连接登录服务，请稍后重试。",
@@ -149,7 +148,7 @@ export function AccountDialog({ action, onClose, onSwitch }) {
           {switching ? (
             <>
               当前账号为 <strong>{config.user.username}</strong>
-              。请先保存修改，切换后同一站点的其他标签页也会切换账号。
+              。可切换到已在此浏览器授权的账号，其他标签页也会同步切换。
             </>
           ) : (
             <>
@@ -163,23 +162,25 @@ export function AccountDialog({ action, onClose, onSwitch }) {
             <Field label="另一个账号的用户名">
               <input
                 name="username"
+                autoCapitalize="none"
                 autoComplete="username"
                 required
                 maxLength={32}
                 readOnly={busy}
               />
             </Field>
-            <Field label="密码">
-              <input
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                maxLength={128}
-                readOnly={busy}
-              />
-            </Field>
           </div>
+        )}
+        {!switching && config.multiUser && (
+          <label className="forget-device">
+            <input type="checkbox" name="forget" value="yes" disabled={busy} />
+            <span>
+              同时移除此浏览器的授权
+              <small>
+                共用设备请勾选。否则，知道你用户名的人仍可在这里登录。
+              </small>
+            </span>
+          </label>
         )}
         <ErrorNotice message={error} />
         <div className="modal-actions">

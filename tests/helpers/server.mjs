@@ -22,6 +22,7 @@ export async function startTestServer(directory, overrides = {}) {
       LOGOS_AUTH_REQUIRED: "0",
       LOGOS_TEST_NETWORK_ORIGIN: "",
       PUBLIC_ORIGIN: "",
+      LOGOS_APP_URL: "",
       PAGES_ORIGIN: "",
       AI_API_KEY: "",
       AI_MODEL: "fixture",

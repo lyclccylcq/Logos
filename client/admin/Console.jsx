@@ -7,6 +7,7 @@ import { AdminLibrary } from "./Library.jsx";
 import { AdminCards } from "./Cards.jsx";
 import Overview from "./Overview.jsx";
 import Members from "./Members.jsx";
+import Clients from "./Clients.jsx";
 
 export const adminMenu = [
   ["admin", "管理概览", "grid"],
@@ -14,6 +15,7 @@ export const adminMenu = [
   ["library", "资料管理", "book"],
   ["cards", "卡片管理", "layers"],
   ["contributions", "资料入库", "plus"],
+  ["clients", "应用接入", "braces"],
 ];
 
 function ConsoleData({ route }) {
@@ -28,12 +30,13 @@ function ConsoleData({ route }) {
     const read = (path) => api(path, undefined, { signal });
     setError("");
     try {
-      const [users, invites, catalog] = await Promise.all([
-        route.page !== "library" && read("account/users"),
-        route.page !== "library" && read("account/invites"),
+      const [users, invites, catalog, events] = await Promise.all([
+        route.page !== "library" && read("admin/v1/users"),
+        route.page !== "library" && read("admin/v1/invites"),
         route.page !== "members" && read("library"),
+        route.page === "members" && read("admin/v1/events"),
       ]);
-      if (!signal.aborted) setData({ users, invites, catalog });
+      if (!signal.aborted) setData({ users, invites, catalog, events });
     } catch (error) {
       if (!signal.aborted) throw error;
     }
@@ -80,6 +83,8 @@ export default function AdminConsole({ route }) {
     case "settings":
     case "ai":
       return <Settings key={route.page} ai={route.page === "ai"} />;
+    case "clients":
+      return <Clients />;
     case "contributions":
       return <Contributions />;
     case "cards":

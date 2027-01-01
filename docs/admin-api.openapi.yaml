@@ -1,0 +1,212 @@
+openapi: 3.0.3
+info:
+  title: Logos 成员管理
+  version: 1.0.0
+  description: 供 Closure 等受信任的桌面应用使用。时间均为 Unix 毫秒。
+servers:
+  - url: https://35.252.204.250/api/admin/v1
+security:
+  - managementBearer: []
+paths:
+  /users:
+    get:
+      operationId: users
+      summary: 列出成员与管理员
+      responses:
+        '200':
+          description: 账号信息
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Member' } }
+        default: { $ref: '#/components/responses/Error' }
+  /users/status:
+    post:
+      operationId: setDisabled
+      summary: 停用或重新启用成员
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, disabled]
+              properties:
+                id: { type: string, format: uuid }
+                disabled: { type: boolean }
+      responses:
+        '200':
+          description: 新状态
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [disabled]
+                properties:
+                  disabled: { type: boolean }
+        default: { $ref: '#/components/responses/Error' }
+  /users/rename:
+    post:
+      operationId: rename
+      summary: 修改成员用户名并保留账号 ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, username]
+              properties:
+                id: { type: string, format: uuid }
+                username: { type: string, minLength: 1, maxLength: 32 }
+      responses:
+        '200':
+          description: 更新后的身份
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Identity' }
+        default: { $ref: '#/components/responses/Error' }
+  /users/reset:
+    post:
+      operationId: resetAccess
+      summary: 移除成员全部登录授权
+      requestBody: { $ref: '#/components/requestBodies/ById' }
+      responses:
+        '200': { $ref: '#/components/responses/Revoked' }
+        default: { $ref: '#/components/responses/Error' }
+  /invites:
+    get:
+      operationId: invites
+      summary: 列出全部可用邀请与最近 100 条记录
+      responses:
+        '200':
+          description: 不包含邀请码和完整链接
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Invite' } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createInvite
+      summary: 创建普通成员注册邀请
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                maxUses: { type: integer, minimum: 1, maximum: 20, default: 1 }
+                days: { type: integer, minimum: 1, maximum: 30, default: 7 }
+      responses:
+        '200':
+          description: 仅在此响应返回邀请码和完整链接
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IssuedInvite' }
+        default: { $ref: '#/components/responses/Error' }
+  /invites/revoke:
+    post:
+      operationId: revokeInvite
+      summary: 撤销尚可使用的邀请
+      requestBody: { $ref: '#/components/requestBodies/ById' }
+      responses:
+        '200': { $ref: '#/components/responses/Revoked' }
+        default: { $ref: '#/components/responses/Error' }
+  /events:
+    get:
+      operationId: events
+      summary: 查看最近 100 条管理操作
+      responses:
+        '200':
+          description: 最新操作在前
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Event' } }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    managementBearer:
+      type: http
+      scheme: bearer
+      description: 在管理台的应用接入页面签发
+  requestBodies:
+    ById:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [id]
+            properties:
+              id: { type: string, format: uuid }
+  responses:
+    Revoked:
+      description: 已撤销
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [revoked]
+            properties:
+              revoked: { type: boolean }
+    Error:
+      description: 请求未完成，按 HTTP 状态处理
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message]
+            properties:
+              message: { type: string }
+  schemas:
+    Identity:
+      type: object
+      required: [id, username, role]
+      properties:
+        id: { type: string, description: 成员的 UUID 或管理员的 owner }
+        username: { type: string }
+        role: { type: string, enum: [user, admin] }
+    Member:
+      allOf:
+        - $ref: '#/components/schemas/Identity'
+        - type: object
+          required: [disabled, createdAt, sessions, devices]
+          properties:
+            disabled: { type: boolean }
+            createdAt: { type: integer, format: int64 }
+            sessions: { type: integer }
+            devices: { type: integer }
+    InvitationDetails:
+      type: object
+      required: [id, maxUses, createdAt, expiresAt, username]
+      properties:
+        id: { type: string, format: uuid }
+        maxUses: { type: integer }
+        createdAt: { type: integer, format: int64 }
+        expiresAt: { type: integer, format: int64 }
+        username: { type: string, nullable: true, description: 新成员邀请为 null }
+    Invite:
+      allOf:
+        - $ref: '#/components/schemas/InvitationDetails'
+        - type: object
+          required: [uses, revoked]
+          properties:
+            uses: { type: integer }
+            revoked: { type: boolean }
+    IssuedInvite:
+      allOf:
+        - $ref: '#/components/schemas/InvitationDetails'
+        - type: object
+          required: [code, url]
+          properties:
+            code: { type: string }
+            url: { type: string, format: uri }
+    Event:
+      type: object
+      required: [id, actor, client, action, target, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        actor: { type: string, description: 操作人的当前用户名 }
+        client: { type: string, nullable: true, description: 网页操作为 null }
+        action: { type: string, example: user.renamed }
+        target: { type: string, description: 用户名称或改名记录、邀请 ID 或应用名称 }
+        createdAt: { type: integer, format: int64 }

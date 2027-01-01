@@ -114,9 +114,10 @@ assert 'header_up -X-Logos-Authenticated-User' in config
 assert 'header_up X-Logos-Authenticated-User {http.auth.user.id}' in config
 assert 'basicauth {' in config
 multi=build_proxy('logos','$2b$12$'+'x'*53,pages_origin='https://frontend.test',multi_user=True)
-assert multi.count('basicauth {') == 1
-assert '@legacy_bootstrap path /api/auth/bootstrap' in multi
-assert 'header_up X-Logos-Authenticated-User {http.auth.user.id}' in multi.split('handle @legacy_bootstrap {')[1].split('\\n\\t\\thandle {')[0]
+assert 'basicauth' not in multi and 'basic_auth' not in multi
+assert 'bootstrap' not in multi and '$2b$' not in multi
+assert 'http.auth.user.id' not in multi
+assert multi == build_proxy(None,None,pages_origin='https://frontend.test',multi_user=True)
 default=multi.split('\\n\\t\\thandle {')[-1]
 assert 'basicauth' not in default
 assert 'header_up -X-Logos-Authenticated-User' in default

@@ -145,8 +145,8 @@ export default function Overview({ catalog, users, invites }) {
             </header>
             <p>
               {issued
-                ? "最近 100 条邀请中有 " + issued + " 条仍可使用。"
-                : "最近的邀请中没有可用链接。"}
+                ? "当前有 " + issued + " 条仍可使用。"
+                : "当前没有可用邀请。"}
             </p>
             <Button icon="plus" onClick={() => navigate("members")}>
               管理邀请

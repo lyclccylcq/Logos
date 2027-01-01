@@ -22,7 +22,7 @@ COPY --from=production --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node server ./server
 COPY --chown=node:node shared ./shared
 COPY --chown=node:node content ./content
-COPY --chown=node:node scripts/backup.mjs scripts/check-runtime.mjs ./scripts/
+COPY --chown=node:node scripts/backup.mjs scripts/check-runtime.mjs scripts/bootstrap-user.mjs ./scripts/
 COPY --chown=node:node package.json ./package.json
 USER node
 RUN node --check server/index.mjs && node scripts/check-runtime.mjs

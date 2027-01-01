@@ -1,3 +1,4 @@
+import { browserDevice } from "./account/device.js";
 import { browserSessions, validSession } from "./account/browserSessions.js";
 import { readEvents } from "../shared/event-stream.mjs";
 
@@ -6,6 +7,9 @@ export const API_ORIGIN =
 let authentication = "";
 export const sessionKey = "logos:access-session:v1:" + API_ORIGIN;
 const storage = browserSessions(sessionKey);
+const device = browserDevice(API_ORIGIN);
+const proof = (username, action) =>
+  device.proof(username, action, () => api("auth/challenge", {}));
 let accessSession = storage.read();
 let switchingToken;
 function forgetSession() {
@@ -47,31 +51,26 @@ function rememberSession(session, replacingToken) {
   storage.save(session);
   return session;
 }
-export async function signIn(username, password) {
+export async function signIn(username, gatewayPassword) {
+  if (accountMode) {
+    setAuthentication();
+    return rememberSession(
+      await api("auth/login", await proof(username, "login")),
+    );
+  }
   try {
-    if (accountMode) {
-      setAuthentication();
-      try {
-        return rememberSession(await api("auth/login", { username, password }));
-      } catch (error) {
-        if (accessSession || !error.data?.bootstrapRequired) throw error;
-      }
-      setAuthentication(username, password);
-      return rememberSession(
-        await api("auth/bootstrap", { username, password }),
-      );
-    }
-    setAuthentication(username, password);
+    setAuthentication(username, gatewayPassword);
     return rememberSession(await api("auth/session", {}));
   } catch (error) {
     authentication = "";
     throw error;
   }
 }
-export async function registerAccount(username, password, inviteCode) {
+export async function registerAccount(username, inviteCode) {
   setAuthentication();
+  const publicKey = await device.publicKey();
   return rememberSession(
-    await api("auth/register", { username, password, inviteCode }),
+    await api("auth/register", { username, inviteCode, publicKey }),
   );
 }
 export async function restoreSession() {
@@ -83,31 +82,39 @@ export async function restoreSession() {
   const token = accessSession.token;
   const value = await api("auth/session");
   if (accessSession?.token !== token) return null;
-  if (value.user?.passwordInitialized === false) {
-    setAuthentication();
-    return null;
+  if (value.needsDevice) {
+    const publicKey = await device.publicKey();
+    if (accessSession?.token !== token) return null;
+    await api("account/device", { publicKey });
+    if (accessSession?.token !== token) return null;
   }
-  if (value.user) accessSession.user = value.user;
+  if (value.user) {
+    accessSession.user = value.user;
+    accessSession.username = value.user.username;
+  }
   return value;
 }
 
-export async function switchAccount(username, password) {
+export async function switchAccount(username) {
   const token = accessSession?.token;
   if (!accountMode || !token) throw new Error("请先登录。");
   if (switchingToken === token) throw new Error("正在切换账号。");
   switchingToken = token;
   try {
-    const next = await api("account/switch", { username, password });
+    const credentials = await proof(username, "switch");
+    if (accessSession?.token !== token) throw new Error("登录状态已变化。");
+    const next = await api("account/switch", credentials);
     return rememberSession(next, token);
   } finally {
     if (switchingToken === token) switchingToken = undefined;
   }
 }
 
-export async function signOut() {
+export async function signOut(forgetDevice = false) {
   // Capture the outgoing bearer before clearing it. Even a slow or offline
   // logout must lock this browser immediately and survive a page reload.
-  const revoke = accessSession && api("auth/logout", {}, { keepalive: true });
+  const revoke =
+    accessSession && api("auth/logout", { forgetDevice }, { keepalive: true });
   setAuthentication();
   await revoke;
 }
@@ -145,7 +152,7 @@ async function request(path, body, options = {}) {
   });
   if (
     response.status === 401 &&
-    !["auth/login", "auth/register", "auth/bootstrap", "auth/options"].includes(
+    !["auth/login", "auth/register", "auth/challenge", "auth/options"].includes(
       path,
     )
   ) {
