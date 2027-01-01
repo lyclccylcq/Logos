@@ -1,3 +1,4 @@
+import Devices from "./Devices.jsx";
 import AccountPanel from "./AccountPanel.jsx";
 import { useState } from "react";
 import { useWorkspace } from "../context.jsx";
@@ -78,14 +79,19 @@ export default function Settings({ ai = false }) {
             {admin
               ? ai
                 ? "仅用于本账号提交的资料采集与分类。"
-                : "管理登录凭据、昵称和外观。"
+                : "管理授权浏览器、昵称和外观。"
               : ai
                 ? "为导师、面试官、评估者和学习规划选择模型。"
                 : "按自己的节奏，安排学习与工作台。"}
           </p>
         </div>
       </div>
-      {!ai && config.multiUser && <AccountPanel />}
+      {!ai && config.multiUser && (
+        <>
+          <AccountPanel />
+          <Devices />
+        </>
+      )}
       {!ai && (
         <>
           <section className="panel settings-section">

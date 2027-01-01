@@ -12,6 +12,7 @@ import sqlite3
 import subprocess
 import time
 import urllib.request
+from urllib.parse import urlsplit
 
 from public_ip import build_caddy_site, pages_origin_from_environment
 from release import stage_release
@@ -45,7 +46,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--release", required=True, type=Path)
     parser.add_argument("--pages-origin", required=True)
-    parser.add_argument("--multi-user", action="store_true", help="Enable invitation accounts and the one-time legacy-password bootstrap")
+    parser.add_argument("--multi-user", action="store_true", help="Enable invitation accounts and browser sign-in")
+    parser.add_argument("--app-url", help="Trusted frontend base URL for invitation links, including its path")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise RuntimeError("Run through sudo")
@@ -59,11 +61,11 @@ def main():
     old_environment = environment.read_bytes()
     match = re.search(rb"\b(logos)\s+(\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53})", old_fragment)
     address = re.search(r"^PUBLIC_ORIGIN=https://([0-9.]+)$", old_environment.decode(), re.MULTILINE)
-    if not match or not address:
-        raise RuntimeError("Expected protected public IP deployment")
-    username, password_hash = (part.decode() for part in match.groups())
-    directive = "basic_auth" if b"basic_auth {" in old_fragment else "basicauth"
     multi_user = args.multi_user or bool(re.search(rb"^LOGOS_MULTI_USER=1$", old_environment, re.MULTILINE))
+    if not address or (not match and not multi_user):
+        raise RuntimeError("Expected protected public IP deployment")
+    username, password_hash = (part.decode() for part in match.groups()) if match else (None, None)
+    directive = "basic_auth" if b"basic_auth {" in old_fragment else "basicauth"
     site = build_caddy_site(address.group(1), username, password_hash, directive, args.pages_origin, multi_user)
     text = old_environment.decode()
     text = re.sub(r"^PAGES_ORIGIN=.*\n?", "", text, flags=re.MULTILINE)
@@ -73,6 +75,13 @@ def main():
     if multi_user:
         text = re.sub(r"^LOGOS_MULTI_USER=.*\n?", "", text, flags=re.MULTILINE)
         text += "LOGOS_MULTI_USER=1\n"
+        if args.app_url:
+            app = urlsplit(args.app_url)
+            if (not re.fullmatch(r"https://[A-Za-z0-9.:-]+/[A-Za-z0-9_./-]*", args.app_url)
+                    or "https://" + app.netloc not in (args.pages_origin, "https://" + address.group(1))):
+                raise RuntimeError("Invalid frontend base URL")
+            text = re.sub(r"^LOGOS_APP_URL=.*\n?", "", text, flags=re.MULTILINE)
+            text += "LOGOS_APP_URL=" + args.app_url + "\n"
     if pages_origin_from_environment(text) != args.pages_origin:
         raise RuntimeError("Invalid Pages configuration")
     if run("systemctl", "is-active", "evolve.service") != "active":

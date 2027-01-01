@@ -32,12 +32,6 @@ def pages_origin_from_environment(text):
 
 
 def build_proxy(username, password_hash, directive="basicauth", pages_origin=None, multi_user=False):
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", username):
-        raise ValueError("Invalid authentication username")
-    if not re.fullmatch(r"\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}", password_hash):
-        raise ValueError("Invalid bcrypt hash")
-    if directive not in {"basicauth", "basic_auth"}:
-        raise ValueError("Invalid Caddy authentication directive")
     cors = ""
     if pages_origin:
         if not re.fullmatch(r"https://[a-z0-9][a-z0-9.-]*(?::[0-9]{1,5})?", pages_origin):
@@ -56,16 +50,7 @@ def build_proxy(username, password_hash, directive="basicauth", pages_origin=Non
             + '\t\t\theader Access-Control-Max-Age "600"\n'
             + '\t\t\trespond "" 204\n\t\t}\n'
         )
-    if multi_user:
-        encoding = build_proxy(username, password_hash, directive, pages_origin, False).split("\troute {", 1)[0]
-        return (
-            encoding + "\troute {\n" + cors
-            + "\t\t@legacy_bootstrap path /api/auth/bootstrap\n"
-            + "\t\thandle @legacy_bootstrap {\n\t\t\t" + directive + " {\n\t\t\t\t" + username + " " + password_hash + "\n\t\t\t}\n"
-            + "\t\t\treverse_proxy 127.0.0.1:4173 {\n\t\t\t\theader_up X-Logos-Authenticated-User {http.auth.user.id}\n\t\t\t}\n\t\t}\n"
-            + "\t\thandle {\n\t\t\treverse_proxy 127.0.0.1:4173 {\n\t\t\t\theader_up -X-Logos-Authenticated-User\n\t\t\t\tflush_interval -1\n\t\t\t}\n\t\t}\n\t}\n"
-        )
-    return (
+    encoding = (
         "\tencode zstd gzip {\n\t\tmatch {\n"
         + "\t\t\theader Content-Type application/json*\n"
         + "\t\t\theader Content-Type text/html*\n"
@@ -73,6 +58,22 @@ def build_proxy(username, password_hash, directive="basicauth", pages_origin=Non
         + "\t\t\theader Content-Type text/javascript*\n"
         + "\t\t\theader Content-Type application/javascript*\n"
         + "\t\t\theader Content-Type image/svg+xml*\n\t\t}\n\t}\n"
+    )
+    if multi_user:
+        return (
+            encoding + "\troute {\n" + cors
+            + "\t\thandle {\n\t\t\treverse_proxy 127.0.0.1:4173 {\n"
+            + "\t\t\t\theader_up -X-Logos-Authenticated-User\n"
+            + "\t\t\t\tflush_interval -1\n\t\t\t}\n\t\t}\n\t}\n"
+        )
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", username):
+        raise ValueError("Invalid authentication username")
+    if not re.fullmatch(r"\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}", password_hash):
+        raise ValueError("Invalid bcrypt hash")
+    if directive not in {"basicauth", "basic_auth"}:
+        raise ValueError("Invalid Caddy authentication directive")
+    return (
+        encoding
         + "\troute {\n" + cors
         + '\t\t@session_api {\n\t\t\tpath /api/*\n\t\t\theader Authorization "Bearer *"\n\t\t}\n'
         + '\t\thandle @session_api {\n\t\t\treverse_proxy 127.0.0.1:4173 {\n'

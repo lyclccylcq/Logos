@@ -1,3 +1,6 @@
+import { testDevice } from "./helpers/devices.mjs";
+import { accountStore } from "../server/accounts.mjs";
+import { accessSessionStore } from "../server/access-sessions.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createServer } from "node:http";
@@ -173,12 +176,32 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     await boot();
     assert.equal((await api("auth/options")).value.registration, "invite");
     assert.equal((await api("workspace")).status, 401);
-    const bootstrap = await api(
-      "auth/bootstrap",
-      null,
-      { username: "operator", password: "owner-fixture-password" },
-      { "X-Logos-Authenticated-User": "operator" },
+    const db = new DatabaseSync(databasePath);
+    const adminLink = accountStore(db, accessSessionStore(db)).ownerLink();
+    db.close();
+    const browser = testDevice();
+    const proof = async (username, action, device = browser) =>
+      device.proof(
+        username,
+        (await api("auth/challenge", null, {})).value,
+        action,
+      );
+    assert.equal(
+      (
+        await api(
+          "auth/bootstrap",
+          null,
+          { username: "operator" },
+          { "X-Logos-Authenticated-User": "operator" },
+        )
+      ).status,
+      401,
     );
+    const bootstrap = await api("auth/register", null, {
+      username: "operator",
+      inviteCode: adminLink.code,
+      publicKey: browser.publicKey,
+    });
     assert.equal(bootstrap.status, 200, JSON.stringify(bootstrap));
     const owner = bootstrap.value.token;
     const invite = await api("account/invites", owner, { maxUses: 2, days: 1 });
@@ -186,14 +209,14 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     const a = (
       await api("auth/register", null, {
         username: "alice",
-        password: "alice-fixture-password",
+        publicKey: browser.publicKey,
         inviteCode: invite.value.code,
       })
     ).value;
     const b = (
       await api("auth/register", null, {
         username: "bobby",
-        password: "bobby-fixture-password",
+        publicKey: browser.publicKey,
         inviteCode: invite.value.code,
       })
     ).value;
@@ -201,21 +224,29 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     await t.test(
       "switching accounts replaces only the current session, in either direction",
       async () => {
-        const login = {
-          username: "operator",
-          password: "owner-fixture-password",
-        };
-        const alice = { username: "alice", password: "alice-fixture-password" };
         const path = "account/switch";
-        const current = (await api("auth/login", null, login)).value.token;
-        assert.equal((await api(path, null, alice)).status, 401);
+        const current = (await api("auth/login", null, await proof("operator")))
+          .value.token;
         assert.equal(
-          (await api(path, current, { ...alice, password: "wrong" })).status,
+          (await api(path, null, await proof("alice", "switch"))).status,
+          401,
+        );
+        assert.equal(
+          (
+            await api(
+              path,
+              current,
+              await proof("alice", "switch", testDevice()),
+            )
+          ).status,
           400,
         );
-        assert.equal((await api(path, current, login)).status, 400);
+        assert.equal(
+          (await api(path, current, await proof("operator", "switch"))).status,
+          400,
+        );
         assert.equal((await api("account/users", current)).status, 200);
-        const member = await api(path, current, alice);
+        const member = await api(path, current, await proof("alice", "switch"));
         assert.equal(member.status, 200);
         assert.equal(member.value.user.id, a.user.id);
         assert.notEqual(member.value.token, a.token);
@@ -225,7 +256,11 @@ test("invited accounts isolate all personal data and AI calls while submitted or
           403,
         );
         assert.equal((await api("study", member.value.token)).status, 200);
-        const back = await api(path, member.value.token, login);
+        const back = await api(
+          path,
+          member.value.token,
+          await proof("operator", "switch"),
+        );
         assert.equal(back.status, 200);
         assert.equal(back.value.user.role, "admin");
         assert.equal((await api("study", member.value.token)).status, 401);
@@ -909,12 +944,7 @@ test("invited accounts isolate all personal data and AI calls while submitted or
     );
     await server?.stop();
     await boot();
-    const resumed = (
-      await api("auth/login", null, {
-        username: "alice",
-        password: "alice-fixture-password",
-      })
-    ).value;
+    const resumed = (await api("auth/login", null, await proof("alice"))).value;
     assert.equal((await api("config", resumed.token)).value.configured, true);
     assert.equal(
       (await api("teacher/notes?view=summaries", resumed.token)).value.items

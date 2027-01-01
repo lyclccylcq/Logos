@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdtemp, rm, readdir } from "node:fs/promises";
@@ -40,10 +42,56 @@ try {
   assert.equal((await health.json()).status, "ok");
   const options = await get("/api/auth/options");
   assert.equal(options.status, 200);
-  assert.equal((await options.json()).multiUser, true);
+  const mode = await options.json();
+  assert.equal(mode.multiUser, true);
+  assert.equal(mode.login, "username");
   const denied = await get("/api/workspace");
   assert.equal(denied.status, 401);
   await denied.body.cancel();
+  const post = (path, body, token) =>
+    fetch(base + "/api/" + path, {
+      method: "POST",
+      signal: AbortSignal.timeout(5000),
+      redirect: "error",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: "Bearer " + token }),
+      },
+      body: JSON.stringify(body),
+    });
+  const cli = execFileSync(
+    process.execPath,
+    ["scripts/bootstrap-user.mjs", "--admin-link"],
+    {
+      encoding: "utf8",
+      env: {
+        LOGOS_DB_PATH: join(directory, "check.sqlite"),
+        LOGOS_MULTI_USER: "1",
+        PUBLIC_ORIGIN: base,
+      },
+    },
+  );
+  const entry = new URL(cli.trim());
+  assert.equal(entry.origin, base);
+  const params = new URLSearchParams(entry.hash.split("?")[1]);
+  const username = params.get("username");
+  const deniedOwner = await post("auth/login", { username });
+  assert.equal(deniedOwner.status, 401);
+  await deniedOwner.body.cancel();
+  const { publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const enrollment = await post("auth/register", {
+    username,
+    inviteCode: params.get("invite"),
+    publicKey: publicKey
+      .export({ type: "spki", format: "der" })
+      .toString("base64url"),
+  });
+  assert.equal(enrollment.status, 200);
+  const session = await enrollment.json();
+  assert.equal(session.user.role, "admin");
+  const issued = await post("admin/v1/invites", {}, session.token);
+  assert.equal(issued.status, 200);
+  assert.equal(new URL((await issued.json()).url).origin, base);
   for (const path of ["/", "/app.js", "/app.css", "/mark.svg"]) {
     assert.equal((await get(path, "HEAD")).status, 200, path);
   }
@@ -56,7 +104,9 @@ try {
     assert.equal(response.status, 200, file);
     assert.match(response.headers.get("content-type"), /^text\/javascript/);
   }
-  console.log("Runtime OK: health, account boundary and frontend assets");
+  console.log(
+    "Runtime OK: health, passwordless accounts, invitations and frontend assets",
+  );
 } finally {
   try {
     if (app) await app.close();

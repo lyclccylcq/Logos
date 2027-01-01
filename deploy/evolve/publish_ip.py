@@ -94,9 +94,10 @@ def main():
     old_main = main_config.read_bytes()
     final_main = with_default_sni(old_main.decode(), address)
     auth = re.search(r"^\s*([A-Za-z0-9_-]+)\s+(\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53})\s*$", old_fragment.decode(), re.MULTILINE)
-    if not auth:
+    multi_user = bool(re.search(rb"^LOGOS_MULTI_USER=1$", old_environment, re.MULTILINE))
+    if not auth and not multi_user:
         raise RuntimeError("Existing password protection was not found.")
-    username, password_hash = auth.groups()
+    username, password_hash = auth.groups() if auth else (None, None)
     version = re.match(r"v?(\d+)\.(\d+)", run("caddy", "version"))
     directive = "basic_auth" if tuple(map(int, version.groups())) >= (2, 8) else "basicauth"
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -167,7 +168,7 @@ def main():
         write_file(Path(DEPLOY_HOOK), (here / "deploy_certificate.py").read_bytes(), "root", 0o750)
         run(DEPLOY_HOOK)
         write_file(fragment, build_caddy_site(address, username, password_hash, directive,
-                   pages_origin_from_environment(old_environment.decode())), "caddy", 0o640)
+                   pages_origin_from_environment(old_environment.decode()), multi_user), "caddy", 0o640)
         write_file(main_config, final_main, "caddy", 0o640)
         changed_main = True
         text = old_environment.decode()
@@ -190,7 +191,7 @@ def main():
         if run("systemctl", "show", "evolve.service", "-p", "MainPID", "--value") != evolve_pid:
             raise RuntimeError("Evolve process changed during publishing.")
         print(json.dumps({"stage":"published", "url":"https://" + address,
-                          "passwordProtection":True, "renewalTimerEnabled":True,
+                          "passwordProtection":not multi_user, "multiUser":multi_user, "renewalTimerEnabled":True,
                           "rollbackDirectory":str(backup), "evolveProcessUnchanged":True}), flush=True)
     except Exception:
         if changed_site:

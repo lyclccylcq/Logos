@@ -13,7 +13,7 @@ import { submissionStore } from "./submissions.mjs";
 export function createApplication(store, options = {}) {
   const router = createRouter(store, options.authRequired);
   const busy = inFlight();
-  accountRoutes(router, store);
+  accountRoutes(router, store, options);
   workspaceRoutes(router, store);
   libraryRoutes(router, store);
   teacherRoutes(router, store, busy);

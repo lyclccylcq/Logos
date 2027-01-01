@@ -4,7 +4,7 @@
 
 Pages 托管构建后的 HTML、CSS、JavaScript 和图标。后端仍在 Google Cloud 的共享 VM 上运行，API 地址为 `https://35.252.204.250`。SQLite 数据库、AI 密钥与备份均留在服务器上。
 
-成员使用受邀账号登录。后端签发有效期 30 天的随机会话，浏览器按 API 来源保存会话，刷新或重开页面后可以恢复。浏览器不保存密码。退出时会清除本机令牌并请求后端撤销会话。短时断网不会清除有效登录。旧版 Basic 验证的适用范围见下方的后端要求。
+新成员从邀请链接进入，已授权浏览器只需填写用户名。浏览器按后端来源保存登录状态，30 天会话期内刷新或重开可以恢复。更换设备、清除站点数据或在 Pages 与直连入口间迁移时需要新的登录链接。退出时可以选择一并移除浏览器授权。管理员入口、原账号迁移和应用接入见[多用户部署说明](../multi-user.md)。
 
 ## 发布流程
 
@@ -16,14 +16,16 @@ PR 合并到 `main` 后重新检查并构建，成功后只上传 `dist/` 并发
 
 ## 后端要求
 
-邀请注册模式的账号迁移、网关路由、个人 AI 密钥和多用户完整备份见 [多用户部署说明](../multi-user.md)。该模式通过 `update_release.py --multi-user` 启用；原 Basic 验证仅用于旧管理员一次性初始化，普通账号在应用内登录。
+共享服务器按[多用户部署说明](../multi-user.md#现有服务器发布)启用 `--multi-user`。Node 仅监听回环地址。环境文件 `/etc/logos/logos.env` 中配置以下公开地址，令牌和私有资料不得进入 Pages 构建。
 
-`/etc/logos/logos.env` 保留 `PUBLIC_ORIGIN=https://35.252.204.250`，另加 `PAGES_ORIGIN=https://lyclccylcq.github.io` 和 `LOGOS_AUTH_REQUIRED=1`，不包含 `/Logos/` 路径。Node 应继续只监听回环地址。
+```ini
+PUBLIC_ORIGIN=https://35.252.204.250
+PAGES_ORIGIN=https://lyclccylcq.github.io
+LOGOS_APP_URL=https://lyclccylcq.github.io/Logos/
+LOGOS_AUTH_REQUIRED=1
+LOGOS_MULTI_USER=1
+```
 
-`deploy/evolve/public_ip.py` 为该来源和 `/api/*` 配置 CORS。合法来源的 OPTIONS 预检无需登录。Basic 路径验证密码后由 Caddy 覆盖内部身份头；Bearer 路径只适用于 `/api/*`，Caddy 必须移除外部传入的内部身份头，由 Node 核验令牌。数据库仅保存随机令牌的 SHA-256，不保存明文令牌。没有开放跨站 Cookie 或通配符来源；Node 同时检查 API 的来源和目标 Host。应用存活探针不包含业务数据。
+`PAGES_ORIGIN` 仅包含来源，`LOGOS_APP_URL` 另含页面路径。Caddy 只允许该来源对 `/api/*` 的跨域请求和预检，移除外部提供的内部身份头。多用户模式不再启用 Basic 初始化。Node 另行检查 Host、Origin 和请求权限。静态资源、健康检查与登录入口无需已有会话，学习和管理接口仍受保护。旧单用户网关部署保留其 Basic 认证。
 
-`deploy/evolve/update_release.py --release <预构建代码目录> --pages-origin https://lyclccylcq.github.io` 在服务器上以 root 执行，先备份现有配置和 SQLite，然后更新应用版本与 Caddy 配置。失败时恢复应用链接和配置。成功输出中有恢复目录。该脚本保留原访问密码和 Evolve 服务。
-
-先更新后端代码、环境和 Caddy，再发布新的 Pages 前端。更新后验证正确/错误密码、刷新与重开页面、退出撤销、过期令牌、伪造身份头、未知来源、跨站读取与保存、SSE 和导出。原有 IP 入口继续可用。轮换密码需要同时撤销 `access_sessions` 中的已有会话；在备份数据库后执行 `DELETE FROM access_sessions`，避免旧设备继续使用原登录。
-
-GitHub Pages 属于静态托管，服务端功能依赖这台云服务器；前端发布并不替代后端部署。
+发布后核对实际页面和脚本、API 来源与跨域预检、未登录访问限制、会话恢复、退出撤销、管理员和成员权限边界。涉及写操作的流程使用隔离临时库验证。前端发布不更新云端服务。

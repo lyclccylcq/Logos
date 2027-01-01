@@ -1,6 +1,41 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "esbuild";
+import { createPublicKey, randomBytes, verify } from "node:crypto";
+import { loginMessage } from "../shared/account.mjs";
+
+// Minimal async IndexedDB interface for testing the real Web Crypto path.
+function deviceDatabase(keys) {
+  return {
+    open() {
+      const open = {
+        result: {
+          close() {},
+          transaction() {
+            const tx = {
+              objectStore: () => ({
+                get(name) {
+                  const request = { result: keys.get(name) };
+                  queueMicrotask(() => {
+                    request.onsuccess();
+                    tx.oncomplete();
+                  });
+                  return request;
+                },
+                add(value, name) {
+                  keys.set(name, structuredClone(value));
+                },
+              }),
+            };
+            return tx;
+          },
+        },
+      };
+      queueMicrotask(() => open.onsuccess());
+      return open;
+    },
+  };
+}
 
 test("invited accounts retain same-origin and Pages sessions without migrating another account's browser drafts", async () => {
   const previousFetch = globalThis.fetch,
@@ -14,6 +49,8 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
         removeItem: (key) => values.delete(key),
       };
       globalThis.window = new EventTarget();
+      const keys = new Map();
+      window.indexedDB = deviceDatabase(keys);
       window.localStorage = storage;
       window.sessionStorage = storage;
       const users = {
@@ -21,13 +58,11 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
           id: "owner",
           username: "logos",
           role: "admin",
-          passwordInitialized: true,
         },
         member: {
           id: "member-id",
           username: "alice",
           role: "user",
-          passwordInitialized: true,
         },
       };
       const session = (user) => ({
@@ -36,7 +71,33 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
         user,
         username: user.username,
       });
-      let signedOut = false;
+      let signedOut = false,
+        allowSwitch = false,
+        challenge;
+      function checkProof(options, action) {
+        const body = JSON.parse(options.body);
+        assert.ok(!("password" in body));
+        assert.equal(body.challenge, challenge);
+        const saved = keys.get(origin);
+        assert.equal(saved.privateKey.extractable, false);
+        assert.equal(body.publicKey, saved.publicKey);
+        const key = createPublicKey({
+          type: "spki",
+          format: "der",
+          key: Buffer.from(body.publicKey, "base64url"),
+        });
+        assert.equal(
+          verify(
+            "sha256",
+            loginMessage(action, body.username, challenge),
+            { key, dsaEncoding: "ieee-p1363" },
+            Buffer.from(body.signature, "base64url"),
+          ),
+          true,
+        );
+        challenge = null;
+        return body;
+      }
       globalThis.fetch = async (url, options = {}) => {
         assert.ok(url.startsWith(origin + "/api/"));
         if (url.endsWith("/auth/options"))
@@ -44,7 +105,19 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
         const headers = new Headers(options.headers);
         if (url.endsWith("/auth/register")) {
           const body = JSON.parse(options.body);
-          assert.equal(body.inviteCode, "fixture-invitation");
+          assert.deepEqual(body, {
+            username: "alice",
+            inviteCode: "fixture-invitation",
+            publicKey: keys.get(origin).publicKey,
+          });
+          return Response.json(session(users.member));
+        }
+        if (url.endsWith("/auth/challenge")) {
+          challenge = randomBytes(32).toString("base64url");
+          return Response.json({ challenge });
+        }
+        if (url.endsWith("/auth/login")) {
+          assert.equal(checkProof(options, "login").username, "alice");
           return Response.json(session(users.member));
         }
         assert.equal(options.credentials, origin ? "omit" : "same-origin");
@@ -54,12 +127,12 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
             : users.member;
         assert.match(headers.get("Authorization"), /^Bearer [ab]{43}$/);
         if (url.endsWith("/account/switch")) {
-          const { username, password } = JSON.parse(options.body);
+          const { username } = checkProof(options, "switch");
           const next = username === "logos" ? users.owner : users.member;
           assert.notEqual(user.id, next.id);
-          if (password !== "switch-fixture")
+          if (!allowSwitch)
             return Response.json(
-              { message: "wrong password" },
+              { message: "browser not authorized" },
               { status: 400 },
             );
           return Response.json(session(next));
@@ -79,33 +152,36 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
         Buffer.from(built.outputFiles[0].contents).toString("base64");
       let client = await import(compiled + "#register");
       await client.authOptions();
-      await client.registerAccount(
-        "alice",
-        "fixture-member-password",
-        "fixture-invitation",
-      );
+      await client.registerAccount("alice", "fixture-invitation");
       assert.equal(client.activeAccountId(), "member-id");
       assert.equal(client.canMigrateLegacyDraft(), false);
-      assert.ok(
-        ![...values.values()].join("").includes("fixture-member-password"),
+      assert.doesNotMatch(
+        [...values.values()].join(""),
+        /fixture-invitation|publicKey|privateKey/,
       );
+      await client.signOut();
+      await client.signIn("alice");
       client = await import(compiled + "#reload");
       await client.authOptions();
       await client.restoreSession();
       assert.equal(client.activeAccountId(), "member-id");
       assert.equal((await client.api("workspace")).user.id, "member-id");
       const saved = values.get(client.sessionKey);
-      await assert.rejects(client.switchAccount("logos", "wrong"), {
+      await assert.rejects(client.switchAccount("logos"), {
         status: 400,
       });
       assert.equal(values.get(client.sessionKey), saved);
       assert.equal(client.activeAccountId(), "member-id");
-      await client.switchAccount("logos", "switch-fixture");
+      allowSwitch = true;
+      await client.switchAccount("logos");
       assert.equal(client.activeAccountId(), "owner");
       assert.equal((await client.api("workspace")).user.id, "owner");
       assert.equal(values.size, 1);
-      assert.ok(!values.get(client.sessionKey).includes("switch-fixture"));
-      await client.switchAccount("alice", "switch-fixture");
+      assert.doesNotMatch(
+        values.get(client.sessionKey),
+        /challenge|signature|privateKey/,
+      );
+      await client.switchAccount("alice");
       assert.equal(client.activeAccountId(), "member-id");
       const regularFetch = globalThis.fetch;
       let finishRestore;
@@ -116,11 +192,11 @@ test("invited accounts retain same-origin and Pages sessions without migrating a
             })
           : regularFetch(url, options);
       const restoring = client.restoreSession();
-      await client.switchAccount("logos", "switch-fixture");
+      await client.switchAccount("logos");
       finishRestore(Response.json({ user: users.member }));
       assert.equal(await restoring, null);
       assert.equal(client.activeAccountId(), "owner");
-      await client.switchAccount("alice", "switch-fixture");
+      await client.switchAccount("alice");
       let finishLogout;
       globalThis.fetch = (url, options) =>
         url.endsWith("/auth/logout")

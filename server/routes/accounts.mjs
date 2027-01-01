@@ -1,8 +1,36 @@
-import { InputError, requireValue } from "../input.mjs";
+import { inviteUrl, normalizeUsername } from "../../shared/account.mjs";
+import { requireValue } from "../input.mjs";
+
+function invitationLinks({ appUrl, pagesOrigin, publicOrigin }) {
+  const base = appUrl || publicOrigin;
+  if (base) {
+    const url = new URL(base);
+    if (
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      ![pagesOrigin, publicOrigin && new URL(publicOrigin).origin].includes(
+        url.origin,
+      ) ||
+      !(
+        url.protocol === "https:" ||
+        (url.protocol === "http:" &&
+          ["localhost", "127.0.0.1"].includes(url.hostname))
+      )
+    )
+      throw new Error("LOGOS_APP_URL 必须指向已配置的 Pages 或直连站点。");
+  }
+  return (invite, localBase) => ({
+    ...invite,
+    url: inviteUrl(base || localBase, invite.code, invite.username),
+  });
+}
 
 export function accountRoutes(
   { get, post },
   { accounts, accessSessions, ready },
+  options = {},
 ) {
   get("health", "public", ({ response }) => {
     if (ready()) return { status: "ok" };
@@ -14,60 +42,106 @@ export function accountRoutes(
     "public",
     () => accounts?.options() || { multiUser: false },
   );
-  get("auth/session", "shared", ({ session, user }) => {
+  get("auth/session", "shared", ({ session, user, bearer }) => {
     requireValue(session, "请先登录。", 401);
-    return { ...session, ...(user ? { user: accounts.publicUser(user) } : {}) };
+    return user
+      ? {
+          ...session,
+          user: accounts.publicUser(user),
+          needsDevice: accounts.devices.needsBinding(bearer),
+        }
+      : session;
   });
-  post("auth/session", "study", ({ trustedUser }) => {
-    requireValue(!accounts && trustedUser, "请使用账号密码登录。", 401);
-    return accessSessions.create(trustedUser);
-  });
-  post("auth/logout", "shared", ({ bearer }) => {
+  post("auth/logout", "shared", ({ bearer, user, body }) => {
+    if (accounts)
+      return accounts.devices.logout(user, bearer, body.forgetDevice === true);
     accessSessions.revoke(bearer);
     return { signedOut: true };
   });
-
-  if (!accounts) return;
-  function limit(username) {
-    const name =
-      typeof username === "string" ? username.trim().toLowerCase() : "";
-    accounts.rateLimit("auth:" + name.slice(0, 40));
+  if (!accounts) {
+    post("auth/session", "study", ({ trustedUser }) => {
+      requireValue(trustedUser, "请先登录。", 401);
+      return accessSessions.create(trustedUser);
+    });
+    return;
   }
 
-  post("auth/login", "public", async ({ body, response }) => {
-    limit(body.username);
-    try {
-      return await accounts.login(body.username, body.password);
-    } catch (error) {
-      if (!(error instanceof InputError) || error.status !== 409) throw error;
-      response.statusCode = 409;
-      return { message: error.message, bootstrapRequired: true };
-    }
+  const link = invitationLinks(options);
+  function limit(body) {
+    accounts.rateLimit("auth:" + normalizeUsername(body.username).slice(0, 40));
+  }
+  post("auth/challenge", "public", () => accounts.devices.challenge());
+  post("auth/login", "public", ({ body, userAgent }) => {
+    limit(body);
+    return accounts.login(body, userAgent);
   });
-  post("auth/register", "public", ({ body }) => {
-    limit(body.username);
-    return accounts.register(body);
+  post("auth/register", "public", ({ body, userAgent }) => {
+    limit(body);
+    return accounts.register(body, userAgent);
   });
-  post("auth/bootstrap", "public", ({ body, trustedUser }) => {
-    limit(body.username);
-    return accounts.bootstrap(body.username, body.password, trustedUser);
+  post("account/switch", "shared", ({ body, bearer, userAgent }) => {
+    limit(body);
+    return accounts.switchAccount(bearer, body, userAgent);
   });
-  post("account/switch", "shared", ({ body, bearer }) => {
-    limit(body.username);
-    return accounts.switchAccount(bearer, body.username, body.password);
-  });
-  post("account/password", "shared", ({ user, body }) =>
-    accounts.changePassword(user, body.oldPassword, body.newPassword),
+  post("account/device", "shared", ({ user, bearer, body, userAgent }) =>
+    accounts.devices.migrate(user, bearer, body.publicKey, userAgent),
   );
-  get("account/invites", "admin", ({ user }) => accounts.invites(user));
-  get("account/users", "admin", ({ user }) => accounts.users(user));
-  post("account/invites", "admin", ({ user, body }) =>
-    accounts.createInvite(user, body),
+  get("account/devices", "shared", ({ user, bearer }) => ({
+    devices: accounts.devices.list(user, bearer),
+    loginLink: user.role === "user" ? accounts.pendingLink(user) : null,
+  }));
+  post("account/devices/revoke", "shared", ({ user, body }) =>
+    accounts.devices.revoke(user, body.id),
   );
-  post("account/invites/revoke", "admin", ({ user, body }) =>
-    accounts.revokeInvite(user, body.id),
+  post("account/login-link", "study", ({ user, localBase }) =>
+    link(accounts.myLink(user), localBase),
   );
-  post("account/users", "admin", ({ user, body }) =>
-    accounts.setDisabled(user, body.id, body.disabled),
+  post("account/login-link/revoke", "study", ({ user, body }) =>
+    accounts.revokeMyLink(user, body.id),
+  );
+
+  const users = ({ user }) => accounts.users(user);
+  const invites = ({ user }) => accounts.invites(user);
+  const invite = ({ user, body, localBase }) =>
+    link(accounts.createInvite(user, body), localBase);
+  const revoke = ({ user, body }) => accounts.revokeInvite(user, body.id);
+  const status = ({ user, body }) =>
+    accounts.setDisabled(user, body.id, body.disabled);
+
+  // Support already-open management pages during the rollout.
+  get("account/invites", "admin", invites);
+  get("account/users", "admin", users);
+  post("account/invites", "admin", invite);
+  post("account/invites/revoke", "admin", revoke);
+  post("account/users", "admin", status);
+
+  // Explicit allowlist for native clients. The remaining operations require
+  // a real web administrator session, even with a valid client credential.
+  get("admin/v1/users", "management", users);
+  post("admin/v1/users/status", "management", status);
+  post("admin/v1/users/rename", "management", ({ user, body }) =>
+    accounts.rename(user, body.id, body.username),
+  );
+  post("admin/v1/users/reset", "management", ({ user, body }) =>
+    accounts.resetAccess(user, body.id),
+  );
+  get("admin/v1/invites", "management", invites);
+  post("admin/v1/invites", "management", invite);
+  post("admin/v1/invites/revoke", "management", revoke);
+  get("admin/v1/events", "management", ({ user }) =>
+    accounts.management.events(user),
+  );
+
+  post("admin/users/login-link", "admin", ({ user, body, localBase }) =>
+    link(accounts.recoveryLink(user, body.id), localBase),
+  );
+  get("admin/clients", "admin", ({ user }) =>
+    accounts.management.clients(user),
+  );
+  post("admin/clients", "admin", ({ user, body }) =>
+    accounts.management.createClient(user, body),
+  );
+  post("admin/clients/revoke", "admin", ({ user, body }) =>
+    accounts.management.revokeClient(user, body.id),
   );
 }

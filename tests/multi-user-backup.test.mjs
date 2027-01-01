@@ -1,3 +1,4 @@
+import { testDevice } from "./helpers/devices.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -125,13 +126,19 @@ test("an isolated restored app reopens learning records, settings and the right 
       },
     });
   const store = open(source);
-  const password = "only-a-test-fixture";
+  const device = testDevice();
   let expected, alice, bob, section, original, admin;
   try {
     admin = store.accounts.byId("owner");
     const inviteCode = store.accounts.createInvite(admin, { maxUses: 2 }).code;
     const register = async (username) =>
-      (await store.accounts.register({ username, password, inviteCode })).user;
+      (
+        await store.accounts.register({
+          username,
+          publicKey: device.publicKey,
+          inviteCode,
+        })
+      ).user;
     alice = await register("alice");
     bob = await register("bob");
     asUser(bob, () => store.saveDraft("practice:other", "other", 0));
@@ -216,8 +223,8 @@ test("an isolated restored app reopens learning records, settings and the right 
         headers: token ? { Authorization: "Bearer " + token } : {},
       });
     assert.equal((await request("workspace")).status, 401);
-    const { token } = await copy.accounts.login(alice.username, password);
-    const other = await copy.accounts.login(bob.username, password);
+    const { token } = device.login(copy.accounts, alice.username);
+    const other = device.login(copy.accounts, bob.username);
     const data = await (await request("export", token)).json();
     assert.deepEqual(data.workspace, expected.workspace);
     assert.deepEqual(
@@ -255,7 +262,12 @@ test("an isolated restored app reopens learning records, settings and the right 
       ),
     );
     assert.equal(
-      (await request("export", copy.accounts.issue(admin).token)).status,
+      (
+        await request(
+          "export",
+          device.enroll(copy.accounts, copy.accounts.ownerLink()).token,
+        )
+      ).status,
       403,
     );
   } finally {

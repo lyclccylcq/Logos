@@ -11,6 +11,7 @@ if (store.report.changed)
 const app = createApplication(store, {
   publicOrigin: process.env.PUBLIC_ORIGIN,
   pagesOrigin: process.env.PAGES_ORIGIN,
+  appUrl: process.env.LOGOS_APP_URL,
   authRequired: process.env.LOGOS_AUTH_REQUIRED === "1",
 });
 
