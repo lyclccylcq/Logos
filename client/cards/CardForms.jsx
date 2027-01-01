@@ -70,8 +70,8 @@ export function CreationForm({
         {config.multiUser && (
           <p>
             {question && !question.sharedBy
-              ? "旧卡片的修改只对你可见。"
-              : "发布后，所有受邀成员都能学习这些内容。个人笔记和回答仅自己可见。"}
+              ? "旧卡片的修改保存在当前账号。"
+              : "发布后，所有受邀成员都能学习这些内容。笔记和回答仍保存在当前账号。"}
           </p>
         )}
         {!question && (

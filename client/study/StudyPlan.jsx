@@ -161,7 +161,7 @@ export default function StudyPlan({
       <div className="page-heading">
         <div>
           <h1>学习计划</h1>
-          <p>按北京时间每天零点更新，进度仅自己可见。</p>
+          <p>按北京时间每天零点更新，进度保存在当前账号。</p>
         </div>
         <Button icon="home" onClick={() => navigate("home")}>
           学习首页

@@ -97,7 +97,7 @@ export default function Clients() {
           <Badge tone="indigo">v1</Badge>
         </header>
         <p>
-          应用可管理成员、邀请与设备授权，查看操作记录。个人学习数据、账号登录链接和应用令牌不对接入应用开放。
+          应用可管理成员、退出会话、创建和撤销邀请、查看操作记录。管理接口不返回学习数据或应用令牌。普通成员可用用户名直接进入工作台。
         </p>
         <div className="api-endpoint">
           <Icon name="braces" size={17} />

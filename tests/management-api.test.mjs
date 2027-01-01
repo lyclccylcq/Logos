@@ -178,7 +178,6 @@ test("a CLI link enrolls the owner and the versioned client API manages membersh
   const alice = await ok("auth/register", null, {
     username: "Alice",
     inviteCode: invite.code,
-    publicKey: member.publicKey,
     role: "admin",
   });
   assert.equal(alice.user.role, "user");
@@ -193,12 +192,12 @@ test("a CLI link enrolls the owner and the versioned client API manages membersh
         publicKey: browser.publicKey,
       })
     ).status,
-    409,
+    403,
   );
   const rows = await client("users");
   assert.equal(rows[1].username, "alice");
   assert.equal(rows[1].sessions, 1);
-  assert.equal(rows[1].devices, 1);
+  assert.equal(rows[1].devices, 0);
   assert.doesNotMatch(
     JSON.stringify(rows),
     /secret|password|notes|apiKey|publicKey|digest|token/,
@@ -219,7 +218,6 @@ test("a CLI link enrolls the owner and the versioned client API manages membersh
     "admin/v1/users/rename",
     "admin/v1/invites/revoke",
     "admin/clients",
-    "admin/users/login-link",
   ]) {
     assert.equal(
       (await request(path, alice.token, { role: "admin", id })).status,
@@ -227,61 +225,66 @@ test("a CLI link enrolls the owner and the versioned client API manages membersh
       path,
     );
   }
-  const ownDevices = await ok("account/devices", alice.token);
-  assert.equal(ownDevices.devices.length, 1);
-  assert.equal(ownDevices.devices[0].current, true);
-  assert.equal(ownDevices.loginLink, null);
-  assert.doesNotMatch(JSON.stringify(ownDevices), /publicKey|digest|token/);
+  assert.equal((await request("account/devices", alice.token)).status, 403);
+  assert.equal(
+    (await request("account/login-link", alice.token, {})).status,
+    404,
+  );
+  assert.equal(
+    (await request("admin/users/login-link", admin.token, { id })).status,
+    403,
+  );
   const adminDevices = await ok("account/devices", admin.token);
+  assert.equal(adminDevices.devices.length, 1);
+  assert.equal(adminDevices.devices[0].current, true);
+  assert.doesNotMatch(JSON.stringify(adminDevices), /publicKey|digest|token/);
   assert.equal(
     (
       await request("account/devices/revoke", alice.token, {
         id: adminDevices.devices[0].id,
       })
     ).status,
-    404,
+    403,
   );
   assert.equal((await request("account/devices", token)).status, 401);
-  const replaced = await ok("account/login-link", alice.token, {});
-  const pending = await ok("account/login-link", alice.token, {});
-  assert.equal(
-    (
-      await request("account/login-link/revoke", alice.token, {
-        id: replaced.id,
-      })
-    ).status,
-    404,
-  );
-  assert.deepEqual((await ok("account/devices", alice.token)).loginLink, {
-    id: pending.id,
-    expiresAt: pending.expiresAt,
+  const denied = await request("account/switch", alice.token, {
+    username: "operator",
   });
-  assert.equal(
-    (await request("admin/v1/invites/revoke", token, { id: pending.id }))
-      .status,
-    404,
+  assert.equal(denied.status, 400);
+  assert.ok(denied.value.adminChallenge);
+  const wrongDevice = member.proof(
+    "operator",
+    { challenge: denied.value.adminChallenge },
+    "switch",
   );
-  assert.ok(!(await client("invites")).some((row) => row.id === pending.id));
-  await ok("account/login-link/revoke", alice.token, { id: pending.id });
-  assert.equal((await ok("account/devices", alice.token)).loginLink, null);
   assert.equal(
-    (
-      await request("auth/register", null, {
-        publicKey: member.publicKey,
-        username: "alice",
-        inviteCode: pending.code,
-      })
-    ).status,
+    (await request("account/switch", alice.token, wrongDevice)).status,
     400,
   );
-  const oldLink = await ok("account/login-link", alice.token, {});
+  assert.equal((await ok("auth/session", alice.token)).needsDevice, false);
+  const challenge = await request("auth/login", null, { username: "operator" });
+  assert.equal(challenge.status, 401);
+  assert.ok(!challenge.value.token);
+  const signIn = browser.proof("operator", {
+    challenge: challenge.value.adminChallenge,
+  });
+  assert.equal((await ok("auth/login", null, signIn)).user.role, "admin");
+  assert.equal((await request("auth/login", null, signIn)).status, 401);
+  const remote = await ok(
+    "auth/login",
+    null,
+    { username: "ALICE" },
+    { Origin: env.PAGES_ORIGIN },
+  );
+  assert.equal(remote.user.id, id);
+  assert.notEqual(remote.token, alice.token);
+  assert.equal((await ok("auth/session", remote.token)).needsDevice, false);
   const renamed = await client("users/rename", { id, username: "小明" });
   assert.equal(renamed.id, id);
   assert.equal((await ok("auth/session", alice.token)).username, "小明");
   assert.equal(
     (
       await request("auth/register", null, {
-        publicKey: member.publicKey,
         username: "alice",
         inviteCode: invite.code,
       })
@@ -289,44 +292,34 @@ test("a CLI link enrolls the owner and the versioned client API manages membersh
     400,
   );
   assert.equal(
-    (
-      await request("auth/register", null, {
-        publicKey: browser.publicKey,
-        username: "小明",
-        inviteCode: oldLink.code,
-      })
-    ).status,
-    400,
+    (await request("auth/login", null, { username: "alice" })).status,
+    401,
   );
-  const challenge = await ok("auth/challenge", null, {});
   assert.equal(
-    (await ok("auth/login", null, member.proof("小明", challenge))).user.id,
+    (await ok("auth/login", null, { username: "小明" })).user.id,
     id,
   );
   await client("users/reset", { id });
-  assert.equal((await request("auth/session", alice.token)).status, 401);
-  assert.equal((await client("users"))[1].devices, 0);
-  const restored = await ok("admin/users/login-link", admin.token, { id });
-  const params = new URLSearchParams(new URL(restored.url).hash.split("?")[1]);
-  assert.equal(params.get("username"), "小明");
-  assert.equal(
-    (await request("admin/users/login-link", admin.token, { id: "owner" }))
-      .status,
-    400,
-  );
-  const session = await ok("auth/register", null, {
-    username: "小明",
-    publicKey: member.publicKey,
-    inviteCode: restored.code,
-  });
+  for (const session of [alice, remote])
+    assert.equal((await request("auth/session", session.token)).status, 401);
+  assert.equal((await client("users"))[1].sessions, 0);
+  const session = await ok("auth/login", null, { username: "小明" });
   assert.equal(session.user.id, id);
   await client("users/status", { id, disabled: true });
   assert.equal((await request("auth/session", session.token)).status, 401);
   assert.equal(
-    (await request("admin/users/login-link", admin.token, { id })).status,
+    (await request("auth/login", null, { username: "小明" })).status,
+    401,
+  );
+  assert.equal(
+    (await request("account/switch", admin.token, { username: "小明" })).status,
     400,
   );
   await client("users/status", { id, disabled: false });
+  assert.equal(
+    (await ok("auth/login", null, { username: "小明" })).user.id,
+    id,
+  );
   assert.equal((await client("users"))[1].disabled, false);
   await client("invites/revoke", { id: invite.id });
   const history = await client("invites");
@@ -341,8 +334,7 @@ test("a CLI link enrolls the owner and the versioned client API manages membersh
     admin.token,
     code,
     invite.code,
-    oldLink.code,
-    restored.code,
+    remote.token,
     token,
     browser.publicKey,
   ])
@@ -368,7 +360,6 @@ test("management tokens expire, are stored by digest and cannot delegate", () =>
     assert.throws(() => manager.revokeClient(actor, issued.id), {
       status: 403,
     });
-    assert.throws(() => accounts.recoveryLink(actor, "owner"), { status: 403 });
     assert.ok(
       !JSON.stringify(
         db.prepare("SELECT * FROM management_clients").all(),

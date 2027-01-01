@@ -48,12 +48,13 @@ export function accountRoutes(
       ? {
           ...session,
           user: accounts.publicUser(user),
-          needsDevice: accounts.devices.needsBinding(bearer),
+          needsDevice:
+            user.role === "admin" && accounts.devices.needsBinding(bearer),
         }
       : session;
   });
   post("auth/logout", "shared", ({ bearer, user, body }) => {
-    if (accounts)
+    if (user?.role === "admin")
       return accounts.devices.logout(user, bearer, body.forgetDevice === true);
     accessSessions.revoke(bearer);
     return { signedOut: true };
@@ -71,33 +72,38 @@ export function accountRoutes(
     accounts.rateLimit("auth:" + normalizeUsername(body.username).slice(0, 40));
   }
   post("auth/challenge", "public", () => accounts.devices.challenge());
-  post("auth/login", "public", ({ body, userAgent }) => {
-    limit(body);
-    return accounts.login(body, userAgent);
-  });
+  function enter(action) {
+    const switching = action === "switch";
+    return ({ body, userAgent, bearer, response }) => {
+      limit(body);
+      // A first request from an ordinary browser contains only a username.
+      // Admin access still requires the signed proof in accountStore.
+      if (!body.challenge && accounts.byName(body.username)?.role === "admin") {
+        response.statusCode = switching ? 400 : 401;
+        return {
+          message: "管理员需要使用已授权的浏览器。",
+          adminChallenge: accounts.devices.challenge().challenge,
+        };
+      }
+      return switching
+        ? accounts.switchAccount(bearer, body, userAgent)
+        : accounts.login(body, userAgent);
+    };
+  }
+  post("auth/login", "public", enter("login"));
   post("auth/register", "public", ({ body, userAgent }) => {
     limit(body);
     return accounts.register(body, userAgent);
   });
-  post("account/switch", "shared", ({ body, bearer, userAgent }) => {
-    limit(body);
-    return accounts.switchAccount(bearer, body, userAgent);
-  });
-  post("account/device", "shared", ({ user, bearer, body, userAgent }) =>
+  post("account/switch", "shared", enter("switch"));
+  post("account/device", "admin", ({ user, bearer, body, userAgent }) =>
     accounts.devices.migrate(user, bearer, body.publicKey, userAgent),
   );
-  get("account/devices", "shared", ({ user, bearer }) => ({
+  get("account/devices", "admin", ({ user, bearer }) => ({
     devices: accounts.devices.list(user, bearer),
-    loginLink: user.role === "user" ? accounts.pendingLink(user) : null,
   }));
-  post("account/devices/revoke", "shared", ({ user, body }) =>
+  post("account/devices/revoke", "admin", ({ user, body }) =>
     accounts.devices.revoke(user, body.id),
-  );
-  post("account/login-link", "study", ({ user, localBase }) =>
-    link(accounts.myLink(user), localBase),
-  );
-  post("account/login-link/revoke", "study", ({ user, body }) =>
-    accounts.revokeMyLink(user, body.id),
   );
 
   const users = ({ user }) => accounts.users(user);
@@ -132,9 +138,6 @@ export function accountRoutes(
     accounts.management.events(user),
   );
 
-  post("admin/users/login-link", "admin", ({ user, body, localBase }) =>
-    link(accounts.recoveryLink(user, body.id), localBase),
-  );
   get("admin/clients", "admin", ({ user }) =>
     accounts.management.clients(user),
   );

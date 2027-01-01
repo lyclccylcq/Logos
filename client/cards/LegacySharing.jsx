@@ -22,7 +22,7 @@ export function LegacySharing() {
         version: selected.version,
       });
       setSelected(null);
-      notify("已发布到小组，个人记录保持私有");
+      notify("已发布到小组，学习记录仍保存在当前账号");
     } catch {
       setSelected(null);
     } finally {
@@ -52,7 +52,7 @@ export function LegacySharing() {
           <div className="modal-body form-stack">
             <strong>{selected.title}</strong>
             <p>
-              成员将看到这一项的完整知识内容。笔记、回答和进度仍仅自己可见。
+              成员将看到这一项的完整知识内容。笔记、回答和进度仍保存在当前账号。
             </p>
             <div className="study-actions">
               <Button variant="primary" busy={busy} onClick={publish}>

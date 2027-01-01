@@ -585,6 +585,14 @@ pre {
   font-size: 14px;
   margin: 0 0 28px;
 }
+.access-card > .access-disclosure {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: -15px 0 21px;
+  padding-left: 10px;
+  border-left: 2px solid var(--accent);
+  color: var(--secondary);
+}
 .access-card form {
   display: grid;
   gap: 18px;

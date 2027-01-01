@@ -27,7 +27,7 @@ export default function AccountPanel() {
           <p>
             {admin
               ? "管理员 · 负责小组成员与共享资料维护。"
-              : "受邀成员 · 学习记录、笔记与 AI 配置独立保存。"}
+              : "在任何设备上输入这个用户名，都能读写本账号的学习记录、笔记和 AI 配置。"}
           </p>
         </div>
         <div className="account-actions">
